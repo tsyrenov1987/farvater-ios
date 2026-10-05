@@ -26,6 +26,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var pendingStart: ((Error?) -> Void)?
     private var hevRunning = false
     private var peakFootprint: UInt64 = 0
+    /// The Go runtime's memory report taken at that peak: how much of it was the core's.
+    private var peakGo: [String: Any] = [:]
 
     private var socksPort = 0
     private var hevThread: Thread?
@@ -71,9 +73,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 var s = snapshot
                 s["catalogue"] = catalogue
                 s["peak_footprint"] = peakFootprint
+                s["peak_go"] = peakGo
                 return s
             }
             out["footprint"] = fv_footprint()
+            out["go"] = JSONObject(json: MobileMemoryJSON()).raw
             out["core"] = MobileVersion()
             if MobileRunning() { out["status"] = JSONObject(json: MobileStatusJSON()).raw }
             if out["phase"] as? String == TunnelPhase.proving.rawValue {
@@ -252,7 +256,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     private func sampleFootprint() {
         let now = fv_footprint()
-        lock.withLock { peakFootprint = max(peakFootprint, now) }
+        guard now > lock.withLock({ peakFootprint }) else { return }
+        let go = JSONObject(json: MobileMemoryJSON()).raw
+        lock.withLock {
+            if now > peakFootprint {
+                peakFootprint = now
+                peakGo = go
+            }
+        }
     }
 
     /// The network the receipts are filed under: paths behave differently on Wi-Fi and mobile.

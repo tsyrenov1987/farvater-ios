@@ -7,8 +7,13 @@
     /// `-killcore <seconds>` then stops the extension's core that much later, leaving its packet loop up:
     /// the watchdog must take the tunnel down.
     enum DebugHooks {
+        /// SwiftUI reruns the view's task when iOS rebuilds the scene; the arguments act once per launch.
+        @MainActor private static var ran = false
+
         @MainActor
         static func run(catalogue: CatalogueStore, connect: () -> Void, killCore: () async -> Void) async {
+            guard !ran else { return }
+            ran = true
             let args = UserDefaults.standard
             if let source = args.string(forKey: "catalogue"), !source.isEmpty, source != catalogue.source {
                 let f = source.isURL ? await CoreBridge.fetch(source) : await CoreBridge.validate(source)

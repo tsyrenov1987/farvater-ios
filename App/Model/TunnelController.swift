@@ -287,6 +287,8 @@ private final class Once: @unchecked Sendable {
             write([
                 "t": Int64(Date().timeIntervalSince1970 * 1000), "phase": o.string("phase"), "attempt": o.int("attempt"),
                 "footprint": o.int("footprint"), "peak": o.int("peak_footprint"), "flows": st.int("flows"),
+                "go": o.object("go")?.int("total") ?? 0, "goroutines": o.object("go")?.int("goroutines") ?? 0,
+                "peak_go": o.object("peak_go")?.int("total") ?? 0,
                 "paths": st.objects("paths").count, "leader_rail": st.objects("paths").first { $0.bool("leader") }?.string("rail") ?? "",
             ])
         }
