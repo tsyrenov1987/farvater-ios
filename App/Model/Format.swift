@@ -1,0 +1,44 @@
+import Foundation
+
+/// A localized string from the catalogue; with arguments, a format (plural forms come from the catalogue).
+func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+
+func L(_ key: String, _ args: CVarArg...) -> String {
+    String(format: NSLocalizedString(key, comment: ""), locale: Locale.current, arguments: args)
+}
+
+/// The design code's numbers: one decimal below ten, none from ten up, a trailing zero dropped, the locale's separator.
+enum Fmt {
+    /// Numbers follow the app's language (a Russian screen writes 1,4 even with a US region), as on Android.
+    static var uiLocale: Locale { Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en") }
+
+    static func num(_ v: Double, decimals: Int, locale: Locale = uiLocale) -> String {
+        let f = NumberFormatter()
+        f.locale = locale
+        f.numberStyle = .decimal
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = decimals
+        f.usesGroupingSeparator = false
+        return f.string(from: NSNumber(value: v)) ?? String(v)
+    }
+
+    private static func scaled(_ v: Double) -> String { num(v, decimals: v < 10 ? 1 : 0) }
+
+    static func bytes(_ n: Int64) -> String {
+        if n < 1024 { return L("unit_b", String(n)) }
+        if n < 1024 * 1024 { return L("unit_kib", scaled(Double(n) / 1024)) }
+        return L("unit_mib", scaled(Double(n) / (1024 * 1024)))
+    }
+
+    static func millis(_ ms: Int64) -> String {
+        ms < 1000 ? L("unit_ms", String(ms)) : L("unit_s", num(Double(ms) / 1000, decimals: 1))
+    }
+
+    /// Clock time in the phone's 12/24-hour setting.
+    static func clock(_ ms: Int64) -> String {
+        Date(timeIntervalSince1970: TimeInterval(ms) / 1000).formatted(date: .omitted, time: .shortened)
+    }
+
+    /// "Delivered 256 KiB in 0.9 s via Hysteria 2"
+    static func proofLine(_ p: Proof) -> String { L("proof_line", bytes(p.bytes), millis(p.ms), railNames[p.rail] ?? p.rail) }
+}

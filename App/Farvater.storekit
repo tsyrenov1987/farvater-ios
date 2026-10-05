@@ -1,0 +1,38 @@
+{
+  "identifier" : "4D3C7B2A",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6820000001",
+      "localizations" : [
+        {
+          "description" : "Export receipts and support the open core",
+          "displayName" : "Farvater Pro",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Экспорт квитанций и поддержка открытого ядра",
+          "displayName" : "Farvater Pro",
+          "locale" : "ru"
+        }
+      ],
+      "productID" : "app.farvater.pro",
+      "referenceName" : "Farvater Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
