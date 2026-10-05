@@ -32,12 +32,30 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var socksPort = 0
     private var hevThread: Thread?
     private var watchdog: DispatchSourceTimer?
-    private let wake = DispatchSemaphore(value: 0)
+    private let retryWake = DispatchSemaphore(value: 0)
     private let paths = NWPathMonitor()
     private let firstPath = DispatchSemaphore(value: 0)
+    #if DEBUG
+        private var pressure: DispatchSourceMemoryPressure?
+    #endif
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         lock.withLock { pendingStart = completionHandler }
+        #if DEBUG
+            DebugLog.write(["ev": "start"])
+            // A Go panic prints its trace to stderr and exits with no crash report: keep stderr in a file.
+            if let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+                .appendingPathComponent("stderr.log")
+            {
+                freopen(url.path, "a", stderr)
+                fputs("stderr captured\n", stderr)
+                fflush(stderr)
+            }
+            let p = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: DispatchQueue(label: "app.farvater.tunnel.pressure"))
+            p.setEventHandler { DebugLog.write(["ev": "mem_pressure", "critical": p.data.contains(.critical), "fp": fv_footprint()]) }
+            p.resume()
+            pressure = p
+        #endif
         var seen = false
         paths.pathUpdateHandler = { [firstPath] _ in
             if !seen {
@@ -51,8 +69,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
+        #if DEBUG
+            DebugLog.write(["ev": "stop", "reason": reason.rawValue])
+        #endif
         lock.withLock { stopping = true }
-        wake.signal()
+        retryWake.signal()
         teardown()
         finishStart(NSError(domain: TunnelIPC.errorDomain, code: TunnelIPC.stoppedCode))
         completionHandler()
@@ -85,12 +106,40 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             }
         #if DEBUG
             case .die:
+                DebugLog.write(["ev": "die", "fp": fv_footprint()])
                 MobileStop()
+                DebugLog.write(["ev": "die_done", "fp": fv_footprint()])
+                // What the process does in the seconds after: a jump in memory would mean a jetsam kill.
+                Thread.detachNewThread {
+                    for _ in 0..<100 {
+                        DebugLog.write(["ev": "fp", "fp": fv_footprint(), "go": JSONObject(json: MobileMemoryJSON()).int("total")])
+                        Thread.sleep(forTimeInterval: 0.1)
+                    }
+                }
                 out = [:]
         #endif
         }
         completionHandler?(try? JSONSerialization.data(withJSONObject: out))
     }
+
+    #if DEBUG
+        override func sleep(completionHandler: @escaping () -> Void) {
+            DebugLog.write(["ev": "sleep"])
+            completionHandler()
+        }
+
+        /// Flows the phone slept through must not count against their paths: the journal says how many were set aside.
+        override func wake() {
+            DebugLog.write(["ev": "wake", "drop_sleep": Self.journalCount("drop_sleep")])
+            DispatchQueue.global().asyncAfter(deadline: .now() + 30) {
+                DebugLog.write(["ev": "wake+30s", "drop_sleep": Self.journalCount("drop_sleep")])
+            }
+        }
+
+        private static func journalCount(_ act: String) -> Int {
+            JSONObject.array(json: MobileJournalJSON()).filter { $0.string("Act") == act }.count
+        }
+    #endif
 
     // MARK: Bring-up
 
@@ -136,7 +185,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             if proof.bool("ok") { return route(proof, fromSaved: fromSaved) }
             lastError = proof.string("error")
             set(["phase": TunnelPhase.proving.rawValue, "attempt": attempt, "error": lastError])
-            _ = wake.wait(timeout: .now() + Self.retryDelays[min(attempt, Self.retryDelays.count) - 1])
+            _ = retryWake.wait(timeout: .now() + Self.retryDelays[min(attempt, Self.retryDelays.count) - 1])
             attempt += 1
         }
     }
@@ -216,13 +265,20 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         timer.setEventHandler { [weak self] in
             guard let self, !self.isStopping else { return }
             self.sampleFootprint()
-            let alive = self.lock.withLock { self.hevRunning } && MobileRunning()
-                && fv_socks_alive(Int32(self.socksPort), 1000) == 1
+            let hev = self.lock.withLock { self.hevRunning }
+            let core = MobileRunning()
+            let socks = core && fv_socks_alive(Int32(self.socksPort), 1000) == 1
+            let alive = hev && core && socks
+            #if DEBUG
+                var line: [String: Any] = ["ev": "tick", "fp": fv_footprint(), "go": JSONObject(json: MobileMemoryJSON()).int("total")]
+                if !alive { line.merge(["hev": hev, "core": core, "socks": socks]) { $1 } }
+                DebugLog.write(line)
+            #endif
             misses = alive ? 0 : misses + 1
             if misses >= 2 {
                 self.lock.withLock { self.stopping = true }
                 self.teardown()
-                self.cancelTunnelWithError(Self.error(.coreDied, "watchdog"))
+                self.cancelTunnelWithError(Self.error(.coreDied, "watchdog: hev \(hev), core \(core), socks \(socks)"))
             }
         }
         watchdog = timer

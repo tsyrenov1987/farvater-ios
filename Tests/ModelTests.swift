@@ -112,6 +112,17 @@ struct TunnelStateTests {
         #expect(!TunnelController.silent(connected: false, lastAnswer: .distantPast, now: now))
     }
 
+    @Test func comingBackFromTheBackgroundIsNotSilence() {
+        let t0 = Date()
+        // Polling every 2 s: silence counts from the last answer.
+        #expect(TunnelController.quietSince(lastAnswer: t0, lastAsk: t0.addingTimeInterval(6), now: t0.addingTimeInterval(8)) == t0)
+        // Suspended for two minutes: it counts from the first ask after, so one slow answer isn't silence.
+        let back = t0.addingTimeInterval(120)
+        let since = TunnelController.quietSince(lastAnswer: t0, lastAsk: t0, now: back)
+        #expect(!TunnelController.silent(connected: true, lastAnswer: since, now: back.addingTimeInterval(3)))
+        #expect(TunnelController.silent(connected: true, lastAnswer: since, now: back.addingTimeInterval(7)))
+    }
+
     @Test func reportsBecomeStates() {
         let t = TunnelController()
         t.apply(JSONObject(json: #"{"phase":"proving","attempt":2,"error":"EOF","progress":{"bytes":1024,"total":262144}}"#), full: false)

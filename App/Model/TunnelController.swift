@@ -54,8 +54,12 @@ final class TunnelController {
     nonisolated static let silenceLimit: TimeInterval = 6
 
     private var manager: NETunnelProviderManager?
+    /// Reading the saved configuration; connecting waits for it, or it would add a second one.
+    private var loading: Task<Void, Never>?
     private var poller: Task<Void, Never>?
     private var lastAnswer = Date.distantPast
+    /// When the app last asked; a long gap means it was suspended in the background.
+    private var lastAsk = Date.distantPast
     private var userStopped = false
     /// Whether this app session saw the tunnel start, so a later stop is worth explaining.
     private var sawStart = false
@@ -64,18 +68,24 @@ final class TunnelController {
         NotificationCenter.default.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.statusChanged() }
         }
-        Task { await load() }
+        loading = Task { await load() }
     }
 
     private func load() async {
         let all = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
-        manager = all.first
-        // One configuration only: extra copies would make iOS juggle profiles.
-        for extra in all.dropFirst() { try? await extra.removeFromPreferences() }
+        #if DEBUG
+            DebugLog.write(["ev": "configs", "n": all.count])
+        #endif
+        // One configuration only: extra copies would make iOS juggle profiles. The one carrying a tunnel
+        // stays; removing it would stop the tunnel.
+        let idle = { (m: NETunnelProviderManager) in [.disconnected, .invalid].contains(m.connection.status) }
+        manager = all.first { !idle($0) } ?? all.first
+        for extra in all where extra !== manager && idle(extra) { try? await extra.removeFromPreferences() }
         statusChanged()
     }
 
     func connect(source: String, saved: String) async {
+        await loading?.value
         // A running tunnel takes a new catalogue by restarting: stop it first.
         if let c = manager?.connection, [.connecting, .connected, .reasserting].contains(c.status) {
             userStopped = true
@@ -152,6 +162,13 @@ final class TunnelController {
             try await connection.fetchLastDisconnectError()
             state = .off
         } catch let e as NSError {
+            #if DEBUG
+                let u = e.userInfo[NSUnderlyingErrorKey] as? NSError
+                DebugLog.write([
+                    "t": Self.nowMs, "stop_error": "\(e.domain) \(e.code)", "underlying": u.map { "\($0.domain) \($0.code)" } ?? "",
+                    "keys": e.userInfo.keys.sorted().joined(separator: ","),
+                ])
+            #endif
             if e.domain == TunnelIPC.errorDomain {
                 state = e.code == TunnelIPC.stoppedCode ? .off : .failed(FailReason(rawValue: e.code) ?? .tunnel, detail: e.localizedDescription)
             } else {
@@ -183,6 +200,9 @@ final class TunnelController {
 
     private func ask(_ op: TunnelIPC.Op) async {
         guard let session = manager?.connection as? NETunnelProviderSession else { return }
+        let asked = Date.now
+        lastAnswer = Self.quietSince(lastAnswer: lastAnswer, lastAsk: lastAsk, now: asked)
+        lastAsk = asked
         if let data = await Self.send(session, TunnelIPC.request(op)) {
             lastAnswer = .now
             apply(JSONObject(data: data), full: op == .state)
@@ -194,6 +214,12 @@ final class TunnelController {
     /// iOS says the tunnel is up, yet the extension hasn't answered for longer than the limit.
     nonisolated static func silent(connected: Bool, lastAnswer: Date, now: Date) -> Bool {
         connected && now.timeIntervalSince(lastAnswer) > silenceLimit
+    }
+
+    /// Where silence counts from: the last answer, or now when the app itself hasn't asked for longer than
+    /// the limit (suspended in the background), so coming back to it doesn't read as silence.
+    nonisolated static func quietSince(lastAnswer: Date, lastAsk: Date, now: Date) -> Date {
+        now.timeIntervalSince(lastAsk) > silenceLimit ? max(lastAnswer, now) : lastAnswer
     }
 
     func apply(_ o: JSONObject, full: Bool) {
@@ -261,9 +287,6 @@ private final class Once: @unchecked Sendable {
 }
 
 #if DEBUG
-    /// Debug builds only: one line per full report of the extension (phase, memory, counts) and per change
-    /// of the app's state, in the app's Documents, to read off a test device with `devicectl … copy from`.
-    /// No receipts, no destinations, no error texts.
     extension TunnelState {
         /// The case without its proof or error text.
         var debugName: String {
@@ -278,10 +301,7 @@ private final class Once: @unchecked Sendable {
         }
     }
 
-    enum DebugLog {
-        private static let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("tunnel-log.jsonl")
-
+    extension DebugLog {
         static func append(_ o: JSONObject) {
             let st = o.object("status") ?? JSONObject()
             write([
@@ -291,19 +311,6 @@ private final class Once: @unchecked Sendable {
                 "peak_go": o.object("peak_go")?.int("total") ?? 0,
                 "paths": st.objects("paths").count, "leader_rail": st.objects("paths").first { $0.bool("leader") }?.string("rail") ?? "",
             ])
-        }
-
-        static func write(_ line: [String: Any]) {
-            guard let url else { return }
-            guard var data = try? JSONSerialization.data(withJSONObject: line) else { return }
-            data.append(0x0A)
-            if let h = try? FileHandle(forWritingTo: url) {
-                defer { try? h.close() }
-                if (try? h.seekToEnd()) ?? 0 > 4 << 20 { return }
-                try? h.write(contentsOf: data)
-            } else {
-                try? data.write(to: url)
-            }
         }
     }
 #endif
