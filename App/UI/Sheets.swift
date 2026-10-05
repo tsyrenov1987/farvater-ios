@@ -126,6 +126,12 @@ struct LicensesSheet: View {
 /// Farvater Pro: what it adds, the price from the App Store, buy and restore.
 struct ProSheet: View {
     @Environment(ProStore.self) private var store
+    #if DEBUG
+        // -proPrice "$4.99" draws the buy button without the App Store: the review screenshot of the purchase.
+        private let price = UserDefaults.standard.string(forKey: "proPrice")
+    #else
+        private let price: String? = nil
+    #endif
 
     var body: some View {
         SheetPage(title: L("pro")) {
@@ -139,11 +145,11 @@ struct ProSheet: View {
                     Marker(ok: true)
                     Text(L("pro_owned")).fv(.bodySmall).foregroundStyle(Palette.onSurface)
                 }
-            } else if let product = store.product {
+            } else if let price = store.product?.displayPrice ?? self.price {
                 Button {
                     Task { await store.buy() }
                 } label: {
-                    Text(L("pro_buy", product.displayPrice)).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
+                    Text(L("pro_buy", price)).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
                 .disabled(store.busy)
