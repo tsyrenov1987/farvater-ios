@@ -69,6 +69,23 @@
         }
       }
     },
+    "catalogue_pasted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasted catalogue"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставленный каталог"
+          }
+        }
+      }
+    },
     "catalogue_saved_copy": {
       "extractionState": "manual",
       "localizations": {
@@ -99,6 +116,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "каталог обновлён в %1$@"
+          }
+        }
+      }
+    },
+    "catalogues": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalogues"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каталоги"
+          }
+        }
+      }
+    },
+    "catalogues_add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a catalogue"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить каталог"
+          }
+        }
+      }
+    },
+    "catalogues_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The core picks paths from all of them at once, by delivery."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ядро выбирает пути из всех сразу — по доставке."
+          }
+        }
+      }
+    },
+    "catalogues_pro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second catalogue and more come with Farvater Pro."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Второй и следующие каталоги входят в Farvater Pro."
+          }
+        }
+      }
+    },
+    "catalogues_remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the catalogue"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить каталог"
+          }
+        }
+      }
+    },
+    "catalogues_unused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used without Pro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без Pro не используется"
+          }
+        }
+      }
+    },
+    "catalogues_updated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "updated at %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "обновлён в %1$@"
           }
         }
       }
@@ -904,6 +1040,227 @@
         }
       }
     },
+    "intent_already_on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater is already on."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater уже включён."
+          }
+        }
+      }
+    },
+    "intent_connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect Farvater"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключить Farvater"
+          }
+        }
+      }
+    },
+    "intent_connect_about": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts the tunnel with the catalogue and auto-connect rules saved at the last Connect in the app."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запускает туннель с каталогом и правилами автоподключения, сохранёнными при последнем подключении в приложении."
+          }
+        }
+      }
+    },
+    "intent_connecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting: Farvater says “connected” once delivery is proven."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключаю: «Подключено» появится, когда доставка будет доказана."
+          }
+        }
+      }
+    },
+    "intent_disconnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect Farvater"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить Farvater"
+          }
+        }
+      }
+    },
+    "intent_disconnect_about": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops the tunnel and pauses auto-connect until the next Connect."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останавливает туннель и ставит автоподключение на паузу до следующего подключения."
+          }
+        }
+      }
+    },
+    "intent_disconnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater is off. Auto-connect is paused until you connect again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater отключён. Автоподключение на паузе до следующего подключения."
+          }
+        }
+      }
+    },
+    "intent_needs_pro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcuts actions come with Farvater Pro."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия для «Быстрых команд» входят в Farvater Pro."
+          }
+        }
+      }
+    },
+    "intent_not_set_up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect once in the Farvater app first: these actions use the VPN configuration it saves."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала подключитесь один раз в приложении Farvater: эти действия используют сохранённую им конфигурацию VPN."
+          }
+        }
+      }
+    },
+    "intent_status": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater status"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние Farvater"
+          }
+        }
+      }
+    },
+    "intent_status_about": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Says whether the tunnel is connected the way the app does: only after delivery is proven. The result is true only then."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщает, подключён ли туннель, так же как приложение: только после доказанной доставки. Результат «да» — только тогда."
+          }
+        }
+      }
+    },
+    "intent_status_on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected since %1$@: delivery proven."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключено с %1$@: доставка доказана."
+          }
+        }
+      }
+    },
+    "intent_status_silent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS shows the VPN as on, but the tunnel isn’t answering."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS показывает VPN включённым, но туннель не отвечает."
+          }
+        }
+      }
+    },
     "latest_receipts": {
       "extractionState": "manual",
       "localizations": {
@@ -1280,19 +1637,36 @@
         }
       }
     },
-    "pro_export": {
+    "pro_catalogues": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export the receipt journal as a file (JSON) to compare networks and paths."
+            "value": "Several catalogues at once: the core picks paths from all of them."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Экспорт журнала квитанций файлом (JSON), чтобы сравнивать сети и пути."
+            "value": "Несколько каталогов сразу: ядро выбирает пути из всех."
+          }
+        }
+      }
+    },
+    "pro_free": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tunnel, receipts, paths and export stay free."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Туннель, квитанции, пути и выгрузка остаются бесплатными."
           }
         }
       }
@@ -1303,13 +1677,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A one-time purchase. The tunnel, receipts and paths stay free."
+            "value": "Farvater is made by a small independent studio. Pro is a one-time thank-you that keeps it going, and it unlocks:"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разовая покупка. Туннель, квитанции и пути остаются бесплатными."
+            "value": "Farvater делает маленькая независимая студия. Pro — разовая благодарность, которая помогает нам продолжать, и вот что она открывает:"
           }
         }
       }
@@ -1348,19 +1722,36 @@
         }
       }
     },
-    "pro_support": {
+    "pro_rules": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supports the open-source core."
+            "value": "Auto-connect rules: on mobile data, on Wi-Fi, except trusted networks."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поддержка открытого ядра."
+            "value": "Правила автоподключения: на мобильном интернете, в Wi-Fi, кроме доверенных сетей."
+          }
+        }
+      }
+    },
+    "pro_shortcuts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcuts actions: connect, disconnect, status."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия для «Быстрых команд»: подключить, отключить, состояние."
           }
         }
       }
@@ -1378,6 +1769,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Store не ответил. Попробуйте позже."
+          }
+        }
+      }
+    },
+    "pro_widget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Home Screen widget with the tunnel’s state."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Виджет на экране «Домой» с состоянием туннеля."
           }
         }
       }
@@ -1635,6 +2043,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "Повторить"
+          }
+        }
+      }
+    },
+    "rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-connect"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоподключение"
+          }
+        }
+      }
+    },
+    "rules_add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить"
+          }
+        }
+      }
+    },
+    "rules_add_current": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the current network"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить текущую сеть"
+          }
+        }
+      }
+    },
+    "rules_cellular": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect on mobile data"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключаться на мобильном интернете"
+          }
+        }
+      }
+    },
+    "rules_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS follows these rules itself, even when Farvater is closed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти правила выполняет сама iOS, даже когда Farvater закрыт."
+          }
+        }
+      }
+    },
+    "rules_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network name"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Имя сети"
+          }
+        }
+      }
+    },
+    "rules_no_current": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t read the current Wi-Fi network: connect to Wi-Fi, or type its name."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось узнать текущую сеть Wi-Fi: подключитесь к ней или впишите имя."
+          }
+        }
+      }
+    },
+    "rules_pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect pauses the rules until you connect again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка «Отключить» ставит правила на паузу до следующего подключения."
+          }
+        }
+      }
+    },
+    "rules_remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить"
+          }
+        }
+      }
+    },
+    "rules_trusted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trusted Wi-Fi networks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доверенные сети Wi-Fi"
+          }
+        }
+      }
+    },
+    "rules_trusted_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On these networks the tunnel turns off."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этих сетях туннель выключается."
+          }
+        }
+      }
+    },
+    "rules_wifi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect on Wi-Fi"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключаться в Wi-Fi"
           }
         }
       }
@@ -2009,6 +2621,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "«Подключено» — значит, данные дошли"
+          }
+        }
+      }
+    },
+    "widget_about": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Connected” only after proven delivery, as in the app."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Подключено» — только после доказанной доставки, как в приложении."
+          }
+        }
+      }
+    },
+    "widget_checked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checked at %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "проверено в %1$@"
+          }
+        }
+      }
+    },
+    "widget_locked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater Pro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater Pro"
+          }
+        }
+      }
+    },
+    "widget_locked_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The widget comes with Pro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Виджет входит в Pro"
+          }
+        }
+      }
+    },
+    "widget_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater status"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние Farvater"
+          }
+        }
+      }
+    },
+    "widget_on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключено"
+          }
+        }
+      }
+    },
+    "widget_since": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "since %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "с %1$@"
+          }
+        }
+      }
+    },
+    "widget_stale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No fresh report"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет свежих данных"
           }
         }
       }

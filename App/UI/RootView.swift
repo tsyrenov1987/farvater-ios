@@ -4,14 +4,17 @@ import SwiftUI
 private let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy/")!
 
 private enum Sheet: Identifiable {
-    case importing(String), how, licenses, pro
+    /// `importing`: the catalogue to replace (nil: a new one) and the text the sheet starts with.
+    case importing(Int?, String), catalogues, how, licenses, pro, rules
 
     var id: String {
         switch self {
         case .importing: return "import"
+        case .catalogues: return "catalogues"
         case .how: return "how"
         case .licenses: return "licenses"
         case .pro: return "pro"
+        case .rules: return "rules"
         }
     }
 }
@@ -20,6 +23,7 @@ struct RootView: View {
     @Environment(TunnelController.self) private var tunnel
     @Environment(CatalogueStore.self) private var catalogue
     @Environment(ProStore.self) private var pro
+    @Environment(RulesStore.self) private var rules
     @Environment(\.openURL) private var openURL
     @State private var tab = 0
     @State private var sheet: Sheet?
@@ -28,14 +32,14 @@ struct RootView: View {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         Group {
             if !catalogue.present && tunnel.state == .off {
-                WelcomeScreen(onAdd: { sheet = .importing("") }, onHow: { sheet = .how })
+                WelcomeScreen(onAdd: { sheet = .importing(nil, "") }, onHow: { sheet = .how })
                     .background(Palette.surface.ignoresSafeArea())
             } else {
                 TabView(selection: $tab) {
                     StatusScreen(
                         state: tunnel.state, status: tunnel.status, progress: tunnel.progress, catalogue: catalogue, nowMs: nowMs,
                         onConnect: connect, onStop: tunnel.disconnect,
-                        onCatalogue: { sheet = .importing(catalogue.source ?? "") },
+                        onCatalogue: { sheet = .catalogues },
                         onAll: { tab = 1 }
                     ) { menu }
                     .background(Palette.surface.ignoresSafeArea())
@@ -57,15 +61,36 @@ struct RootView: View {
         .tint(Palette.primary)
         .sheet(item: $sheet) { s in
             switch s {
-            case .importing(let initial):
+            case .importing(let index, let initial):
                 ImportSheet(initial: initial) { source, fetched in
-                    catalogue.save(source: source, fetched: fetched)
-                    // A new catalogue reaches a running tunnel by restarting it.
-                    if tunnel.state.live || tunnel.state.working { connect() }
+                    catalogue.save(index, source: source, fetched: fetched)
+                    cataloguesChanged()
                 }
+            case .catalogues:
+                CataloguesSheet(
+                    onEdit: { sheet = .importing($0, catalogue.entries[$0].source) },
+                    onAdd: { sheet = pro.isPro ? .importing(nil, "") : .pro },
+                    onRemove: {
+                        catalogue.remove(at: $0)
+                        cataloguesChanged()
+                    })
             case .how: HowItWorksSheet()
             case .licenses: LicensesSheet()
             case .pro: ProSheet()
+            case .rules: RulesSheet { Task { await tunnel.setOnDemand(pro.isPro ? rules.rules : []) } }
+            }
+        }
+        // The widget, without Pro, leads here.
+        .onOpenURL { url in
+            if url.scheme == "farvater" && url.host == "pro" { sheet = .pro }
+        }
+        // Without Pro (never bought, or refunded) iOS stops following the auto-connect rules, and the tunnel
+        // takes the main catalogue only.
+        .onChange(of: pro.lapsed, initial: true) { _, lapsed in
+            guard lapsed else { return }
+            Task {
+                await tunnel.setOnDemand([])
+                await tunnel.setCatalogues(catalogue.inUse(pro: false))
             }
         }
         // A tap of confirmation when delivery is proven, a reject when connecting fails; nothing in between.
@@ -74,19 +99,21 @@ struct RootView: View {
             if new.conn == .failed && old.conn != .failed { return .error }
             return nil
         }
-        .onChange(of: tunnel.refreshed?.ms) {
-            if let r = tunnel.refreshed { catalogue.refreshed(title: r.title, paths: r.paths, atMs: r.ms) }
+        .onChange(of: tunnel.refreshed) {
+            for r in tunnel.refreshed { catalogue.refreshed(source: r.source, title: r.title, paths: r.paths, atMs: r.ms) }
         }
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore)
-                // -tab N and -sheet import|how|licenses|pro open a screen for screenshots.
+                // -tab N and -sheet import|catalogues|how|licenses|pro|rules open a screen for screenshots.
                 tab = UserDefaults.standard.integer(forKey: "tab")
                 switch UserDefaults.standard.string(forKey: "sheet") {
-                case "import": sheet = .importing(catalogue.source ?? "")
+                case "import": sheet = .importing(0, catalogue.source ?? "")
+                case "catalogues": sheet = .catalogues
                 case "how": sheet = .how
                 case "licenses": sheet = .licenses
                 case "pro": sheet = .pro
+                case "rules": sheet = .rules
                 default: break
                 }
             }
@@ -94,17 +121,27 @@ struct RootView: View {
     }
 
     private func connect() {
-        guard let source = catalogue.source else {
-            sheet = .importing("")
+        guard catalogue.present else {
+            sheet = .importing(nil, "")
             return
         }
-        Task { await tunnel.connect(source: source, saved: catalogue.saved) }
+        Task { await tunnel.connect(catalogues: catalogue.inUse(pro: pro.isPro), rules: pro.isPro ? rules.rules : []) }
+    }
+
+    /// A running tunnel takes changed catalogues by restarting; a stopped one keeps them for its next start.
+    private func cataloguesChanged() {
+        if tunnel.state.live || tunnel.state.working {
+            connect()
+        } else {
+            Task { await tunnel.setCatalogues(catalogue.inUse(pro: pro.isPro)) }
+        }
     }
 
     private var menu: some View {
         Menu {
-            Button { sheet = .importing(catalogue.source ?? "") } label: { Label(L("catalogue"), systemImage: "link") }
+            Button { sheet = .catalogues } label: { Label(L("catalogues"), systemImage: "link") }
             Button { sheet = .how } label: { Label(L("how_it_works"), systemImage: "info.circle") }
+            Button { sheet = pro.isPro ? .rules : .pro } label: { Label(L("rules"), systemImage: "dot.radiowaves.left.and.right") }
             Button { sheet = .pro } label: { Label(L("pro"), systemImage: "sparkles") }
             Button { sheet = .licenses } label: { Label(L("licenses"), systemImage: "doc.text") }
             Divider()
@@ -117,20 +154,20 @@ struct RootView: View {
         .accessibilityLabel(L("menu"))
     }
 
+    /// The journal export is free: receipts live in the running tunnel, so it works while connected.
     @ViewBuilder private var exportButton: some View {
-        if pro.isPro && tunnel.state.live {
+        if tunnel.state.live {
             ShareLink(item: ReceiptsExport { [tunnel] in await Self.exportData(tunnel) }, preview: SharePreview(L("export_title"))) {
                 Label(L("export"), systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
             }
             .tint(Palette.primary)
         } else {
-            Button {
-                if !pro.isPro { sheet = .pro }
-            } label: {
+            Button {} label: {
                 Label(L("export"), systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
             }
             .tint(Palette.primary)
-            .disabled(pro.isPro)
+            .disabled(true)
+            .accessibilityHint(L("export_needs_connection"))
         }
     }
 
@@ -154,6 +191,7 @@ struct FarvaterApp: App {
     @State private var tunnel = TunnelController()
     @State private var catalogue = CatalogueStore()
     @State private var pro = ProStore()
+    @State private var rules = RulesStore()
 
     var body: some Scene {
         WindowGroup {
@@ -161,6 +199,7 @@ struct FarvaterApp: App {
                 .environment(tunnel)
                 .environment(catalogue)
                 .environment(pro)
+                .environment(rules)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
     }

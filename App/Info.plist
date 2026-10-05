@@ -25,6 +25,17 @@
 		<string>en</string>
 		<string>ru</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.farvater</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>farvater</string>
+			</array>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

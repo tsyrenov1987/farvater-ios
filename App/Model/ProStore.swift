@@ -1,15 +1,18 @@
 import Foundation
 import Observation
 import StoreKit
+import WidgetKit
 
 /// Farvater Pro: a one-time in-app purchase (StoreKit 2). Nothing in the app is sold or unlocked any other way.
 @MainActor
 @Observable
 final class ProStore {
-    static let productID = "app.farvater.pro"
+    nonisolated static let productID = "app.farvater.pro"
 
     private(set) var product: Product?
     private(set) var isPro = false
+    /// The purchases on this device were read at least once, so `isPro` false is an answer, not a default.
+    private(set) var checked = false
     private(set) var busy = false
     /// The App Store didn't answer when asked for the product.
     private(set) var unavailable = false
@@ -56,10 +59,22 @@ final class ProStore {
     }
 
     private func refresh() async {
-        var owned = false
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let t) = result, t.productID == Self.productID, t.revocationDate == nil { owned = true }
+        isPro = await Self.owned()
+        checked = true
+        if WidgetShared.pro != isPro {
+            WidgetShared.pro = isPro
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetShared.kind)
         }
-        isPro = owned
     }
+
+    /// Whether this device holds Pro, straight from StoreKit: the Shortcuts actions ask it too.
+    nonisolated static func owned() async -> Bool {
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let t) = result, t.productID == productID, t.revocationDate == nil { return true }
+        }
+        return false
+    }
+
+    /// Pro is known to be absent (never bought, or refunded): what it switched on has to go.
+    var lapsed: Bool { checked && !isPro }
 }

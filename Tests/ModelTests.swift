@@ -1,4 +1,5 @@
 import Foundation
+import NetworkExtension
 import Testing
 
 @testable import Farvater
@@ -138,20 +139,129 @@ struct TunnelStateTests {
 
 @MainActor
 struct CatalogueStoreTests {
+    private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("cat-\(UUID().uuidString).json") }
+
     @Test func savesAndReloads() throws {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("cat-\(UUID().uuidString).json")
+        let file = tempFile()
         defer { try? FileManager.default.removeItem(at: file) }
         let a = CatalogueStore(file: file)
         #expect(!a.present)
-        a.save(source: "https://example.com/c", fetched: Fetched(ok: true, text: "vless://x", paths: 3, title: "T"))
+        a.save(nil, source: "https://example.com/c", fetched: Fetched(ok: true, text: "vless://x", paths: 3, title: "T"))
         let b = CatalogueStore(file: file)
-        #expect(b.source == "https://example.com/c" && b.saved == "vless://x" && b.paths == 3 && b.title == "T")
+        #expect(b.entries.count == 1 && b.source == "https://example.com/c" && b.entries[0].saved == "vless://x" && b.paths == 3)
         let before = b.updatedMs
-        b.refreshed(title: "", paths: 5, atMs: before - 1)  // older than the save: ignored
+        b.refreshed(source: "https://example.com/c", title: "", paths: 5, atMs: before - 1)  // older than the save: ignored
         #expect(b.paths == 3)
-        b.refreshed(title: "", paths: 5, atMs: before + 1)
-        #expect(b.paths == 5 && b.title == "T")
+        b.refreshed(source: "https://example.com/c", title: "", paths: 5, atMs: before + 1)
+        #expect(b.paths == 5 && b.entries[0].title == "T")
         let values = try file.resourceValues(forKeys: [.isExcludedFromBackupKey])
         #expect(values.isExcludedFromBackup == true)
+    }
+
+    @Test func readsTheSingleCatalogueOfTheFirstVersion() throws {
+        let file = tempFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"{"source":"https://example.com/c","saved":"vless://x","title":"T","paths":3,"updated_ms":7}"#.utf8).write(to: file)
+        let c = CatalogueStore(file: file)
+        #expect(c.entries == [CatalogueEntry(source: "https://example.com/c", saved: "vless://x", title: "T", paths: 3, updatedMs: 7)])
+    }
+
+    @Test func moreCataloguesOnlyWithPro() {
+        let file = tempFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let c = CatalogueStore(file: file)
+        let f = Fetched(ok: true, text: "t", paths: 2, title: "")
+        c.save(nil, source: "https://a.example/s", fetched: f)
+        c.save(nil, source: "https://b.example/s", fetched: f)
+        c.save(nil, source: "https://a.example/s", fetched: f)  // entered again: replaces itself
+        #expect(c.entries.map(\.source) == ["https://a.example/s", "https://b.example/s"] && c.paths == 4)
+        #expect(c.inUse(pro: true).count == 2 && c.inUse(pro: false).map(\.source) == ["https://a.example/s"])
+        c.save(0, source: "https://b.example/s", fetched: f)  // the main one becomes b: one copy of b stays
+        #expect(c.entries.map(\.source) == ["https://b.example/s"])
+        c.remove(at: 0)  // the last one can't go
+        #expect(CatalogueStore(file: file).entries.count == 1)
+    }
+
+    @Test func theTunnelReadsBothConfigurations() {
+        let list = TunnelIPC.catalogues([TunnelIPC.sourcesKey: ["a", "", "b"], TunnelIPC.savedListKey: ["sa"]])
+        #expect(list.map(\.source) == ["a", "b"] && list.map(\.saved) == ["sa", ""])
+        let first = TunnelIPC.catalogues([TunnelIPC.sourceKey: "a", TunnelIPC.savedKey: "sa"])
+        #expect(first.map(\.source) == ["a"] && first.map(\.saved) == ["sa"])
+        #expect(TunnelIPC.catalogues([:]).isEmpty)
+    }
+}
+
+@MainActor
+struct RulesTests {
+    /// Each rule as one word: its action and the network it matches.
+    private func shape(_ rules: [NEOnDemandRule]) -> [String] {
+        rules.map { r in
+            let net = r.interfaceTypeMatch == .wiFi ? "wifi" : r.interfaceTypeMatch == .cellular ? "cellular" : "any"
+            switch r.action {
+            case .connect: return "connect \(net)"
+            case .disconnect: return "disconnect \(net) \((r.ssidMatch ?? []).joined(separator: ","))"
+            case .ignore: return "ignore \(net)"
+            default: return "other"
+            }
+        }
+    }
+
+    @Test func nothingChosenMeansNoRules() {
+        #expect(RulesStore.rules(cellular: false, wifi: false, trusted: []).isEmpty)
+        // Trusted networks alone change nothing: there is no connect rule to make an exception to.
+        #expect(RulesStore.rules(cellular: false, wifi: false, trusted: ["Home"]).isEmpty)
+    }
+
+    @Test func trustedNetworksComeFirst() {
+        #expect(shape(RulesStore.rules(cellular: true, wifi: false, trusted: [])) == ["connect cellular", "ignore any"])
+        #expect(
+            shape(RulesStore.rules(cellular: true, wifi: true, trusted: ["Home", "Office"]))
+                == ["disconnect wifi Home,Office", "connect wifi", "connect cellular", "ignore any"])
+    }
+
+    @Test func storeKeepsTheChoice() throws {
+        let name = "rules-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let a = RulesStore(defaults: defaults)
+        a.set(cellular: true)
+        a.trust(" Home ")
+        a.trust("Home")
+        a.trust("")
+        let b = RulesStore(defaults: defaults)
+        #expect(b.cellular && !b.wifi && b.trusted == ["Home"])
+        b.distrust("Home")
+        #expect(RulesStore(defaults: defaults).trusted.isEmpty)
+    }
+}
+
+struct WidgetTimelineTests {
+    private let now = Date(timeIntervalSince1970: 1_000_000)
+    private var nowMs: Int64 { Int64(now.timeIntervalSince1970 * 1000) }
+
+    @Test func withoutProOrTunnelNothingIsScheduled() {
+        let on = WidgetShared.Tunnel(phase: "on", sinceMs: nowMs, checkedMs: nowMs)
+        let locked = WidgetShared.timeline(pro: false, tunnel: on, now: now)
+        #expect(locked.entries.map(\.shown) == [.locked] && locked.reload == nil)
+        let off = WidgetShared.timeline(pro: true, tunnel: WidgetShared.Tunnel(phase: "off", checkedMs: nowMs), now: now)
+        #expect(off.entries.map(\.shown) == [.off] && off.reload == nil)
+        #expect(WidgetShared.timeline(pro: true, tunnel: nil, now: now).entries.map(\.shown) == [.off])
+    }
+
+    @Test func connectedOnlyWhileTheHeartbeatIsFresh() {
+        let checked = nowMs - 60_000
+        let t = WidgetShared.timeline(pro: true, tunnel: WidgetShared.Tunnel(phase: "on", sinceMs: 5, checkedMs: checked), now: now)
+        let staleAt = now - 60 + WidgetShared.freshFor
+        #expect(t.entries.map(\.shown) == [.on(sinceMs: 5, checkedMs: checked), .stale(checkedMs: checked)])
+        #expect(t.entries.map(\.at) == [now, staleAt] && t.reload == staleAt)
+    }
+
+    @Test func aSilentTunnelIsNeverShownConnected() {
+        let checked = nowMs - Int64(WidgetShared.freshFor * 1000) - 1
+        for phase in ["on", "proving", "loading"] {
+            let t = WidgetShared.timeline(pro: true, tunnel: WidgetShared.Tunnel(phase: phase, sinceMs: 5, checkedMs: checked), now: now)
+            #expect(t.entries.map(\.shown) == [.stale(checkedMs: checked)])
+            #expect(t.reload == now + WidgetShared.freshFor)
+        }
     }
 }

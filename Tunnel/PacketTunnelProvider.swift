@@ -2,8 +2,9 @@ import FarvaterCore
 import HevSocks5Tunnel
 import Network
 import NetworkExtension
+import WidgetKit
 
-/// Order of bring-up: catalogue → switchboard → delivery proof → tunnel settings → packet loop.
+/// Order of bring-up: catalogues → switchboard → delivery proof → tunnel settings → packet loop.
 /// Traffic is routed only after the core has proved that data arrives through it; until then the
 /// phone's network is left alone (the system shows "Connecting"). The extension's own connections
 /// to the paths never enter its tunnel, so nothing needs protecting.
@@ -17,17 +18,22 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private static let retryDelays: [TimeInterval] = [2, 5, 10, 20, 30]
     /// Two missed checks in a row (2.5–5 s of silence) take the tunnel down.
     private static let watchdogInterval: TimeInterval = 2.5
+    /// How often a live tunnel tells the widget it is still up.
+    private static let heartbeat: TimeInterval = 60
 
     private let lock = NSLock()
     // Guarded by lock.
     private var snapshot: [String: Any] = ["phase": TunnelPhase.loading.rawValue]
-    private var catalogue: [String: Any] = [:]
+    /// The catalogues loaded from their addresses on this start, for the app.
+    private var refreshed: [[String: Any]] = []
     private var stopping = false
     private var pendingStart: ((Error?) -> Void)?
     private var hevRunning = false
     private var peakFootprint: UInt64 = 0
     /// The Go runtime's memory report taken at that peak: how much of it was the core's.
     private var peakGo: [String: Any] = [:]
+    /// The phase the widget was last told.
+    private var shownPhase = ""
 
     private var socksPort = 0
     private var hevThread: Thread?
@@ -41,6 +47,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         lock.withLock { pendingStart = completionHandler }
+        publish(TunnelPhase.loading.rawValue)
         #if DEBUG
             DebugLog.write(["ev": "start"])
             // A Go panic prints its trace to stderr and exits with no crash report: keep stderr in a file.
@@ -92,7 +99,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             sampleFootprint()
             out = lock.withLock {
                 var s = snapshot
-                s["catalogue"] = catalogue
+                s["catalogues"] = refreshed
                 s["peak_footprint"] = peakFootprint
                 s["peak_go"] = peakGo
                 return s
@@ -145,27 +152,58 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     private var isStopping: Bool { lock.withLock { stopping } }
 
-    private func set(_ s: [String: Any]) { lock.withLock { snapshot = s } }
+    private func set(_ s: [String: Any]) {
+        lock.withLock { snapshot = s }
+        publish(s["phase"] as? String ?? "", sinceMs: s["since_ms"] as? Int64 ?? 0)
+    }
+
+    /// The widget's copy of the phase (see `WidgetShared`); it is redrawn on every change of phase. Once
+    /// stopping, only "off": a bring-up step finishing late must not outlive the stop on the Home Screen.
+    private func publish(_ phase: String, sinceMs: Int64 = 0) {
+        let changed = lock.withLock { () -> Bool in
+            guard shownPhase != phase, phase == "off" || !stopping else { return false }
+            shownPhase = phase
+            return true
+        }
+        guard changed else { return }
+        WidgetShared.tunnel = WidgetShared.Tunnel(phase: phase, sinceMs: sinceMs, checkedMs: Self.nowMs)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetShared.kind)
+    }
 
     private func bringUp(_ conf: [String: Any]) {
-        guard let source = conf[TunnelIPC.sourceKey] as? String, !source.isEmpty else { return fail(.noCatalogue) }
-        var text = source
+        let catalogues = TunnelIPC.catalogues(conf)
+        guard !catalogues.isEmpty else { return fail(.noCatalogue) }
+        let fetched = Self.fetchAll(catalogues.map(\.source))
+        if isStopping { return }
+        // A catalogue that can't be had, neither from its address nor saved, is left out: the others still carry.
+        var texts: [String] = []
         var fromSaved = false
-        if source.isURL {
-            let fetched = Fetched(JSONObject(json: MobileFetchCatalogue(source)))
-            if isStopping { return }
-            if fetched.ok {
-                text = fetched.text
-                CatalogueCache.save(text, for: source)
-                lock.withLock {
-                    catalogue = ["title": fetched.title, "paths": fetched.paths, "refreshed_ms": Self.nowMs]
-                }
-            } else if let saved = CatalogueCache.load(for: source) ?? conf[TunnelIPC.savedKey] as? String {
-                text = saved
+        var catalogueError = ""
+        var loaded: [[String: Any]] = []
+        for (i, c) in catalogues.enumerated() {
+            guard let f = fetched[i] else {
+                texts.append(c.source)
+                continue
+            }
+            if f.ok {
+                texts.append(f.text)
+                CatalogueCache.save(f.text, for: c.source)
+                loaded.append(["source": c.source, "title": f.title, "paths": f.paths, "refreshed_ms": Self.nowMs])
+            } else if let saved = CatalogueCache.load(for: c.source) ?? (c.saved.isEmpty ? nil : c.saved) {
+                texts.append(saved)
                 fromSaved = true
             } else {
-                return fail(.catalogue, fetched.error)
+                catalogueError = f.error
             }
+        }
+        CatalogueCache.keep(catalogues.map(\.source))
+        lock.withLock { refreshed = loaded }
+        guard !texts.isEmpty else { return fail(.catalogue, catalogueError) }
+        var text = texts[0]
+        if texts.count > 1 {
+            let merged = JSONObject(json: MobileMergeCatalogues(Self.jsonArray(texts)))
+            guard merged.bool("ok") else { return fail(.catalogue, merged.string("error")) }
+            text = merged.string("text")
         }
 
         _ = firstPath.wait(timeout: .now() + 1)
@@ -188,6 +226,27 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             _ = retryWake.wait(timeout: .now() + Self.retryDelays[min(attempt, Self.retryDelays.count) - 1])
             attempt += 1
         }
+    }
+
+    /// Every catalogue address at once: one that doesn't answer then costs its timeout once, not once per
+    /// catalogue. nil for a catalogue given as text.
+    private static func fetchAll(_ sources: [String]) -> [Fetched?] {
+        final class Results: @unchecked Sendable {
+            let lock = NSLock()
+            var items: [Fetched?]
+            init(_ n: Int) { items = Array(repeating: nil, count: n) }
+        }
+        let results = Results(sources.count)
+        DispatchQueue.concurrentPerform(iterations: sources.count) { i in
+            guard sources[i].isURL else { return }
+            let f = Fetched(JSONObject(json: MobileFetchCatalogue(sources[i])))
+            results.lock.withLock { results.items[i] = f }
+        }
+        return results.items
+    }
+
+    private static func jsonArray(_ strings: [String]) -> String {
+        (try? JSONSerialization.data(withJSONObject: strings)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
     }
 
     /// Starts the switchboard on a random loopback port, retrying if the port is taken.
@@ -261,6 +320,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private func startWatchdog() {
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "app.farvater.tunnel.watchdog"))
         var misses = 0
+        var beat = Date()
         timer.schedule(deadline: .now() + Self.watchdogInterval, repeating: Self.watchdogInterval)
         timer.setEventHandler { [weak self] in
             guard let self, !self.isStopping else { return }
@@ -275,6 +335,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 DebugLog.write(line)
             #endif
             misses = alive ? 0 : misses + 1
+            let quiet = Date().timeIntervalSince(beat)
+            if alive && quiet >= Self.heartbeat, var t = WidgetShared.tunnel {
+                beat = Date()
+                t.checkedMs = Self.nowMs
+                WidgetShared.tunnel = t
+                // After a long sleep the widget has stopped vouching; it needn't wait for its next look.
+                if quiet > WidgetShared.freshFor { WidgetCenter.shared.reloadTimelines(ofKind: WidgetShared.kind) }
+            }
             if misses >= 2 {
                 self.lock.withLock { self.stopping = true }
                 self.teardown()
@@ -289,6 +357,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private func teardown() {
         watchdog?.cancel()
         watchdog = nil
+        publish("off")
         if lock.withLock({ hevRunning }) {
             hev_socks5_tunnel_quit()
             for _ in 0..<40 where lock.withLock({ hevRunning }) { Thread.sleep(forTimeInterval: 0.05) }
@@ -340,8 +409,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 }
 
-/// The last catalogue that loaded from its address, kept in the extension's own container: when the
-/// address doesn't answer, the tunnel starts from it. Excluded from backups (it carries the link's secret).
+/// The last copy of each catalogue that loaded from its address, kept in the extension's own container: when
+/// an address doesn't answer, the tunnel starts from it. Excluded from backups (it carries the links' secrets).
 enum CatalogueCache {
     private static var file: URL? {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
@@ -349,20 +418,37 @@ enum CatalogueCache {
         return dir.appendingPathComponent("catalogue.json")
     }
 
-    static func save(_ text: String, for source: String) {
-        guard var url = file,
-            let data = try? JSONSerialization.data(withJSONObject: ["source": source, "text": text])
-        else { return }
+    /// Source → text. Version 0.1.0 (1) kept one: {"source", "text"}.
+    private static func read() -> [String: String] {
+        guard let url = file, let data = try? Data(contentsOf: url) else { return [:] }
+        let o = JSONObject(data: data)
+        if let all = o.raw["catalogues"] as? [String: String] { return all }
+        return o.string("source").isEmpty || o.string("text").isEmpty ? [:] : [o.string("source"): o.string("text")]
+    }
+
+    private static func write(_ all: [String: String]) {
+        guard var url = file, let data = try? JSONSerialization.data(withJSONObject: ["catalogues": all]) else { return }
         try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? url.setResourceValues(values)
     }
 
-    /// The saved copy, only if it came from this same source.
+    static func save(_ text: String, for source: String) {
+        var all = read()
+        all[source] = text
+        write(all)
+    }
+
+    /// The saved copy of this source, if any.
     static func load(for source: String) -> String? {
-        guard let url = file, let data = try? Data(contentsOf: url) else { return nil }
-        let o = JSONObject(data: data)
-        return o.string("source") == source && !o.string("text").isEmpty ? o.string("text") : nil
+        read()[source].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Forgets catalogues the person no longer has.
+    static func keep(_ sources: [String]) {
+        let all = read()
+        let kept = all.filter { sources.contains($0.key) }
+        if kept.count != all.count { write(kept) }
     }
 }

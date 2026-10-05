@@ -47,8 +47,8 @@ final class TunnelController {
     private(set) var coreVersion = ""
     /// The extension's memory now and at its peak (bytes): the budget is about 50 MiB.
     private(set) var footprint: (now: Int64, peak: Int64) = (0, 0)
-    /// What the extension learned when it refreshed the catalogue from its address.
-    private(set) var refreshed: (title: String, paths: Int, ms: Int64)?
+    /// What the extension learned when it refreshed catalogues from their addresses.
+    private(set) var refreshed: [CatalogueRefresh] = []
 
     /// A report older than this, while iOS says the tunnel is up, makes the state `silent`.
     nonisolated static let silenceLimit: TimeInterval = 6
@@ -84,42 +84,96 @@ final class TunnelController {
         statusChanged()
     }
 
-    func connect(source: String, saved: String) async {
+    /// The configuration as saved now: the Shortcuts actions change it from outside, and iOS refuses to save
+    /// a stale copy.
+    private func fresh() async -> NETunnelProviderManager? {
         await loading?.value
-        // A running tunnel takes a new catalogue by restarting: stop it first.
-        if let c = manager?.connection, [.connecting, .connected, .reasserting].contains(c.status) {
+        guard let m = manager else { return nil }
+        try? await m.loadFromPreferences()
+        return m
+    }
+
+    /// `catalogues` are the ones the core picks paths from; `rules` are Farvater Pro's auto-connect rules
+    /// (empty: none). iOS follows them from now on.
+    func connect(catalogues: [CatalogueEntry], rules: [NEOnDemandRule]) async {
+        let current = await fresh()
+        // A running tunnel takes a new catalogue by restarting: stop it first. With auto-connect on, iOS would
+        // bring the old configuration straight back, so its rules rest until the new one is saved.
+        if let m = current, [.connecting, .connected, .reasserting].contains(m.connection.status) {
             userStopped = true
-            c.stopVPNTunnel()
-            for _ in 0..<50 where ![.disconnected, .invalid].contains(c.status) {
+            if m.isOnDemandEnabled {
+                m.isOnDemandEnabled = false
+                try? await m.saveToPreferences()
+            }
+            m.connection.stopVPNTunnel()
+            for _ in 0..<50 where ![.disconnected, .invalid].contains(m.connection.status) {
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
         userStopped = false
         state = .loading
-        let m = manager ?? NETunnelProviderManager()
+        let m = current ?? NETunnelProviderManager()
         let proto = NETunnelProviderProtocol()
         proto.providerBundleIdentifier = (Bundle.main.bundleIdentifier ?? "app.farvater") + ".tunnel"
         proto.serverAddress = "Farvater"
-        proto.providerConfiguration = [TunnelIPC.sourceKey: source, TunnelIPC.savedKey: saved]
+        proto.providerConfiguration = Self.configuration(catalogues)
         m.protocolConfiguration = proto
         m.localizedDescription = "Farvater"
         m.isEnabled = true
+        m.onDemandRules = rules
+        m.isOnDemandEnabled = !rules.isEmpty
         do {
             // The first save asks the person to allow adding a VPN configuration.
             try await m.saveToPreferences()
             try await m.loadFromPreferences()
             manager = m
             sawStart = true
-            try m.connection.startVPNTunnel()
+            // With auto-connect on, iOS may already be starting it from the rules.
+            if ![.connecting, .connected].contains(m.connection.status) { try m.connection.startVPNTunnel() }
         } catch {
             state = .failed(.permission, detail: error.localizedDescription)
         }
     }
 
+    /// With auto-connect on, iOS would start the tunnel again at once: the rules rest until the next Connect.
     func disconnect() {
         userStopped = true
-        manager?.connection.stopVPNTunnel()
         state = .off
+        Task {
+            guard let m = await fresh() else { return }
+            if m.isOnDemandEnabled {
+                m.isOnDemandEnabled = false
+                try? await m.saveToPreferences()
+            }
+            m.connection.stopVPNTunnel()
+        }
+    }
+
+    /// The auto-connect rules changed, or Pro went away: saved into the configuration at once, so iOS follows
+    /// them with the app closed. Rules paused by Disconnect stay paused until Connect. Before the first
+    /// connection there is no configuration; Connect saves them.
+    func setOnDemand(_ rules: [NEOnDemandRule]) async {
+        guard let m = await fresh() else { return }
+        let paused = !m.isOnDemandEnabled && !(m.onDemandRules ?? []).isEmpty
+        if rules.isEmpty && (m.onDemandRules ?? []).isEmpty && !m.isOnDemandEnabled { return }
+        m.onDemandRules = rules
+        m.isOnDemandEnabled = !rules.isEmpty && !paused
+        try? await m.saveToPreferences()
+    }
+
+    /// Catalogues changed while the tunnel is down: with auto-connect on, or from iOS's own VPN switch, it may
+    /// start at any moment, so the saved configuration takes them at once.
+    func setCatalogues(_ catalogues: [CatalogueEntry]) async {
+        guard let m = await fresh(), let proto = m.protocolConfiguration as? NETunnelProviderProtocol else { return }
+        let conf = Self.configuration(catalogues)
+        if NSDictionary(dictionary: proto.providerConfiguration ?? [:]).isEqual(to: conf) { return }
+        proto.providerConfiguration = conf
+        m.protocolConfiguration = proto
+        try? await m.saveToPreferences()
+    }
+
+    private static func configuration(_ catalogues: [CatalogueEntry]) -> [String: Any] {
+        [TunnelIPC.sourcesKey: catalogues.map(\.source), TunnelIPC.savedListKey: catalogues.map(\.saved)]
     }
 
     /// The whole receipt history from the running core (the journal export); empty when not connected.
@@ -242,9 +296,10 @@ final class TunnelController {
         status = CoreStatus(o.object("status") ?? JSONObject())
         coreVersion = o.string("core")
         footprint = (o.int("footprint"), o.int("peak_footprint"))
-        if let c = o.object("catalogue"), c.has("refreshed_ms") {
-            refreshed = (c.string("title"), Int(c.int("paths")), c.int("refreshed_ms"))
+        let r = o.objects("catalogues").map {
+            CatalogueRefresh(source: $0.string("source"), title: $0.string("title"), paths: Int($0.int("paths")), ms: $0.int("refreshed_ms"))
         }
+        if !r.isEmpty { refreshed = r }
     }
 
     #if DEBUG
@@ -258,7 +313,7 @@ final class TunnelController {
     #endif
 
     /// Asks the extension; nil when it doesn't answer within three seconds.
-    private nonisolated static func send(_ session: NETunnelProviderSession, _ message: Data) async -> Data? {
+    nonisolated static func send(_ session: NETunnelProviderSession, _ message: Data) async -> Data? {
         await withCheckedContinuation { (cont: CheckedContinuation<Data?, Never>) in
             let once = Once()
             do {
@@ -270,6 +325,14 @@ final class TunnelController {
             DispatchQueue.global().asyncAfter(deadline: .now() + 3) { once.run { cont.resume(returning: nil) } }
         }
     }
+}
+
+/// A catalogue the extension loaded from its address again.
+struct CatalogueRefresh: Equatable {
+    let source: String
+    let title: String
+    let paths: Int
+    let ms: Int64
 }
 
 /// Runs its closure the first time only.

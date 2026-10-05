@@ -8,9 +8,24 @@ enum TunnelIPC {
     /// The code the extension stops with when it was asked to stop: not a failure.
     static let stoppedCode = 0
 
-    /// Keys of the catalogue the app hands the extension in `providerConfiguration`.
+    /// Keys of the catalogues the app hands the extension in `providerConfiguration`: lists, side by side.
+    static let sourcesKey = "sources"
+    static let savedListKey = "saved_list"
+    /// The single catalogue of a configuration saved by version 0.1.0 (1); iOS may still start the tunnel from one.
     static let sourceKey = "source"
     static let savedKey = "saved"
+
+    /// The catalogues in a `providerConfiguration`, in order: each source with its saved copy ("" when none).
+    static func catalogues(_ conf: [String: Any]) -> [(source: String, saved: String)] {
+        guard let sources = conf[sourcesKey] as? [String] else {
+            guard let source = conf[sourceKey] as? String, !source.isEmpty else { return [] }
+            return [(source, conf[savedKey] as? String ?? "")]
+        }
+        let saved = conf[savedListKey] as? [String] ?? []
+        return sources.enumerated().compactMap { i, source in
+            source.isEmpty ? nil : (source, i < saved.count ? saved[i] : "")
+        }
+    }
 
     /// Requests. "state" is the full snapshot; "progress" is the cheap one polled during the delivery proof;
     /// "receipts" carries the whole receipt history (the journal export).

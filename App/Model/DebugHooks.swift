@@ -17,7 +17,7 @@
             let args = UserDefaults.standard
             if let source = args.string(forKey: "catalogue"), !source.isEmpty, source != catalogue.source {
                 let f = source.isURL ? await CoreBridge.fetch(source) : await CoreBridge.validate(source)
-                if f.ok { catalogue.save(source: source, fetched: f) }
+                if f.ok { catalogue.save(0, source: source, fetched: f) }
             }
             if args.bool(forKey: "connect"), catalogue.present { connect() }
             let kill = args.double(forKey: "killcore")

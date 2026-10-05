@@ -1,3 +1,4 @@
+import NetworkExtension
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -123,7 +124,7 @@ struct LicensesSheet: View {
     }
 }
 
-/// Farvater Pro: what it adds, the price from the App Store, buy and restore.
+/// Farvater Pro: a thank-you to the studio, what it unlocks, the price from the App Store, buy and restore.
 struct ProSheet: View {
     @Environment(ProStore.self) private var store
     #if DEBUG
@@ -137,9 +138,12 @@ struct ProSheet: View {
         SheetPage(title: L("pro")) {
             Text(L("pro_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
             VStack(alignment: .leading, spacing: 12) {
-                feature("square.and.arrow.up", L("pro_export"))
-                feature("chevron.left.forwardslash.chevron.right", L("pro_support"))
+                feature("square.stack.3d.up", L("pro_catalogues"))
+                feature("dot.radiowaves.left.and.right", L("pro_rules"))
+                feature("wand.and.rays", L("pro_shortcuts"))
+                feature("square.grid.2x2", L("pro_widget"))
             }
+            Text(L("pro_free")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             if store.isPro {
                 HStack(spacing: 8) {
                     Marker(ok: true)
@@ -171,6 +175,147 @@ struct ProSheet: View {
             Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.primary).frame(width: 24)
             Text(text).fv(.bodySmall).foregroundStyle(Palette.onSurface)
         }
+    }
+}
+
+/// The catalogues the core picks paths from: the main one, and with Farvater Pro more beside it.
+struct CataloguesSheet: View {
+    let onEdit: (Int) -> Void
+    let onAdd: () -> Void
+    let onRemove: (Int) -> Void
+    @Environment(CatalogueStore.self) private var catalogue
+    @Environment(ProStore.self) private var pro
+
+    var body: some View {
+        SheetPage(title: L("catalogues")) {
+            Text(L("catalogues_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
+            ForEach(Array(catalogue.entries.enumerated()), id: \.offset) { i, entry in
+                row(i, entry)
+            }
+            Button(action: onAdd) { Label(L("catalogues_add"), systemImage: "plus") }.fv(.label).tint(Palette.primary)
+            if !pro.isPro {
+                Text(L("catalogues_pro")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
+            }
+        }
+        .presentationDetents([.large])
+    }
+
+    private func row(_ i: Int, _ entry: CatalogueEntry) -> some View {
+        HStack(spacing: 8) {
+            Button { onEdit(i) } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Self.name(entry)).fv(.label).foregroundStyle(Palette.onSurface).lineLimit(1)
+                    Text(detail(i, entry)).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if catalogue.entries.count > 1 {
+                Button { onRemove(i) } label: { Image(systemName: "minus.circle") }
+                    .tint(Palette.error)
+                    .accessibilityLabel(L("catalogues_remove"))
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+    }
+
+    private func detail(_ i: Int, _ entry: CatalogueEntry) -> String {
+        if i > 0 && !pro.isPro { return L("catalogues_unused") }
+        var parts = [L("paths_count", entry.paths)]
+        if entry.updatedMs > 0 { parts.append(L("catalogues_updated", Fmt.clock(entry.updatedMs))) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The catalogue's own title; a plain subscription has none, so its address's host.
+    private static func name(_ entry: CatalogueEntry) -> String {
+        if !entry.title.isEmpty { return entry.title }
+        if entry.source.isURL, let host = URL(string: entry.source)?.host { return host }
+        return L("catalogue_pasted")
+    }
+}
+
+/// Farvater Pro's auto-connect rules. Every change goes into the VPN configuration at once (`apply`).
+struct RulesSheet: View {
+    let apply: () -> Void
+    @Environment(RulesStore.self) private var rules
+    @State private var name = ""
+    @State private var noCurrent = false
+    @FocusState private var focused: Bool
+
+    private var typed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        SheetPage(title: L("rules")) {
+            Text(L("rules_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
+            VStack(spacing: 8) {
+                toggle(L("rules_cellular"), on: rules.cellular) { rules.set(cellular: $0) }
+                toggle(L("rules_wifi"), on: rules.wifi) { rules.set(wifi: $0) }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("rules_trusted")).fv(.label).foregroundStyle(Palette.onSurface)
+                Text(L("rules_trusted_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                ForEach(rules.trusted, id: \.self) { ssid in
+                    HStack {
+                        Text(ssid).fv(.body).foregroundStyle(Palette.onSurface)
+                        Spacer()
+                        Button {
+                            rules.distrust(ssid)
+                            apply()
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .tint(Palette.error)
+                        .accessibilityLabel(L("rules_remove"))
+                    }
+                }
+                Button(L("rules_add_current")) { Task { await addCurrent() } }.fv(.label).tint(Palette.primary)
+                if noCurrent {
+                    Text(L("rules_no_current")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
+                }
+                HStack(spacing: 8) {
+                    TextField(L("rules_name"), text: $name)
+                        .fv(.body).foregroundStyle(Palette.onSurface)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .focused($focused)
+                        .padding(.horizontal, 14).padding(.vertical, 10)
+                        .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                .strokeBorder(focused ? Palette.primary : Palette.outline, lineWidth: focused ? 2 : 1)
+                        )
+                    Button(L("rules_add")) {
+                        rules.trust(typed)
+                        name = ""
+                        apply()
+                    }
+                    .fv(.label).tint(Palette.primary)
+                    .disabled(typed.isEmpty)
+                }
+            }
+            Text(L("rules_pause")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
+        }
+        .presentationDetents([.large])
+    }
+
+    private func toggle(_ title: String, on: Bool, set: @escaping (Bool) -> Void) -> some View {
+        Toggle(isOn: Binding(get: { on }, set: { set($0); apply() })) {
+            Text(title).fv(.body).foregroundStyle(Palette.onSurface)
+        }
+        .tint(Palette.primary)
+    }
+
+    /// iOS tells the current network's name to an app that holds a VPN configuration (and the Wi-Fi
+    /// information entitlement); before the first connection it doesn't.
+    private func addCurrent() async {
+        guard let ssid = await NEHotspotNetwork.fetchCurrent()?.ssid, !ssid.isEmpty else {
+            noCurrent = true
+            return
+        }
+        noCurrent = false
+        rules.trust(ssid)
+        apply()
     }
 }
 

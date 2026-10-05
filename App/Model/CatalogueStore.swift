@@ -2,20 +2,34 @@ import FarvaterCore
 import Foundation
 import Observation
 
-/// The person's catalogue. `source` is what they entered: a URL or the catalogue text itself. `saved` is
-/// the copy that passed the check on import, which the tunnel starts from when the URL is unreachable and
-/// it has no fresher copy of its own. Kept in the app's container, excluded from backups (the link is a secret).
+/// One catalogue. `source` is what the person entered: a URL or the catalogue text itself. `saved` is the
+/// copy that passed the check on import, which the tunnel starts from when the URL is unreachable and it has
+/// no fresher copy of its own.
+struct CatalogueEntry: Equatable {
+    var source: String
+    var saved: String
+    var title: String
+    var paths: Int
+    /// When it was last saved or refreshed from its URL (ms since 1970).
+    var updatedMs: Int64
+}
+
+/// The person's catalogues: the first is the main one, the others come with Farvater Pro and the core picks
+/// paths from all of them at once. Kept in the app's container, excluded from backups (links are secrets).
 @MainActor
 @Observable
 final class CatalogueStore {
-    private(set) var source: String?
-    private(set) var saved = ""
-    private(set) var title = ""
-    private(set) var paths = 0
-    /// When the catalogue was last saved or refreshed from its URL (ms since 1970).
-    private(set) var updatedMs: Int64 = 0
+    private(set) var entries: [CatalogueEntry] = []
 
-    var present: Bool { source != nil }
+    var present: Bool { !entries.isEmpty }
+    /// The main catalogue's source.
+    var source: String? { entries.first?.source }
+    var paths: Int { entries.reduce(0) { $0 + $1.paths } }
+    /// When the stalest catalogue was last updated.
+    var updatedMs: Int64 { entries.map(\.updatedMs).filter { $0 > 0 }.min() ?? 0 }
+
+    /// What the tunnel takes: every catalogue with Pro, the main one without.
+    func inUse(pro: Bool) -> [CatalogueEntry] { pro ? entries : Array(entries.prefix(1)) }
 
     private let file: URL?
 
@@ -23,37 +37,50 @@ final class CatalogueStore {
         self.file = file
         guard let file, let data = try? Data(contentsOf: file) else { return }
         let o = JSONObject(data: data)
-        if !o.string("source").isEmpty { source = o.string("source") }
-        saved = o.string("saved")
-        title = o.string("title")
-        paths = Int(o.int("paths"))
-        updatedMs = o.int("updated_ms")
+        // Version 0.1.0 (1) kept a single catalogue at the top level.
+        let list = o.raw["catalogues"] == nil ? [o] : o.objects("catalogues")
+        entries = list.filter { !$0.string("source").isEmpty }.map {
+            CatalogueEntry(
+                source: $0.string("source"), saved: $0.string("saved"), title: $0.string("title"), paths: Int($0.int("paths")),
+                updatedMs: $0.int("updated_ms"))
+        }
     }
 
-    func save(source: String, fetched: Fetched) {
-        self.source = source
-        saved = fetched.text
-        title = fetched.title
-        paths = fetched.paths
-        updatedMs = Self.nowMs
+    /// Replaces the catalogue at `index`, or adds one (nil); the same source entered again replaces itself.
+    func save(_ index: Int?, source: String, fetched: Fetched) {
+        let entry = CatalogueEntry(source: source, saved: fetched.text, title: fetched.title, paths: fetched.paths, updatedMs: Self.nowMs)
+        if let i = index.flatMap({ entries.indices.contains($0) ? $0 : nil }) ?? entries.firstIndex(where: { $0.source == source }) {
+            entries[i] = entry
+            // The same source elsewhere in the list: one copy is enough.
+            entries = entries.enumerated().filter { $0.offset == i || $0.element.source != source }.map(\.element)
+        } else {
+            entries.append(entry)
+        }
         write()
     }
 
-    /// The tunnel loaded the catalogue from its address again.
-    func refreshed(title: String, paths: Int, atMs: Int64) {
-        guard atMs > updatedMs else { return }
-        if !title.isEmpty { self.title = title }
-        self.paths = paths
-        updatedMs = atMs
+    /// The last one can't go: it is replaced instead.
+    func remove(at index: Int) {
+        guard entries.count > 1, entries.indices.contains(index) else { return }
+        entries.remove(at: index)
+        write()
+    }
+
+    /// The tunnel loaded a catalogue from its address again.
+    func refreshed(source: String, title: String, paths: Int, atMs: Int64) {
+        guard let i = entries.firstIndex(where: { $0.source == source }), atMs > entries[i].updatedMs else { return }
+        if !title.isEmpty { entries[i].title = title }
+        entries[i].paths = paths
+        entries[i].updatedMs = atMs
         write()
     }
 
     private func write() {
         guard var file else { return }
-        let o: [String: Any] = [
-            "source": source ?? "", "saved": saved, "title": title, "paths": paths, "updated_ms": updatedMs,
-        ]
-        guard let data = try? JSONSerialization.data(withJSONObject: o) else { return }
+        let list: [[String: Any]] = entries.map {
+            ["source": $0.source, "saved": $0.saved, "title": $0.title, "paths": $0.paths, "updated_ms": $0.updatedMs]
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: ["catalogues": list]) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         var values = URLResourceValues()

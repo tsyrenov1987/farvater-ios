@@ -38,6 +38,7 @@ targets:
         OTHER_LDFLAGS: -lresolv
     dependencies:
       - target: FarvaterTunnel
+      - target: FarvaterWidget
       - framework: Frameworks/FarvaterCore.xcframework
         embed: false
   FarvaterTunnel:
@@ -59,6 +60,24 @@ targets:
         embed: false
       - framework: Frameworks/HevSocks5Tunnel.xcframework
         embed: false
+  FarvaterWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Shared/WidgetShared.swift
+      - Shared/TunnelIPC.swift
+      - App/UI/Tokens.swift
+      - App/UI/Theme.swift
+      - App/Resources/Geologica.ttf
+      - App/Resources/MartianMono.ttf
+      - App/Resources/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.farvater.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: Widget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Widget/FarvaterWidget.entitlements
   FarvaterTests:
     type: bundle.unit-test
     platform: iOS
