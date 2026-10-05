@@ -8,12 +8,19 @@ CORE=${FARVATER_CORE:-"$HOME/Desktop/проекты iOS/Farvater/farvater-core"}
 GOMOBILE=${GOMOBILE:-"$HOME/go/bin-xmobile/gomobile"}
 GO=$(command -v go)
 
+# Built from a copy at a fixed, neutral path: Go records module directories in
+# the binary's build info, and the developer's home folder has no business in a
+# shipped app.
+WORK=/tmp/farvater-core
+SHIM=$(mktemp -d)
+trap 'rm -rf "$SHIM" "$WORK"' EXIT
+rm -rf "$WORK"
+rsync -a --exclude .git --exclude local "$CORE/" "$WORK/"
+
 # gomobile runs `go mod tidy`, which also loads tests of dependencies; those
 # import packages that farvater-core's clean-room shim leaves out on purpose.
 # For Apple targets gomobile sets GOFLAGS itself (GOFLAGS=-e is lost, unlike
 # the Android build), so a `go` shim adds -e to that one command.
-SHIM=$(mktemp -d)
-trap 'rm -rf "$SHIM"' EXIT
 cat > "$SHIM/go" <<SH
 #!/bin/sh
 if [ "\$1" = mod ] && [ "\$2" = tidy ]; then shift 2; exec "$GO" mod tidy -e "\$@"; fi
@@ -22,7 +29,7 @@ SH
 chmod +x "$SHIM/go"
 export PATH="$SHIM:$(dirname "$GOMOBILE"):$PATH"
 
-cd "$CORE"
+cd "$WORK"
 nice -n 10 "$GOMOBILE" bind -target=ios/arm64,iossimulator/arm64 -iosversion 17.0 -trimpath \
   -ldflags="-s -w" -o "$APP/Frameworks/FarvaterCore.xcframework" ./mobile
 echo "core: $(du -sh "$APP/Frameworks/FarvaterCore.xcframework" | cut -f1)"
