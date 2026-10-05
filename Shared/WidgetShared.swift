@@ -1,10 +1,10 @@
 import Foundation
+import Security
 
-/// What the Home Screen widget shows, kept in the App Group's defaults: the tunnel writes its phase and a
-/// heartbeat, the app whether Pro is owned, the widget only reads. The widget says "Connected" only while
-/// the heartbeat is fresh: a tunnel that died without saying so must not stay "Connected" on the Home Screen.
+/// What the Home Screen widget shows: the tunnel writes its phase and a heartbeat, the app whether Pro is
+/// owned, the widget only reads. The widget says "Connected" only while the heartbeat is fresh: a tunnel that
+/// died without saying so must not stay "Connected" on the Home Screen.
 enum WidgetShared {
-    static let group = "group.app.farvater"
     static let kind = "app.farvater.status"
     /// Without a heartbeat for this long the widget stops vouching for any state.
     static let freshFor: TimeInterval = 30 * 60
@@ -40,21 +40,52 @@ enum WidgetShared {
         return ([(now, shown), (staleAt, stale)], staleAt)
     }
 
-    private static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
-
     static var pro: Bool {
-        get { defaults?.bool(forKey: "pro") ?? false }
-        set { defaults?.set(newValue, forKey: "pro") }
+        get { read("pro") == Data([1]) }
+        set { write(Data([newValue ? 1 : 0]), "pro") }
     }
 
     static var tunnel: Tunnel? {
         get {
-            guard let d = defaults?.dictionary(forKey: "tunnel"), let phase = d["phase"] as? String else { return nil }
+            guard let data = read("tunnel"), let d = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                let phase = d["phase"] as? String
+            else { return nil }
             return Tunnel(
                 phase: phase, sinceMs: (d["since_ms"] as? NSNumber)?.int64Value ?? 0, checkedMs: (d["checked_ms"] as? NSNumber)?.int64Value ?? 0)
         }
         set {
-            defaults?.set(newValue.map { ["phase": $0.phase, "since_ms": $0.sinceMs, "checked_ms": $0.checkedMs] }, forKey: "tunnel")
+            write(newValue.flatMap { try? JSONSerialization.data(withJSONObject: ["phase": $0.phase, "since_ms": $0.sinceMs, "checked_ms": $0.checkedMs]) }, "tunnel")
+        }
+    }
+
+    // The three share a keychain access group (`keychain-access-groups`, the team's own prefix): unlike an
+    // App Group, it needs no registering with Apple. Readable after the first unlock, as the tunnel runs locked.
+    private static let accessGroup = Bundle.main.object(forInfoDictionaryKey: "FarvaterKeychainGroup") as? String ?? ""
+
+    private static func query(_ account: String) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: kind, kSecAttrAccount as String: account,
+            kSecAttrAccessGroup as String: accessGroup,
+        ]
+    }
+
+    private static func read(_ account: String) -> Data? {
+        var q = query(account)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
+    }
+
+    private static func write(_ data: Data?, _ account: String) {
+        let q = query(account)
+        guard let data else {
+            SecItemDelete(q as CFDictionary)
+            return
+        }
+        let values: [String: Any] = [kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
+        if SecItemUpdate(q as CFDictionary, values as CFDictionary) == errSecItemNotFound {
+            SecItemAdd(q.merging(values) { $1 } as CFDictionary, nil)
         }
     }
 }

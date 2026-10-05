@@ -69,6 +69,9 @@ final class ProStore {
 
     /// Whether this device holds Pro, straight from StoreKit: the Shortcuts actions ask it too.
     nonisolated static func owned() async -> Bool {
+        #if DEBUG
+            if let forced = DebugHooks.forcedPro { return forced }
+        #endif
         for await result in Transaction.currentEntitlements {
             if case .verified(let t) = result, t.productID == productID, t.revocationDate == nil { return true }
         }

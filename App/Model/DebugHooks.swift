@@ -5,8 +5,15 @@
     /// `-catalogue <link or text>` imports a catalogue (after the same check as the import sheet);
     /// `-connect YES` connects once it is there. The first connection still needs the person to allow the VPN.
     /// `-killcore <seconds>` then stops the extension's core that much later, leaving its packet loop up:
-    /// the watchdog must take the tunnel down.
+    /// the watchdog must take the tunnel down. `-pro YES|NO` grants or takes Pro without the App Store, kept
+    /// until changed, so the Shortcuts actions see it too.
     enum DebugHooks {
+        nonisolated static var forcedPro: Bool? {
+            let d = UserDefaults.standard
+            if d.object(forKey: "pro") != nil { d.set(d.bool(forKey: "pro"), forKey: "debug.pro") }
+            return d.object(forKey: "debug.pro") as? Bool
+        }
+
         /// SwiftUI reruns the view's task when iOS rebuilds the scene; the arguments act once per launch.
         @MainActor private static var ran = false
 

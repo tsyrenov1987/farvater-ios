@@ -373,6 +373,8 @@ private final class Once: @unchecked Sendable {
                 "go": o.object("go")?.int("total") ?? 0, "goroutines": o.object("go")?.int("goroutines") ?? 0,
                 "peak_go": o.object("peak_go")?.int("total") ?? 0,
                 "paths": st.objects("paths").count, "leader_rail": st.objects("paths").first { $0.bool("leader") }?.string("rail") ?? "",
+                // What the widget reads: the extension's phase and how old its heartbeat is, through the shared keychain.
+                "widget": WidgetShared.tunnel.map { "\($0.phase) \(Int64(Date().timeIntervalSince1970 * 1000) - $0.checkedMs)ms" } ?? "none",
             ])
         }
     }
