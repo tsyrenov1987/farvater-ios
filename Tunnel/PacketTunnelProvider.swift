@@ -41,6 +41,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private let retryWake = DispatchSemaphore(value: 0)
     private let paths = NWPathMonitor()
     private let firstPath = DispatchSemaphore(value: 0)
+    /// The network the core was last told (`NetworkKey`). Guarded by lock.
+    private var toldNetwork = ""
     #if DEBUG
         private var pressure: DispatchSourceMemoryPressure?
     #endif
@@ -64,11 +66,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             pressure = p
         #endif
         var seen = false
-        paths.pathUpdateHandler = { [firstPath] _ in
+        paths.pathUpdateHandler = { [weak self, firstPath] path in
             if !seen {
                 seen = true
                 firstPath.signal()
             }
+            self?.networkChanged(path)
         }
         paths.start(queue: DispatchQueue(label: "app.farvater.tunnel.path"))
         let conf = (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration ?? [:]
@@ -208,11 +211,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
         _ = firstPath.wait(timeout: .now() + 1)
         MobileSetMemoryLimit(Self.goMemoryLimit)
+        MobileSetMemoryFile(Self.memoryFile?.path ?? "")
+        let net = network(paths.currentPath) ?? ""
         do {
-            socksPort = try startCore(text, network: network())
+            socksPort = try startCore(text, network: net)
         } catch {
             return fail(.catalogue, (error as NSError).localizedDescription)
         }
+        lock.withLock { toldNetwork = net }
+        // The phone may have moved while the core was starting.
+        networkChanged(paths.currentPath)
 
         var attempt = 1
         var lastError = ""
@@ -391,13 +399,45 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
-    /// The network the receipts are filed under: paths behave differently on Wi-Fi and mobile.
-    private func network() -> String {
-        let path = paths.currentPath
-        if path.usesInterfaceType(.wifi) { return "wifi" }
-        if path.usesInterfaceType(.cellular) { return "cellular" }
-        if path.usesInterfaceType(.wiredEthernet) { return "ethernet" }
-        return path.status == .satisfied ? "other" : "unknown"
+    /// The network the core files its evidence under: paths behave differently on each Wi-Fi and on mobile.
+    private func network(_ path: Network.NWPath) -> String? {
+        guard path.status == .satisfied else { return nil }
+        let gateways = path.gateways.compactMap { e -> String? in
+            if case let .hostPort(host, _) = e { return "\(host)" }
+            return nil
+        }
+        return NetworkKey.of(
+            wifi: path.usesInterfaceType(.wifi), cellular: path.usesInterfaceType(.cellular),
+            wired: path.usesInterfaceType(.wiredEthernet), gateways: gateways)
+    }
+
+    /// Tells a running core that the phone moved to another network: it resumes what it learned there, with
+    /// no restart of the tunnel.
+    private func networkChanged(_ path: Network.NWPath) {
+        guard MobileRunning() else { return }
+        let next = lock.withLock { () -> String? in
+            guard let key = NetworkKey.change(from: toldNetwork, to: network(path)) else { return nil }
+            toldNetwork = key
+            return key
+        }
+        guard let next else { return }
+        MobileSetNetwork(next)
+        #if DEBUG
+            DebugLog.write(["ev": "network", "to": next, "leader": JSONObject(json: MobileStatusJSON()).string("leader")])
+        #endif
+    }
+
+    /// What the core learned per network, kept between sessions in the extension's own container and out of
+    /// backups, like the catalogues.
+    private static var memoryFile: URL? {
+        guard var dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("core", isDirectory: true)
+        else { return nil }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+        return dir.appendingPathComponent("brain-memory.json")
     }
 
     private static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }

@@ -275,3 +275,28 @@ struct WidgetTimelineTests {
         }
     }
 }
+
+/// The core keeps what it learned per network under these keys; the Android app's names reach the same ones.
+struct NetworkKeyTests {
+    @Test func wifiIsToldApartByItsGateways() {
+        let home = NetworkKey.of(wifi: true, cellular: true, wired: false, gateways: ["192.168.1.1", "fe80::1%en0"])
+        #expect(home == NetworkKey.of(wifi: true, cellular: false, wired: false, gateways: ["fe80::1%en0", "192.168.1.1"]))
+        #expect(home?.count == "wifi:".count + 8 && home?.hasPrefix("wifi:") == true)
+        #expect(home != NetworkKey.of(wifi: true, cellular: false, wired: false, gateways: ["10.0.0.1"]))
+        #expect(NetworkKey.of(wifi: true, cellular: false, wired: false, gateways: []) == "wifi")
+        #expect(NetworkKey.of(wifi: false, cellular: true, wired: false, gateways: ["10.64.64.64"]) == "cell")
+        #expect(NetworkKey.of(wifi: false, cellular: false, wired: true, gateways: []) == "wired")
+        #expect(NetworkKey.of(wifi: false, cellular: false, wired: false, gateways: []) == nil)
+    }
+
+    @Test func onlyAnotherNetworkIsTold() {
+        #expect(NetworkKey.change(from: "", to: "cell") == "cell")
+        #expect(NetworkKey.change(from: "cell", to: "wifi:0a1b2c3d") == "wifi:0a1b2c3d")
+        #expect(NetworkKey.change(from: "wifi:0a1b2c3d", to: "cell") == "cell")
+        #expect(NetworkKey.change(from: "cell", to: "cell") == nil)
+        #expect(NetworkKey.change(from: "cell", to: nil) == nil)
+        // A Wi-Fi reported for a moment without its gateways is the one the phone is on.
+        #expect(NetworkKey.change(from: "wifi:0a1b2c3d", to: "wifi") == nil)
+        #expect(NetworkKey.change(from: "cell", to: "wifi") == "wifi")
+    }
+}
