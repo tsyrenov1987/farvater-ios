@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The policy the store listing links to; reachable from inside the app too.
-private let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy/")!
+private let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy-ios/")!
 
 private enum Sheet: Identifiable {
     /// `importing`: the catalogue to replace (nil: a new one) and the text the sheet starts with.
