@@ -92,6 +92,7 @@ struct HevConfigTests {
         #expect(y.contains("username: 'USER2'") && y.contains("password: 'PASS7'"))
         #expect(y.contains("address: 198.18.0.2") && y.contains("network: 100.64.0.0"))
         #expect(y.contains("tcp-buffer-size: 4096") && y.contains("max-session-count: 1200"))
+        #expect(y.contains("udp: 'tcp'"))  // the switchboard takes UDP only inside TCP
     }
 }
 

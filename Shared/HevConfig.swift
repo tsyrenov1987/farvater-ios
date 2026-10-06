@@ -7,8 +7,9 @@ enum HevConfig {
     static let tunV6 = "fc00::1"
 
     /// Mapped DNS: A queries are answered from 100.64.0.0/10 and the name is remembered, so the switchboard
-    /// gets CONNECT by name and names resolve at the exit. AAAA gets no answers, so apps use IPv4. The
-    /// switchboard is CONNECT-only: other UDP (QUIC) is refused at once and apps fall back to TCP.
+    /// gets CONNECT by name and names resolve at the exit. AAAA gets no answers, so apps use IPv4. UDP reaches
+    /// the switchboard inside TCP (`udp: 'tcp'`, one loopback connection per app socket); it refuses UDP/443
+    /// (QUIC) at once, so apps fall back to TCP.
     static let dns = "198.18.0.2"
 
     /// `user`/`pass`: the switchboard's per-session credentials; other apps can reach its port.
@@ -25,7 +26,7 @@ enum HevConfig {
           address: 127.0.0.1
           username: '\(user)'
           password: '\(pass)'
-          udp: 'udp'
+          udp: 'tcp'
         mapdns:
           address: \(dns)
           port: 53
