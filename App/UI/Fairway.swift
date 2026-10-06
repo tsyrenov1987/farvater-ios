@@ -466,7 +466,8 @@ struct LiveChart: View {
             if reduced {
                 TimelineView(.periodic(from: .now, by: 1)) { canvas($0.date, ground: ground, more: more) }
             } else {
-                TimelineView(.animation) { canvas($0.date, ground: ground, more: more) }
+                // 30 frames a second: smooth for the chart, a quarter of what a 120 Hz screen would draw.
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { canvas($0.date, ground: ground, more: more) }
             }
         }
         .onAppear { fairway.show(sea: sea, still: reduced) }

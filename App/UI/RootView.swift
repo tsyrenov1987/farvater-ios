@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The policy the store listing links to; reachable from inside the app too.
-private let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy-ios/")!
+let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy-ios/")!
 
 private enum Sheet: Identifiable {
     /// `importing`: the catalogue to replace (nil: a new one) and the text the sheet starts with.
@@ -25,7 +25,12 @@ struct RootView: View {
     @Environment(ProStore.self) private var pro
     @Environment(RulesStore.self) private var rules
     @Environment(\.openURL) private var openURL
-    @State private var tab = 0
+    #if DEBUG
+        // -tab 1|2 opens the journal or the paths at launch, for store screenshots on the simulator.
+        @State private var tab = UserDefaults.standard.integer(forKey: "tab")
+    #else
+        @State private var tab = 0
+    #endif
     @State private var sheet: Sheet?
 
     var body: some View {

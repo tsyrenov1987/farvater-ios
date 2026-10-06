@@ -384,7 +384,7 @@ struct PathCard: View {
         if path.receipts == 0 { return L("path_no_receipts") }
         var parts: [String] = []
         if let share { parts.append(L("path_share", Int((share * 100).rounded()))) }
-        if path.served > 0 && path.p90FirstByteMs > 0 { parts.append(L("path_p90", Fmt.millis(path.p90FirstByteMs))) }
+        if path.served >= FairwayModel.measured && path.p90FirstByteMs > 0 { parts.append(L("path_p90", Fmt.millis(path.p90FirstByteMs))) }
         parts.append(L("path_receipts", path.receipts))
         return parts.joined(separator: " · ")
     }

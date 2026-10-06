@@ -2865,6 +2865,23 @@
         }
       }
     },
+    "welcome_privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater collects no personal data: no account, no analytics. Receipts stay on this iPhone. Each time you connect, a 256 KiB test file is downloaded through your path to prove delivery."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater не собирает персональные данные: ни аккаунта, ни аналитики. Квитанции хранятся только на этом iPhone. При каждом подключении через ваш путь скачивается тестовый файл 256 КиБ — так проверяется доставка."
+          }
+        }
+      }
+    },
     "welcome_step_1": {
       "extractionState": "manual",
       "localizations": {

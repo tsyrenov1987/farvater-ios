@@ -82,14 +82,16 @@ struct StatusScreen<MenuContent: View>: View {
             .padding(.horizontal, 16).padding(.bottom, 24)
         }
         .onChange(of: status, initial: true) { if state.live { fairway.feed(status) } }
-        .onChange(of: state.live) { if !state.live { open = false } }
+        .onChange(of: state.live) {
+            if !state.live { open = false }
+            #if DEBUG
+                // -fairway YES opens the live chart full screen once the tunnel is up, for recordings on the simulator.
+                if state.live, UserDefaults.standard.bool(forKey: "fairway") { open = true }
+            #endif
+        }
         .fullScreenCover(isPresented: $open) {
             FairwayScreen(fairway: fairway, sea: liveSea, onClose: { open = false })
         }
-        #if DEBUG
-            // -fairway YES opens the live chart full screen at launch, for recordings on the simulator.
-            .onAppear { if UserDefaults.standard.bool(forKey: "fairway") { open = true } }
-        #endif
     }
 
     private var liveSea: Sea {
@@ -246,6 +248,10 @@ struct WelcomeScreen: View {
                             step("link", L("welcome_step_1"))
                             step("chart.xyaxis.line", L("welcome_step_2"))
                             step("receipt", L("welcome_step_3"))
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("welcome_privacy")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                            Link(L("privacy"), destination: privacyURL).fv(.label).tint(Palette.primary)
                         }
                     }
                     Spacer(minLength: 24)
