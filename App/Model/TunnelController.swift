@@ -74,7 +74,8 @@ final class TunnelController {
     private func load() async {
         let all = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
         #if DEBUG
-            DebugLog.write(["ev": "configs", "n": all.count])
+            let onDemand = all.first.map { "\($0.isOnDemandEnabled) \($0.onDemandRules?.count ?? 0)" } ?? ""
+            DebugLog.write(["ev": "configs", "n": all.count, "on_demand": onDemand])
         #endif
         // One configuration only: extra copies would make iOS juggle profiles. The one carrying a tunnel
         // stays; removing it would stop the tunnel.
@@ -96,6 +97,9 @@ final class TunnelController {
     /// `catalogues` are the ones the core picks paths from; `rules` are Farvater Pro's auto-connect rules
     /// (empty: none). iOS follows them from now on.
     func connect(catalogues: [CatalogueEntry], rules: [NEOnDemandRule]) async {
+        #if DEBUG
+            DebugLog.write(["t": Self.nowMs, "ev": "connect", "catalogues": catalogues.count, "rules": rules.count])
+        #endif
         let current = await fresh()
         // A running tunnel takes a new catalogue by restarting: stop it first. With auto-connect on, iOS would
         // bring the old configuration straight back, so its rules rest until the new one is saved.

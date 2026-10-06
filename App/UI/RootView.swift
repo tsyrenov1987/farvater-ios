@@ -125,7 +125,10 @@ struct RootView: View {
             sheet = .importing(nil, "")
             return
         }
-        Task { await tunnel.connect(catalogues: catalogue.inUse(pro: pro.isPro), rules: pro.isPro ? rules.rules : []) }
+        Task {
+            await pro.ready()
+            await tunnel.connect(catalogues: catalogue.inUse(pro: pro.isPro), rules: pro.isPro ? rules.rules : [])
+        }
     }
 
     /// A running tunnel takes changed catalogues by restarting; a stopped one keeps them for its next start.

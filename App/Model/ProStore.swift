@@ -18,6 +18,8 @@ final class ProStore {
     private(set) var unavailable = false
 
     private var updates: Task<Void, Never>?
+    /// The first read of the purchases on this device.
+    private var firstCheck: Task<Void, Never>?
 
     init() {
         updates = Task { [weak self] in
@@ -26,10 +28,18 @@ final class ProStore {
                 await self?.refresh()
             }
         }
+        let first = Task { await refresh() }
+        firstCheck = first
         Task {
-            await refresh()
+            await first.value
             await loadProduct()
         }
+    }
+
+    /// Returns once the purchases were read: connecting earlier would save a Pro person's rules and catalogues
+    /// as if Pro were absent.
+    func ready() async {
+        await firstCheck?.value
     }
 
     func loadProduct() async {

@@ -235,6 +235,16 @@ struct RulesTests {
     }
 }
 
+/// Connecting reads Pro: before the first check of the purchases it would read "no Pro".
+@MainActor
+struct ProStoreTests {
+    @Test func readyMeansThePurchasesWereRead() async {
+        let p = ProStore()
+        await p.ready()
+        #expect(p.checked)
+    }
+}
+
 struct WidgetTimelineTests {
     private let now = Date(timeIntervalSince1970: 1_000_000)
     private var nowMs: Int64 { Int64(now.timeIntervalSince1970 * 1000) }
