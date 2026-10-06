@@ -153,6 +153,9 @@ struct Hero<Content: View>: View {
     let sea: Sea
     let label: String
     var rail: String?
+    /// Once the switchboard runs, the live chart takes the sketch's place; a tap opens it full screen.
+    var fairway: Fairway?
+    var onOpen: () -> Void = {}
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var pulse = false
@@ -186,8 +189,13 @@ struct Hero<Content: View>: View {
                     .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
             }
             .padding(.horizontal, 20).padding(.top, 20)
-            Chart(sea: sea).padding(.top, 12)
+            if let fairway {
+                LiveChart(fairway: fairway, sea: sea, onOpen: onOpen).aspectRatio(1.7, contentMode: .fit).padding(.top, 4)
+            } else {
+                Chart(sea: sea).padding(.top, 12)
+            }
         }
+        .animation(reduced ? nil : .smooth, value: fairway == nil)
         .background(Palette.surfaceContainerLow, in: RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
         .onAppear(perform: startPulse)

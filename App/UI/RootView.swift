@@ -104,7 +104,7 @@ struct RootView: View {
         }
         #if DEBUG
             .task {
-                await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore)
+                await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
                 // -tab N and -sheet import|catalogues|how|licenses|pro|rules open a screen for screenshots.
                 tab = UserDefaults.standard.integer(forKey: "tab")
                 switch UserDefaults.standard.string(forKey: "sheet") {

@@ -22,8 +22,9 @@ struct CoreJSONTests {
     @Test func statusWithoutPathsIsEmpty() {
         #expect(CoreStatus(JSONObject(json: "{}")) == .empty)
         let s = CoreStatus(
-            JSONObject(json: #"{"leader":"a","flows":3,"paths":[{"id":"a","rail":"hy2","leader":true,"served":3,"blocked":1}],"recent_receipts":[{"path":"a","first_byte_ms":10}]}"#))
+            JSONObject(json: #"{"leader":"a","flows":3,"paths":[{"id":"a","rail":"hy2","leader":true,"served":3,"blocked":1,"asleep":true,"up_bytes":4096,"down_bytes":1048576}],"recent_receipts":[{"path":"a","first_byte_ms":10}]}"#))
         #expect(s.flows == 3 && s.paths.count == 1 && s.recent.count == 1 && s.paths[0].served == 3)
+        #expect(s.paths[0].asleep && s.paths[0].upBytes == 4096 && s.paths[0].downBytes == 1_048_576)
     }
 }
 

@@ -41,6 +41,8 @@ struct StatusScreen<MenuContent: View>: View {
     let onCatalogue: () -> Void
     let onAll: () -> Void
     @ViewBuilder let menu: MenuContent
+    @State private var fairway = Fairway()
+    @State private var open = false
 
     var body: some View {
         ScrollView {
@@ -52,7 +54,7 @@ struct StatusScreen<MenuContent: View>: View {
                     menu
                 }
                 .frame(minHeight: 56)
-                StatusHero(state: state, progress: progress)
+                StatusHero(state: state, progress: progress, fairway: fairway, onOpen: { open = true })
                 ConnectFor(state: state, onConnect: onConnect, onStop: onStop)
                 if state.live, !status.paths.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
@@ -79,12 +81,28 @@ struct StatusScreen<MenuContent: View>: View {
             }
             .padding(.horizontal, 16).padding(.bottom, 24)
         }
+        .onChange(of: status, initial: true) { if state.live { fairway.feed(status) } }
+        .onChange(of: state.live) { if !state.live { open = false } }
+        .fullScreenCover(isPresented: $open) {
+            FairwayScreen(fairway: fairway, sea: liveSea, onClose: { open = false })
+        }
+        #if DEBUG
+            // -fairway YES opens the live chart full screen at launch, for recordings on the simulator.
+            .onAppear { if UserDefaults.standard.bool(forKey: "fairway") { open = true } }
+        #endif
+    }
+
+    private var liveSea: Sea {
+        if case .on = state { return .on }
+        return .proving
     }
 }
 
 private struct StatusHero: View {
     let state: TunnelState
     let progress: Progress
+    let fairway: Fairway
+    let onOpen: () -> Void
 
     var body: some View {
         switch state {
@@ -97,9 +115,12 @@ private struct StatusHero: View {
                 Text(L("state_loading")).fv(.display).foregroundStyle(Palette.onSurfaceVariant)
             }
         case .proving(let attempt, _):
-            Hero(sea: .proving, label: L("hero_proving", attempt)) { ProofCounter(progress: progress) }
+            Hero(sea: .proving, label: L("hero_proving", attempt), fairway: fairway, onOpen: onOpen) { ProofCounter(progress: progress) }
         case .on(let proof, let sinceMs, let fromSaved):
-            Hero(sea: .on, label: L("hero_on", Fmt.clock(sinceMs)), rail: proof.rail.isEmpty ? nil : proof.rail) {
+            Hero(
+                sea: .on, label: L("hero_on", Fmt.clock(sinceMs)), rail: proof.rail.isEmpty ? nil : proof.rail, fairway: fairway,
+                onOpen: onOpen
+            ) {
                 Text(L("delivered_amount", Fmt.bytes(proof.bytes))).fv(.display).foregroundStyle(Palette.onSurface)
                     .minimumScaleFactor(0.6).lineLimit(1)
                 Text(L("delivered_metrics", Fmt.millis(proof.ms), Fmt.millis(proof.firstByteMs))).fv(.metric)

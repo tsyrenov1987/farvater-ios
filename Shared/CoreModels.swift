@@ -87,6 +87,11 @@ struct PathState: Equatable, Identifiable {
     /// Receipts the breaker counts as served (first byte, no block signature) and as blocked; the rest closed before any answer.
     var served = 0
     var blocked = 0
+    /// A hosted path whose call is down.
+    var asleep = false
+    /// Bytes the path carried this session, running flows and UDP included.
+    var upBytes: Int64 = 0
+    var downBytes: Int64 = 0
 }
 
 extension PathState {
@@ -95,7 +100,7 @@ extension PathState {
             id: o.string("id"), rail: o.string("rail"), server: o.string("server"), leader: o.bool("leader"),
             delivMean: o.double("deliv_mean"), receipts: Int(o.int("receipts")), p90FirstByteMs: o.int("p90_first_byte_ms"),
             tripped: o.string("tripped"), trippedLeftMs: o.int("tripped_left_ms"), served: Int(o.int("served")),
-            blocked: Int(o.int("blocked")))
+            blocked: Int(o.int("blocked")), asleep: o.bool("asleep"), upBytes: o.int("up_bytes"), downBytes: o.int("down_bytes"))
     }
 }
 

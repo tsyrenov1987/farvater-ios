@@ -732,6 +732,127 @@
         }
       }
     },
+    "fairway": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fairway"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фарватер"
+          }
+        }
+      }
+    },
+    "fairway_description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live chart of the paths"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живая карта путей"
+          }
+        }
+      }
+    },
+    "fairway_honest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything here is the core's live events. Sites are never shown."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё на карте — события ядра в реальном времени. Сайты здесь не показываются."
+          }
+        }
+      }
+    },
+    "fairway_more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more path in reserve"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more paths in reserve"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ещё %lld путь в резерве"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ещё %lld пути в резерве"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ещё %lld путей в резерве"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ещё %lld пути в резерве"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "fairway_open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the fairway"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть фарватер"
+          }
+        }
+      }
+    },
     "first_byte_metric": {
       "extractionState": "manual",
       "localizations": {
@@ -1295,6 +1416,176 @@
         }
       }
     },
+    "legend_benched": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bypassing: the path shows signs of blocking"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обходим: на пути признаки блокировки"
+          }
+        }
+      }
+    },
+    "legend_burst": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burst: a connection ran into a block"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вспышка — соединение упёрлось в блокировку"
+          }
+        }
+      }
+    },
+    "legend_cable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cable: a path through a call, raised when needed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кабель: путь через звонок, поднимается по нужде"
+          }
+        }
+      }
+    },
+    "legend_delivered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light: a connection that delivered data, bigger for more bytes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Огонёк — соединение, доставившее данные; крупнее — больше байт"
+          }
+        }
+      }
+    },
+    "legend_dots": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dots: bytes moving along the path right now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точки — байты, которые идут по пути прямо сейчас"
+          }
+        }
+      }
+    },
+    "legend_harbour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your device"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваше устройство"
+          }
+        }
+      }
+    },
+    "legend_leader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leading path: your traffic goes this way"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ведущий путь: по нему идёт ваш трафик"
+          }
+        }
+      }
+    },
+    "legend_reserve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In reserve: a path kept ready"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В резерве: путь наготове"
+          }
+        }
+      }
+    },
+    "legend_soundings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First-byte delay in ms, written like depths on a chart"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задержка первого байта в мс — как глубины на карте"
+          }
+        }
+      }
+    },
+    "legend_survey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ring: the core scouting a reserve path"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кольцо — ядро разведывает запасной путь"
+          }
+        }
+      }
+    },
     "licenses": {
       "extractionState": "manual",
       "localizations": {
@@ -1582,6 +1873,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключитесь, чтобы увидеть, как доставляет каждый путь."
+          }
+        }
+      }
+    },
+    "per_second": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@/s"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@/с"
           }
         }
       }
