@@ -51,7 +51,7 @@ extension CoreStatus {
 
 /// Transport names as the design code writes them.
 let railNames = [
-    "reality": "Reality", "hy2": "Hysteria 2", "xhttp": "XHTTP", "ws": "WebSocket", "grpc": "gRPC", "tls": "TLS",
+    "reality": "Reality", "hy2": "Hysteria 2", "xhttp": "XHTTP", "ws": "WebSocket", "grpc": "gRPC", "tls": "TLS", "kilvater": "Kilvater",
 ]
 
 /// Kinds of catalogue failure the screens explain in plain words.
