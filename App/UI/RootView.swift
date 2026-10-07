@@ -5,7 +5,7 @@ let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy-ios/")!
 
 private enum Sheet: Identifiable {
     /// `importing`: the catalogue to replace (nil: a new one) and the text the sheet starts with.
-    case importing(Int?, String), catalogues, how, licenses, pro, rules
+    case importing(Int?, String), catalogues, how, licenses, pro, rules, direct
 
     var id: String {
         switch self {
@@ -15,6 +15,7 @@ private enum Sheet: Identifiable {
         case .licenses: return "licenses"
         case .pro: return "pro"
         case .rules: return "rules"
+        case .direct: return "direct"
         }
     }
 }
@@ -24,6 +25,7 @@ struct RootView: View {
     @Environment(CatalogueStore.self) private var catalogue
     @Environment(ProStore.self) private var pro
     @Environment(RulesStore.self) private var rules
+    @Environment(DirectStore.self) private var direct
     @Environment(\.openURL) private var openURL
     #if DEBUG
         // -tab 1|2 opens the journal or the paths at launch, for store screenshots on the simulator.
@@ -83,6 +85,7 @@ struct RootView: View {
             case .licenses: LicensesSheet()
             case .pro: ProSheet()
             case .rules: RulesSheet { Task { await tunnel.setOnDemand(pro.isPro ? rules.rules : []) } }
+            case .direct: DirectSheet(apply: cataloguesChanged)
             }
         }
         // The widget, without Pro, leads here.
@@ -95,7 +98,7 @@ struct RootView: View {
             guard lapsed else { return }
             Task {
                 await tunnel.setOnDemand([])
-                await tunnel.setCatalogues(catalogue.inUse(pro: false))
+                await tunnel.setCatalogues(catalogue.inUse(pro: false), direct: direct.names)
             }
         }
         // A tap of confirmation when delivery is proven, a reject when connecting fails; nothing in between.
@@ -110,7 +113,7 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -tab N and -sheet import|catalogues|how|licenses|pro|rules open a screen for screenshots.
+                // -tab N and -sheet import|catalogues|how|licenses|pro|rules|direct open a screen for screenshots.
                 tab = UserDefaults.standard.integer(forKey: "tab")
                 switch UserDefaults.standard.string(forKey: "sheet") {
                 case "import": sheet = .importing(0, catalogue.source ?? "")
@@ -119,6 +122,7 @@ struct RootView: View {
                 case "licenses": sheet = .licenses
                 case "pro": sheet = .pro
                 case "rules": sheet = .rules
+                case "direct": sheet = .direct
                 default: break
                 }
             }
@@ -132,16 +136,17 @@ struct RootView: View {
         }
         Task {
             await pro.ready()
-            await tunnel.connect(catalogues: catalogue.inUse(pro: pro.isPro), rules: pro.isPro ? rules.rules : [])
+            await tunnel.connect(catalogues: catalogue.inUse(pro: pro.isPro), direct: direct.names, rules: pro.isPro ? rules.rules : [])
         }
     }
 
-    /// A running tunnel takes changed catalogues by restarting; a stopped one keeps them for its next start.
+    /// A running tunnel takes changed catalogues or direct sites by restarting; a stopped one keeps them for its
+    /// next start.
     private func cataloguesChanged() {
         if tunnel.state.live || tunnel.state.working {
             connect()
         } else {
-            Task { await tunnel.setCatalogues(catalogue.inUse(pro: pro.isPro)) }
+            Task { await tunnel.setCatalogues(catalogue.inUse(pro: pro.isPro), direct: direct.names) }
         }
     }
 
@@ -150,6 +155,7 @@ struct RootView: View {
             Button { sheet = .catalogues } label: { Label(L("catalogues"), systemImage: "link") }
             Button { sheet = .how } label: { Label(L("how_it_works"), systemImage: "info.circle") }
             Button { sheet = pro.isPro ? .rules : .pro } label: { Label(L("rules"), systemImage: "dot.radiowaves.left.and.right") }
+            Button { sheet = .direct } label: { Label(L("direct"), systemImage: "arrow.uturn.right") }
             Button { sheet = .pro } label: { Label(L("pro"), systemImage: "sparkles") }
             Button { sheet = .licenses } label: { Label(L("licenses"), systemImage: "doc.text") }
             Divider()
@@ -200,6 +206,7 @@ struct FarvaterApp: App {
     @State private var catalogue = CatalogueStore()
     @State private var pro = ProStore()
     @State private var rules = RulesStore()
+    @State private var direct = DirectStore()
 
     var body: some Scene {
         WindowGroup {
@@ -208,6 +215,7 @@ struct FarvaterApp: App {
                 .environment(catalogue)
                 .environment(pro)
                 .environment(rules)
+                .environment(direct)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
     }

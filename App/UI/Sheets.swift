@@ -319,6 +319,70 @@ struct RulesSheet: View {
     }
 }
 
+/// The sites the core reaches around the tunnel. Taken in one go when the sheet closes: a running tunnel takes
+/// them by reconnecting, and a reconnect per tap would cut the person off again and again.
+struct DirectSheet: View {
+    let apply: () -> Void
+    @Environment(DirectStore.self) private var direct
+    @State private var name = ""
+    @State private var invalid = false
+    @State private var opened: [String]?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        SheetPage(title: L("direct")) {
+            Text(L("direct_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(direct.names, id: \.self) { site in
+                    HStack {
+                        Text(site).fv(.body).foregroundStyle(Palette.onSurface)
+                        Spacer()
+                        Button {
+                            direct.remove(site)
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .tint(Palette.error)
+                        .accessibilityLabel(L("rules_remove"))
+                    }
+                }
+                HStack(spacing: 8) {
+                    TextField(L("direct_name"), text: $name, axis: .vertical)
+                        .lineLimit(1...4)
+                        .fv(.body).foregroundStyle(Palette.onSurface)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .keyboardType(.URL)
+                        .focused($focused)
+                        .padding(.horizontal, 14).padding(.vertical, 10)
+                        .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                .strokeBorder(focused ? Palette.primary : Palette.outline, lineWidth: focused ? 2 : 1)
+                        )
+                        .onChange(of: name) { invalid = false }
+                    Button(L("rules_add")) {
+                        if direct.add(name) {
+                            name = ""
+                        } else {
+                            invalid = true
+                        }
+                    }
+                    .fv(.label).tint(Palette.primary)
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                if invalid {
+                    Text(L("direct_invalid")).fv(.caption).foregroundStyle(Palette.error)
+                }
+            }
+            Text(L("direct_ios")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            Text(L("direct_apply")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
+        }
+        .presentationDetents([.large])
+        .onAppear { if opened == nil { opened = direct.names } }
+        .onDisappear { if let opened, opened != direct.names { apply() } }
+    }
+}
+
 /// A sheet with a title, scrolling content and a close button.
 struct SheetPage<Content: View>: View {
     let title: String

@@ -95,9 +95,9 @@ final class TunnelController {
         return m
     }
 
-    /// `catalogues` are the ones the core picks paths from; `rules` are Farvater Pro's auto-connect rules
-    /// (empty: none). iOS follows them from now on.
-    func connect(catalogues: [CatalogueEntry], rules: [NEOnDemandRule]) async {
+    /// `catalogues` are the ones the core picks paths from; `direct`, the sites it reaches around them; `rules`
+    /// are Farvater Pro's auto-connect rules (empty: none). iOS follows them from now on.
+    func connect(catalogues: [CatalogueEntry], direct: [String], rules: [NEOnDemandRule]) async {
         #if DEBUG
             DebugLog.write(["t": Self.nowMs, "ev": "connect", "catalogues": catalogues.count, "rules": rules.count])
         #endif
@@ -121,7 +121,7 @@ final class TunnelController {
         let proto = NETunnelProviderProtocol()
         proto.providerBundleIdentifier = (Bundle.main.bundleIdentifier ?? "app.farvater") + ".tunnel"
         proto.serverAddress = "Farvater"
-        proto.providerConfiguration = Self.configuration(catalogues)
+        proto.providerConfiguration = Self.configuration(catalogues, direct: direct)
         m.protocolConfiguration = proto
         m.localizedDescription = "Farvater"
         m.isEnabled = true
@@ -166,19 +166,22 @@ final class TunnelController {
         try? await m.saveToPreferences()
     }
 
-    /// Catalogues changed while the tunnel is down: with auto-connect on, or from iOS's own VPN switch, it may
-    /// start at any moment, so the saved configuration takes them at once.
-    func setCatalogues(_ catalogues: [CatalogueEntry]) async {
+    /// Catalogues or direct sites changed while the tunnel is down: with auto-connect on, or from iOS's own VPN
+    /// switch, it may start at any moment, so the saved configuration takes them at once.
+    func setCatalogues(_ catalogues: [CatalogueEntry], direct: [String]) async {
         guard let m = await fresh(), let proto = m.protocolConfiguration as? NETunnelProviderProtocol else { return }
-        let conf = Self.configuration(catalogues)
+        let conf = Self.configuration(catalogues, direct: direct)
         if NSDictionary(dictionary: proto.providerConfiguration ?? [:]).isEqual(to: conf) { return }
         proto.providerConfiguration = conf
         m.protocolConfiguration = proto
         try? await m.saveToPreferences()
     }
 
-    private static func configuration(_ catalogues: [CatalogueEntry]) -> [String: Any] {
-        [TunnelIPC.sourcesKey: catalogues.map(\.source), TunnelIPC.savedListKey: catalogues.map(\.saved)]
+    private static func configuration(_ catalogues: [CatalogueEntry], direct: [String]) -> [String: Any] {
+        [
+            TunnelIPC.sourcesKey: catalogues.map(\.source), TunnelIPC.savedListKey: catalogues.map(\.saved),
+            TunnelIPC.directKey: direct,
+        ]
     }
 
     /// The whole receipt history from the running core (the journal export); empty when not connected.

@@ -243,6 +243,24 @@ struct RulesTests {
     }
 }
 
+/// Sites around the tunnel: what was pasted becomes the names the core matches, kept between launches.
+@MainActor
+struct DirectStoreTests {
+    @Test func keepsTheSitesTheCoreReads() throws {
+        let name = "direct-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let a = DirectStore(defaults: defaults)
+        #expect(a.add("https://Online.Sberbank.ru/login, Сбербанк.рф"))
+        #expect(a.add("online.sberbank.ru"))  // already there: a site all the same, kept once
+        #expect(!a.add("nonsense"))
+        let b = DirectStore(defaults: defaults)
+        #expect(b.names == ["online.sberbank.ru", "сбербанк.рф"])
+        b.remove("online.sberbank.ru")
+        #expect(DirectStore(defaults: defaults).names == ["сбербанк.рф"])
+    }
+}
+
 /// Connecting reads Pro: before the first check of the purchases it would read "no Pro".
 @MainActor
 struct ProStoreTests {

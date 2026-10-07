@@ -324,6 +324,108 @@
         }
       }
     },
+    "direct": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites around VPN"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сайты мимо VPN"
+          }
+        }
+      }
+    },
+    "direct_apply": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes apply when you close this screen: a running tunnel reconnects."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменения применятся, когда закроете экран: включённый туннель переподключится."
+          }
+        }
+      }
+    },
+    "direct_invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That doesn’t look like a site name."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не похоже на адрес сайта."
+          }
+        }
+      }
+    },
+    "direct_ios": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS gives a separate VPN only to apps a company manages (MDM), so here you choose sites, not apps."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS даёт отдельный VPN только приложениям под управлением компании (MDM), поэтому здесь выбираются сайты, а не приложения."
+          }
+        }
+      }
+    },
+    "direct_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater connects to these sites directly, over your own network, around every path: for banks and services that refuse foreign addresses. A site also covers its subdomains."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "К этим сайтам Farvater подключается напрямую, через вашу сеть, мимо путей: для банков и сервисов, которые не пускают с иностранных адресов. Сайт включает и свои поддомены."
+          }
+        }
+      }
+    },
+    "direct_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Site, e.g. sberbank.ru"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сайт, например sberbank.ru"
+          }
+        }
+      }
+    },
     "disconnect": {
       "extractionState": "manual",
       "localizations": {

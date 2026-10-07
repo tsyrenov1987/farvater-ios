@@ -106,4 +106,10 @@ enum CoreBridge {
     }
 
     static var version: String { MobileVersion() }
+
+    /// The site names the core keeps from what was typed or pasted ("https://Online.Sberbank.ru/x" becomes
+    /// "online.sberbank.ru"); anything that is no site is left out.
+    static func directNames(_ input: String) -> [String] {
+        (try? JSONSerialization.jsonObject(with: Data(MobileDirectNames(input).utf8))) as? [String] ?? []
+    }
 }

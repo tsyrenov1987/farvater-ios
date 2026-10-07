@@ -212,6 +212,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         _ = firstPath.wait(timeout: .now() + 1)
         MobileSetMemoryLimit(Self.goMemoryLimit)
         MobileSetMemoryFile(Self.memoryFile?.path ?? "")
+        MobileSetDirect((conf[TunnelIPC.directKey] as? [String] ?? []).joined(separator: "\n"))
         let net = network(paths.currentPath) ?? ""
         do {
             socksPort = try startCore(text, network: net)
