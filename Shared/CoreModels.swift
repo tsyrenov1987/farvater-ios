@@ -34,17 +34,22 @@ struct Progress: Equatable {
 }
 
 /// A catalogue as fetched or pasted: `text` is what gets stored and started from.
+/// A catalogue as fetched or pasted: `text` is what gets stored and started from. `source`, from an import, is what
+/// the app keeps and refreshes from: the link found in what was pasted, or the text itself.
 struct Fetched: Equatable {
     var ok = false
     var text = ""
     var paths = 0
     var title = ""
     var error = ""
+    var source = ""
 }
 
 extension Fetched {
     init(_ o: JSONObject) {
-        self.init(ok: o.bool("ok"), text: o.string("text"), paths: Int(o.int("paths")), title: o.string("title"), error: o.string("error"))
+        self.init(
+            ok: o.bool("ok"), text: o.string("text"), paths: Int(o.int("paths")), title: o.string("title"), error: o.string("error"),
+            source: o.string("source"))
     }
 }
 

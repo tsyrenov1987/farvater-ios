@@ -26,8 +26,8 @@
             ran = true
             let args = UserDefaults.standard
             if let source = args.string(forKey: "catalogue"), !source.isEmpty, source != catalogue.source {
-                let f = source.isURL ? await CoreBridge.fetch(source) : await CoreBridge.validate(source)
-                if f.ok { catalogue.save(0, source: source, fetched: f) }
+                let f = await CoreBridge.importCatalogue(source)
+                if f.ok { catalogue.save(0, source: f.source, fetched: f) }
             }
             if args.bool(forKey: "connect"), catalogue.present { connect() }
             if args.bool(forKey: "demo"), let text = catalogue.entries.first?.saved { Task { await demo(text) } }

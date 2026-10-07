@@ -19,6 +19,12 @@ struct CoreJSONTests {
         #expect(r.firstByteMs == -1 && r.wireMs == -1 && r.ending == .closed)
     }
 
+    @Test func importKeepsTheSourceItFound() {
+        let f = Fetched(JSONObject(json: #"{"ok":true,"source":"https://sub.example.com/s/abc","text":"dmxlc3M6Ly8=","paths":2}"#))
+        #expect(f.ok && f.source == "https://sub.example.com/s/abc" && f.paths == 2)
+        #expect(Fetched(JSONObject(json: #"{"ok":false,"error":"catalogue: HTTP 404"}"#)).source.isEmpty)
+    }
+
     @Test func statusWithoutPathsIsEmpty() {
         #expect(CoreStatus(JSONObject(json: "{}")) == .empty)
         let s = CoreStatus(

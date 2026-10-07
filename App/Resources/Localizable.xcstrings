@@ -1116,13 +1116,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catalogue link, or path links one per line"
+            "value": "Catalogue link, path links or an access code"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ссылка на каталог или ссылки путей, по одной в строке"
+            "value": "Ссылка на каталог, ссылки путей или код доступа"
           }
         }
       }

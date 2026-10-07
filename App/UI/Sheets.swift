@@ -68,7 +68,7 @@ struct ImportSheet: View {
                     .fv(.label).tint(Palette.primary)
                     .disabled(source.isEmpty || checking)
                 Button {
-                    if let r = result { onSave(source, r) }
+                    if let r = result { onSave(r.source, r) }
                     dismiss()
                 } label: {
                     Text(L("import_save")).fv(.label).padding(.horizontal, 8)
@@ -89,7 +89,7 @@ struct ImportSheet: View {
     private func check() async {
         checking = true
         let s = source
-        result = s.isURL ? await CoreBridge.fetch(s) : await CoreBridge.validate(s)
+        result = await CoreBridge.importCatalogue(s)
         checking = false
     }
 }
