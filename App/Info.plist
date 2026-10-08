@@ -39,7 +39,7 @@
 	<key>FarvaterKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)app.farvater.shared</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIAppFonts</key>
