@@ -36,5 +36,32 @@ struct AccessCodeTests {
     func anythingElseIsLeftToTheCore(_ input: String) {
         #expect(AccessCode.link(input) == nil)
     }
+
+    @Test(arguments: [
+        "https://joinorden.com/hsub/ORDEN-K7M2P-X9H4C",
+        "https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C",
+        "https://www.joinorden.com/hsub/ORDEN-K7M2P-X9H4C",
+        "HTTPS://JOINORDEN.COM/hsub/ORDEN-K7M2P-X9H4C",
+    ])
+    func anOrdenLinkGoesToTheMirrorFirst(_ input: String) {
+        #expect(OrdenMirror.urls(input) == ["https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C", link])
+    }
+
+    @Test func theLinksPathAndQueryStay() {
+        // A subscription token, Wi-Fi or mobile profile.
+        let token = "/hsub/0123456789abcdef0123456789abcdef?v=1&p=mobile"
+        #expect(OrdenMirror.urls("https://joinorden.com" + token) == ["https://myorden.ru" + token, "https://joinorden.com" + token])
+    }
+
+    @Test(arguments: [
+        "https://sub.example.com/s/abc",
+        "https://joinorden.com.example.net/hsub/ORDEN-K7M2P-X9H4C",
+        "https://notjoinorden.com/hsub/x",
+        "http://joinorden.com/hsub/ORDEN-K7M2P-X9H4C",
+        "vless://11111111-2222-3333-4444-555555555555@203.0.113.10:443?security=reality&type=tcp#a",
+    ])
+    func anyOtherLinkIsOnlyItself(_ input: String) {
+        #expect(OrdenMirror.urls(input) == [input])
+    }
 }
 #endif

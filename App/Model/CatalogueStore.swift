@@ -102,11 +102,15 @@ enum CoreBridge {
     /// the link in anything else (bare, in another app's import link, in a message), or takes the catalogue text.
     static func importCatalogue(_ input: String) async -> Fetched {
         #if ORDEN_CODE
-        let source = AccessCode.link(input) ?? input
+        let tries = OrdenMirror.urls(AccessCode.link(input) ?? input)
         #else
-        let source = input
+        let tries = [input]
         #endif
-        return await Task.detached { Fetched(JSONObject(json: MobileImportCatalogue(source))) }.value
+        return await Task.detached {
+            var f = Fetched(JSONObject(json: MobileImportCatalogue(tries[0])))
+            for source in tries.dropFirst() where !f.ok { f = Fetched(JSONObject(json: MobileImportCatalogue(source))) }
+            return f
+        }.value
     }
 
     static var version: String { MobileVersion() }
