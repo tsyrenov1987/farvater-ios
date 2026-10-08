@@ -98,10 +98,14 @@ final class CatalogueStore {
 
 /// The core's catalogue checks, run in the app for the import sheet (off the main thread: they block).
 enum CoreBridge {
-    /// What was pasted where a catalogue goes: an access code stands for its subscription link, and the core finds
+    /// What was pasted where a catalogue goes: an access code (TestFlight builds) stands for its subscription link, and the core finds
     /// the link in anything else (bare, in another app's import link, in a message), or takes the catalogue text.
     static func importCatalogue(_ input: String) async -> Fetched {
+        #if ORDEN_CODE
         let source = AccessCode.link(input) ?? input
+        #else
+        let source = input
+        #endif
         return await Task.detached { Fetched(JSONObject(json: MobileImportCatalogue(source))) }.value
     }
 

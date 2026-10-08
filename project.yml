@@ -36,6 +36,12 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/Farvater.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         OTHER_LDFLAGS: -lresolv
+      # Orden's access code (AccessCode.swift) is for TestFlight builds only: the App Store build carries no
+      # provider of its own (App Review notes, "no links to providers"). Debug keeps it for the tests; a TestFlight
+      # archive that wants it adds SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) ORDEN_CODE' on the command line.
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
     dependencies:
       - target: FarvaterTunnel
       - target: FarvaterWidget
@@ -87,6 +93,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.farvater.tests
         GENERATE_INFOPLIST_FILE: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
     dependencies:
       - target: Farvater
 schemes:

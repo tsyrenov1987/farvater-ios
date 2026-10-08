@@ -1,3 +1,4 @@
+#if ORDEN_CODE
 import Testing
 
 @testable import Farvater
@@ -36,3 +37,4 @@ struct AccessCodeTests {
         #expect(AccessCode.link(input) == nil)
     }
 }
+#endif

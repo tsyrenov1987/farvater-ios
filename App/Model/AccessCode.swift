@@ -1,3 +1,4 @@
+#if ORDEN_CODE
 import Foundation
 
 /// Orden's access code, pasted where a catalogue goes, stands for its subscription: the code alone, a message
@@ -36,3 +37,4 @@ enum AccessCode {
         return subscription + m.1 + "-" + m.2
     }
 }
+#endif
