@@ -12,6 +12,8 @@ struct CatalogueEntry: Equatable {
     var paths: Int
     /// When it was last saved or refreshed from its URL (ms since 1970).
     var updatedMs: Int64
+    /// The provider's account details from the last fetch, as the core's JSON (see `Provider`).
+    var provider = ""
 }
 
 /// The person's catalogues: the first is the main one, the others come with Farvater Pro and the core picks
@@ -42,13 +44,14 @@ final class CatalogueStore {
         entries = list.filter { !$0.string("source").isEmpty }.map {
             CatalogueEntry(
                 source: $0.string("source"), saved: $0.string("saved"), title: $0.string("title"), paths: Int($0.int("paths")),
-                updatedMs: $0.int("updated_ms"))
+                updatedMs: $0.int("updated_ms"), provider: $0.string("provider"))
         }
     }
 
     /// Replaces the catalogue at `index`, or adds one (nil); the same source entered again replaces itself.
     func save(_ index: Int?, source: String, fetched: Fetched) {
-        let entry = CatalogueEntry(source: source, saved: fetched.text, title: fetched.title, paths: fetched.paths, updatedMs: Self.nowMs)
+        let entry = CatalogueEntry(source: source, saved: fetched.text, title: fetched.title, paths: fetched.paths, updatedMs: Self.nowMs,
+            provider: fetched.provider)
         if let i = index.flatMap({ entries.indices.contains($0) ? $0 : nil }) ?? entries.firstIndex(where: { $0.source == source }) {
             entries[i] = entry
             // The same source elsewhere in the list: one copy is enough.
@@ -75,10 +78,17 @@ final class CatalogueStore {
         write()
     }
 
+    /// The provider's details fetched again for the subscription screen.
+    func providerFetched(source: String, provider: String) {
+        guard !provider.isEmpty, let i = entries.firstIndex(where: { $0.source == source }), entries[i].provider != provider else { return }
+        entries[i].provider = provider
+        write()
+    }
+
     private func write() {
         guard var file else { return }
         let list: [[String: Any]] = entries.map {
-            ["source": $0.source, "saved": $0.saved, "title": $0.title, "paths": $0.paths, "updated_ms": $0.updatedMs]
+            ["source": $0.source, "saved": $0.saved, "title": $0.title, "paths": $0.paths, "updated_ms": $0.updatedMs, "provider": $0.provider]
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["catalogues": list]) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSFaceIDUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater asks for Face ID before it shows your access key."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater запрашивает Face ID, прежде чем показать ваш ключ доступа."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

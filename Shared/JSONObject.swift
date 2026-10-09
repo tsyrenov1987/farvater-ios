@@ -13,6 +13,12 @@ struct JSONObject {
         raw = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
 
+    /// Back to JSON text; nil for an empty object.
+    var json: String? {
+        guard !raw.isEmpty, let data = try? JSONSerialization.data(withJSONObject: raw, options: .sortedKeys) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
     func has(_ key: String) -> Bool { raw[key] != nil }
     func string(_ key: String) -> String { raw[key] as? String ?? "" }
     func bool(_ key: String) -> Bool { (raw[key] as? NSNumber)?.boolValue ?? false }

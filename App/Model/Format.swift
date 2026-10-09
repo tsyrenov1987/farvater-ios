@@ -27,7 +27,8 @@ enum Fmt {
     static func bytes(_ n: Int64) -> String {
         if n < 1024 { return L("unit_b", String(n)) }
         if n < 1024 * 1024 { return L("unit_kib", scaled(Double(n) / 1024)) }
-        return L("unit_mib", scaled(Double(n) / (1024 * 1024)))
+        if n < 1024 * 1024 * 1024 { return L("unit_mib", scaled(Double(n) / (1024 * 1024))) }
+        return L("unit_gib", scaled(Double(n) / (1024 * 1024 * 1024)))
     }
 
     static func millis(_ ms: Int64) -> String {

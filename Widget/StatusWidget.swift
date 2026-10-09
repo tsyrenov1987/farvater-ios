@@ -3,7 +3,10 @@ import WidgetKit
 
 @main
 struct FarvaterWidgets: WidgetBundle {
-    var body: some Widget { StatusWidget() }
+    var body: some Widget {
+        StatusWidget()
+        if #available(iOS 18.0, *) { VpnControl() }
+    }
 }
 
 /// Farvater Pro's Home Screen widget: the tunnel's state by the app's rule (see `WidgetShared`).

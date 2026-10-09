@@ -1,11 +1,12 @@
 import SwiftUI
+import WidgetKit
 
 /// The policy the store listing links to; reachable from inside the app too.
 let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy-ios/")!
 
 private enum Sheet: Identifiable {
     /// `importing`: the catalogue to replace (nil: a new one) and the text the sheet starts with.
-    case importing(Int?, String), catalogues, how, licenses, pro, rules, direct
+    case importing(Int?, String), catalogues, how, licenses, pro, rules, direct, account
 
     var id: String {
         switch self {
@@ -16,6 +17,7 @@ private enum Sheet: Identifiable {
         case .pro: return "pro"
         case .rules: return "rules"
         case .direct: return "direct"
+        case .account: return "account"
         }
     }
 }
@@ -86,6 +88,15 @@ struct RootView: View {
             case .pro: ProSheet()
             case .rules: RulesSheet { Task { await tunnel.setOnDemand(pro.isPro ? rules.rules : []) } }
             case .direct: DirectSheet(apply: cataloguesChanged)
+            case .account:
+                let source = catalogue.source ?? ""
+                AccountSheet(source: source, provider: Provider(json: catalogue.entries.first?.provider ?? ""))
+                    // The provider's details as of now: days and traffic change while the catalogue stays the same.
+                    .task {
+                        guard !source.isEmpty else { return }
+                        let f = await CoreBridge.importCatalogue(source)
+                        if f.ok { catalogue.providerFetched(source: source, provider: f.provider) }
+                    }
             }
         }
         // The widget, without Pro, leads here.
@@ -107,13 +118,17 @@ struct RootView: View {
             if new.conn == .failed && old.conn != .failed { return .error }
             return nil
         }
+        // Controls have no timeline: the Control Center switch learns of a change made here only when told.
+        .onChange(of: tunnel.state.live) {
+            if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
+        }
         .onChange(of: tunnel.refreshed) {
             for r in tunnel.refreshed { catalogue.refreshed(source: r.source, title: r.title, paths: r.paths, atMs: r.ms) }
         }
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -tab N and -sheet import|catalogues|how|licenses|pro|rules|direct open a screen for screenshots.
+                // -tab N and -sheet import|catalogues|how|licenses|pro|rules|direct|account open a screen for screenshots.
                 tab = UserDefaults.standard.integer(forKey: "tab")
                 switch UserDefaults.standard.string(forKey: "sheet") {
                 case "import": sheet = .importing(0, catalogue.source ?? "")
@@ -123,6 +138,7 @@ struct RootView: View {
                 case "pro": sheet = .pro
                 case "rules": sheet = .rules
                 case "direct": sheet = .direct
+                case "account": sheet = .account
                 default: break
                 }
             }
@@ -152,6 +168,7 @@ struct RootView: View {
 
     private var menu: some View {
         Menu {
+            Button { sheet = .account } label: { Label(L("account_menu"), systemImage: "person.crop.circle") }
             Button { sheet = .catalogues } label: { Label(L("catalogues"), systemImage: "link") }
             Button { sheet = .how } label: { Label(L("how_it_works"), systemImage: "info.circle") }
             Button { sheet = pro.isPro ? .rules : .pro } label: { Label(L("rules"), systemImage: "dot.radiowaves.left.and.right") }

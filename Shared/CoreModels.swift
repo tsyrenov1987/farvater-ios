@@ -43,13 +43,15 @@ struct Fetched: Equatable {
     var title = ""
     var error = ""
     var source = ""
+    /// What the subscription's provider says about the account (see `Provider`), as the core's JSON; empty: nothing.
+    var provider = ""
 }
 
 extension Fetched {
     init(_ o: JSONObject) {
         self.init(
             ok: o.bool("ok"), text: o.string("text"), paths: Int(o.int("paths")), title: o.string("title"), error: o.string("error"),
-            source: o.string("source"))
+            source: o.string("source"), provider: o.object("provider").flatMap(\.json) ?? "")
     }
 }
 
