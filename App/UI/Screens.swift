@@ -250,7 +250,7 @@ struct WelcomeScreen: View {
                             step("receipt", L("welcome_step_3"))
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(L("welcome_privacy")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                            Text(L(welcomePrivacyKey)).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
                             Link(L("privacy"), destination: privacyURL).fv(.label).tint(Palette.primary)
                         }
                     }

@@ -68,6 +68,7 @@ struct RootView: View {
             }
         }
         .tint(Palette.primary)
+        .journalConsent(sources: catalogue.entries.map(\.source))
         .sheet(item: $sheet) { s in
             switch s {
             case .importing(let index, let initial):

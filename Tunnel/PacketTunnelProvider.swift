@@ -43,6 +43,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private let firstPath = DispatchSemaphore(value: 0)
     /// The network the core was last told (`NetworkKey`). Guarded by lock.
     private var toldNetwork = ""
+    #if ORDEN_CODE
+        /// Orden's connection journal, when every catalogue is Orden's (`Journal`). Guarded by lock.
+        private var journal: Journal?
+        private var journalTimer: DispatchSourceTimer?
+    #endif
     #if DEBUG
         private var pressure: DispatchSourceMemoryPressure?
     #endif
@@ -84,7 +89,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         #endif
         lock.withLock { stopping = true }
         retryWake.signal()
-        teardown()
+        teardown(Self.why(reason))
         finishStart(NSError(domain: TunnelIPC.errorDomain, code: TunnelIPC.stoppedCode))
         completionHandler()
     }
@@ -176,6 +181,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private func bringUp(_ conf: [String: Any]) {
         let catalogues = TunnelIPC.catalogues(conf)
         guard !catalogues.isEmpty else { return fail(.noCatalogue) }
+        journalStart(catalogues.map(\.source))
         let fetched = Self.fetchAll(catalogues.map(\.source))
         if isStopping { return }
         // A catalogue that can't be had, neither from its address nor saved, is left out: the others still carry.
@@ -220,6 +226,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             return fail(.catalogue, (error as NSError).localizedDescription)
         }
         lock.withLock { toldNetwork = net }
+        journalNetwork(net)
         // The phone may have moved while the core was starting.
         networkChanged(paths.currentPath)
 
@@ -229,6 +236,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             set(["phase": TunnelPhase.proving.rawValue, "attempt": attempt, "error": lastError])
             let proof = JSONObject(json: MobileProveDelivery("", Self.proofTimeoutMs))
             if isStopping { return }
+            journalProof(proof, attempt: attempt)
             if proof.bool("ok") { return route(proof, fromSaved: fromSaved) }
             lastError = proof.string("error")
             set(["phase": TunnelPhase.proving.rawValue, "attempt": attempt, "error": lastError])
@@ -301,6 +309,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         ])
         finishStart(nil)
         startWatchdog()
+        journalRouted()
     }
 
     private static func networkSettings() -> NEPacketTunnelNetworkSettings {
@@ -360,7 +369,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             }
             if misses >= 2 {
                 self.lock.withLock { self.stopping = true }
-                self.teardown()
+                self.teardown("watchdog")
                 self.cancelTunnelWithError(Self.error(.coreDied, "watchdog: hev \(hev), core \(core), socks \(socks)"))
             }
         }
@@ -368,8 +377,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         timer.resume()
     }
 
-    /// Stops the packet loop, then the switchboard (which also ends a delivery proof in flight). Safe to repeat.
-    private func teardown() {
+    /// Stops the packet loop, then the switchboard (which also ends a delivery proof in flight), for `why`. Safe to repeat.
+    private func teardown(_ why: String) {
+        journalDown(why)
         watchdog?.cancel()
         watchdog = nil
         publish("off")
@@ -381,7 +391,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private func fail(_ reason: FailReason, _ detail: String = "") {
-        teardown()
+        journalProblem("\(reason) \(detail)")
+        teardown("\(reason)")
         finishStart(Self.error(reason, detail))
     }
 
@@ -429,6 +440,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         guard let next else { return }
         MobileSetNetwork(next)
+        journalNetwork(next)
         #if DEBUG
             DebugLog.write(["ev": "network", "to": next, "leader": JSONObject(json: MobileStatusJSON()).string("leader")])
         #endif
@@ -453,6 +465,87 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// it can carry the catalogue address, so the app never shows it as is.
     static func error(_ reason: FailReason, _ detail: String) -> NSError {
         NSError(domain: TunnelIPC.errorDomain, code: reason.rawValue, userInfo: [NSLocalizedDescriptionKey: detail])
+    }
+}
+
+// MARK: Orden's journal
+
+/// The hooks the bring-up, the watchdog and teardown call; without ORDEN_CODE (the App Store build) they do nothing.
+extension PacketTunnelProvider {
+    private func journalStart(_ sources: [String]) {
+        #if ORDEN_CODE
+            lock.withLock { journal = Journal.of(sources) }
+        #endif
+    }
+
+    private func journalNetwork(_ key: String) {
+        #if ORDEN_CODE
+            lock.withLock { journal }?.network(key)
+        #endif
+    }
+
+    /// A delivery proof ended; one that failed is a moment to send what waits, the tunnel not being in the way yet.
+    private func journalProof(_ proof: JSONObject, attempt: Int) {
+        #if ORDEN_CODE
+            guard let j = lock.withLock({ journal }) else { return }
+            let p = Proof(proof)
+            j.proof(p, attempt: attempt)
+            if !p.ok && j.due { Thread.detachNewThread { j.send() } }
+        #endif
+    }
+
+    /// Traffic is routed: the journal is sent now, then looks at the core every `Journal.tick` and sends every few minutes.
+    private func journalRouted() {
+        #if ORDEN_CODE
+            guard let j = lock.withLock({ journal }) else { return }
+            Thread.detachNewThread { j.send() }
+            let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "app.farvater.tunnel.journal"))
+            timer.schedule(deadline: .now() + Journal.tick, repeating: Journal.tick)
+            timer.setEventHandler { [weak self] in
+                guard let self, !self.isStopping, MobileRunning() else { return }
+                j.look(CoreStatus(JSONObject(json: MobileStatusJSON())))
+                if j.due { Thread.detachNewThread { j.send() } }
+            }
+            lock.withLock { journalTimer = timer }
+            timer.resume()
+        #endif
+    }
+
+    private func journalProblem(_ err: String) {
+        #if ORDEN_CODE
+            lock.withLock { journal }?.problem(err.trimmingCharacters(in: .whitespaces))
+        #endif
+    }
+
+    /// The tunnel is going down: the journal takes the core's last state, before the core stops, and is sent.
+    private func journalDown(_ why: String) {
+        #if ORDEN_CODE
+            let (j, timer) = lock.withLock { () -> (Journal?, DispatchSourceTimer?) in
+                defer {
+                    journal = nil
+                    journalTimer = nil
+                }
+                return (journal, journalTimer)
+            }
+            timer?.cancel()
+            guard let j else { return }
+            j.down(why, MobileRunning() ? CoreStatus(JSONObject(json: MobileStatusJSON())) : nil)
+            Thread.detachNewThread { j.send() }
+        #endif
+    }
+
+    /// Why iOS stopped the tunnel, in the journal's words.
+    private static func why(_ reason: NEProviderStopReason) -> String {
+        switch reason {
+        case .userInitiated: "user"
+        case .noNetworkAvailable: "no_network"
+        case .unrecoverableNetworkChange: "network_change"
+        case .superceded: "superseded"
+        case .sleep: "sleep"
+        case .appUpdate: "app_update"
+        case .configurationDisabled, .configurationRemoved: "config"
+        default: "stop \(reason.rawValue)"
+        }
     }
 }
 
