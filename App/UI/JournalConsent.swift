@@ -52,11 +52,11 @@ import SwiftUI
         @State private var consent = JournalConsent.shared
 
         func body(content: Content) -> some View {
-            content.alert(L("journal_title"), isPresented: shown) {
-                Button(L("journal_deny"), role: .cancel) { consent.set(false) }
-                Button(L("journal_allow")) { consent.set(true) }
+            content.alert(J("title"), isPresented: shown) {
+                Button(J("deny"), role: .cancel) { consent.set(false) }
+                Button(J("allow")) { consent.set(true) }
             } message: {
-                Text([L("journal_what"), L("journal_never"), L("journal_where")].joined(separator: "\n\n"))
+                Text([J("what"), J("never"), J("where")].joined(separator: "\n\n"))
             }
         }
 
@@ -68,11 +68,41 @@ import SwiftUI
     }
 
     /// The welcome screen's privacy line names the journal where there can be one.
-    let welcomePrivacyKey = "welcome_privacy_orden"
+    var welcomePrivacy: String { J("welcome") }
+
+    /// The journal's words, in the app's language. They live here and not in Localizable.xcstrings, so the App Store
+    /// build, which has no journal, carries no word of it either.
+    func J(_ key: String) -> String {
+        (Bundle.main.preferredLocalizations.first == "ru" ? journalRu : journalEn)[key] ?? key
+    }
+
+    private let journalEn = [
+        "title": "Connection journal for Orden",
+        "what": "So that Orden’s support can see how your connection works, Farvater can send Orden a technical journal: when the tunnel came up or failed to, which path (Orden server and protocol) carried traffic and how many bytes went through each, when a path was blocked and how, and the network type (Wi-Fi or mobile). The journal is tied to your Orden subscription code.",
+        "never": "Never sent: the sites and addresses you open, the contents of your traffic, which Wi-Fi you are on, your contacts or location.",
+        "where": "The journal goes only to Orden, a service of the same owner as Farvater. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer in Catalogues at any time.",
+        "allow": "Allow",
+        "deny": "Don’t send",
+        "row_on": "Journal for Orden: on",
+        "row_off": "Journal for Orden: off",
+        "welcome": "No account, no analytics: receipts stay on this iPhone. Only with an Orden subscription, and only if you allow it, a connection journal goes to Orden. Each time you connect, a 256 KiB test file is downloaded through your path to prove delivery.",
+    ]
+
+    private let journalRu = [
+        "title": "Журнал подключения для Orden",
+        "what": "Чтобы поддержка Orden видела, как работает ваше подключение, Farvater может отправлять в Orden технический журнал: когда туннель поднялся или не смог, какой путь (сервер Orden и протокол) вёл трафик и сколько байт прошло через каждый, когда путь блокировался и как, и тип сети (Wi-Fi или мобильная). Журнал привязан к коду вашей подписки Orden.",
+        "never": "Никогда не отправляются: сайты и адреса, которые вы открываете, содержимое трафика, к какой Wi-Fi-сети вы подключены, ваши контакты и местоположение.",
+        "where": "Журнал уходит только в Orden — сервис того же владельца, что и Farvater. Он не продаётся и никому не передаётся, хранится 30 дней. Отказ ничего не ограничивает. Изменить решение можно в «Каталогах» в любой момент.",
+        "allow": "Разрешить",
+        "deny": "Не отправлять",
+        "row_on": "Журнал для Orden: включён",
+        "row_off": "Журнал для Orden: выключен",
+        "welcome": "Ни аккаунта, ни аналитики: квитанции хранятся только на этом iPhone. Только с подпиской Orden и только если вы разрешите, в Orden уходит журнал подключения. При каждом подключении через ваш путь скачивается тестовый файл 256 КиБ — так проверяется доставка.",
+    ]
 #else
     extension View {
         func journalConsent(sources: [String]) -> some View { self }
     }
 
-    let welcomePrivacyKey = "welcome_privacy"
+    var welcomePrivacy: String { L("welcome_privacy") }
 #endif

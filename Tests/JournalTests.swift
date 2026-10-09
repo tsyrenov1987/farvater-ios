@@ -74,5 +74,10 @@ struct JournalTests {
         let fail = JournalEvents.fail(Proof(ms: 15_000, error: String(repeating: "x", count: 100)), attempt: 1)
         #expect((fail["err"] as? String)?.count == 48)
     }
+
+    /// The journal's words are in the code, not in the string catalog (the App Store build has none of them).
+    @Test func everyJournalWordIsThere() {
+        for key in ["title", "what", "never", "where", "allow", "deny", "row_on", "row_off", "welcome"] { #expect(J(key) != key) }
+    }
 }
 #endif

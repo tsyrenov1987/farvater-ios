@@ -199,7 +199,7 @@ struct CataloguesSheet: View {
             #if ORDEN_CODE
                 if JournalConsent.applies(catalogue.entries.map(\.source)) {
                     Button { JournalConsent.shared.asking = true } label: {
-                        Label(L(JournalConsent.shared.answer == true ? "journal_row_on" : "journal_row_off"), systemImage: "list.bullet.clipboard")
+                        Label(J(JournalConsent.shared.answer == true ? "row_on" : "row_off"), systemImage: "list.bullet.clipboard")
                     }
                     .fv(.label).tint(Palette.primary)
                 }
