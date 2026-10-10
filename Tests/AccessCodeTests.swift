@@ -40,23 +40,33 @@ struct AccessCodeTests {
     @Test(arguments: [
         "https://joinorden.com/hsub/ORDEN-K7M2P-X9H4C",
         "https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C",
+        "https://viporden.online/hsub/ORDEN-K7M2P-X9H4C",
         "https://www.joinorden.com/hsub/ORDEN-K7M2P-X9H4C",
         "HTTPS://JOINORDEN.COM/hsub/ORDEN-K7M2P-X9H4C",
     ])
     func anOrdenLinkGoesToTheMirrorFirst(_ input: String) {
-        #expect(OrdenMirror.urls(input) == ["https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C", link])
+        #expect(OrdenMirror.urls(input) == ["https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C", "https://viporden.online/hsub/ORDEN-K7M2P-X9H4C", link])
     }
 
     @Test func theLinksPathAndQueryStay() {
         // A subscription token, Wi-Fi or mobile profile.
-        let token = "/hsub/0123456789abcdef0123456789abcdef?v=1&p=mobile"
-        #expect(OrdenMirror.urls("https://joinorden.com" + token) == ["https://myorden.ru" + token, "https://joinorden.com" + token])
+        let token = "/sub/0123456789abcdef0123456789abcdef?v=1&p=mobile"
+        #expect(
+            OrdenMirror.urls("https://joinorden.com" + token)
+                == ["https://myorden.ru" + token, "https://viporden.online" + token, "https://joinorden.com" + token])
+    }
+
+    @Test func theServiceNameServesOnlySubscriptions() {
+        // viporden.online has no site: a link to a page of the site keeps to the site's two names.
+        let page = "/join?ref=x"
+        #expect(OrdenMirror.urls("https://viporden.online" + page) == ["https://myorden.ru" + page, "https://joinorden.com" + page])
     }
 
     @Test(arguments: [
         "https://sub.example.com/s/abc",
         "https://joinorden.com.example.net/hsub/ORDEN-K7M2P-X9H4C",
         "https://notjoinorden.com/hsub/x",
+        "https://viporden.online.example.net/hsub/ORDEN-K7M2P-X9H4C",
         "http://joinorden.com/hsub/ORDEN-K7M2P-X9H4C",
         "vless://11111111-2222-3333-4444-555555555555@203.0.113.10:443?security=reality&type=tcp#a",
     ])

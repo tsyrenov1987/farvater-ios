@@ -16,6 +16,7 @@ struct JournalTests {
         #expect(
             JournalEvents.auth("https://myorden.ru/sub/00112233445566778899AABBCCDDEEFF")!
                 == ("token", "00112233445566778899aabbccddeeff"))
+        #expect(JournalEvents.auth("https://viporden.online/hsub/ORDEN-T3ST1-C0DE2")! == ("code", "ORDEN-T3ST1-C0DE2"))
         #expect(JournalEvents.auth("https://example.com/hsub/ORDEN-T3ST1-C0DE2") == nil)
         #expect(JournalEvents.auth("https://joinorden.com/hsub/not-a-code") == nil)
         #expect(JournalEvents.auth("vless://uuid@1.2.3.4:443#Orden-nl1") == nil)

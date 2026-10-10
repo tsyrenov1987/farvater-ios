@@ -21,8 +21,13 @@ final class Journal: @unchecked Sendable {
     private static let sendMs: Int64 = 5 * 60_000
     private static let max = 300
     private static let batch = 100
-    /// Orden's mirror on a Russian address first: joinorden.com is cut by name on most Russian networks.
-    private static let report = ["https://myorden.ru/api/report/farvater", "https://joinorden.com/api/report/farvater"]
+    /// Orden's mirror on a Russian address first, then its service name on the Russian relay: joinorden.com is cut by
+    /// name on most Russian networks.
+    private static let report = [
+        "https://myorden.ru/api/report/farvater",
+        "https://viporden.online/api/report/farvater",
+        "https://joinorden.com/api/report/farvater",
+    ]
     private static let version: String = {
         let info = Bundle.main.infoDictionary ?? [:]
         return "ios-\(info["CFBundleShortVersionString"] as? String ?? "")(\(info["CFBundleVersion"] as? String ?? ""))"
@@ -205,7 +210,7 @@ enum JournalEvents {
 
     static func auth(_ source: String) -> (key: String, value: String)? {
         let s = source.trimmingCharacters(in: .whitespacesAndNewlines)
-        let link = #/^https://(?:www\.)?(?:joinorden\.com|myorden\.ru)(?:/api)?/(?:hsub|sub|singbox|vless|vlessx)/([^/?#\s]+)/#
+        let link = #/^https://(?:www\.)?(?:joinorden\.com|myorden\.ru|viporden\.online)(?:/api)?/(?:hsub|sub|singbox|vless|vlessx)/([^/?#\s]+)/#
         guard let id = s.firstMatch(of: link.ignoresCase())?.1 else { return nil }
         let code = id.uppercased(), key = id.lowercased()
         if code.wholeMatch(of: #/ORDEN-[0-9A-Z]{5}-[0-9A-Z]{5}/#) != nil { return ("code", code) }
