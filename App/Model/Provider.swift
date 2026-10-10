@@ -50,8 +50,8 @@ struct Provider: Equatable {
 /// Whether the app may point at a purchase outside the App Store: only on the United States storefront
 /// (App Review Guidelines 3.1.1, 3.1.3). The invite counts as one too: it leads a friend to the provider's sign-up.
 enum PayLink {
-    /// Links to the provider at all (support, renewal, its site, the invite): TestFlight builds only. The App
-    /// Store build has no links to providers (App Review notes), so there the screen shows the account and the key.
+    /// Links that can lead to a purchase (renewal, the provider's site, the invite): TestFlight builds only. The App
+    /// Store build shows the account, the key and the provider's support page (support-url), nothing to buy.
     #if ORDEN_CODE
         static let providerLinks = true
     #else

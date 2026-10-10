@@ -71,7 +71,8 @@ private struct AccountDetails: View {
         let site = payLink && p.webURL != renew ? p.webURL : nil
         HStack(spacing: 8) {
             if let renew { Button(L("account_renew")) { openURL(renew) }.buttonStyle(.borderedProminent).tint(Palette.primary) }
-            if PayLink.providerLinks, let s = p.supportURL { Button(L("account_support")) { openURL(s) }.buttonStyle(.bordered).tint(Palette.primary) }
+            // Support is not a purchase: every build shows the provider's support page (support-url).
+            if let s = p.supportURL { Button(L("account_support")) { openURL(s) }.buttonStyle(.bordered).tint(Palette.primary) }
             if let site { Button(L("account_site")) { openURL(site) }.tint(Palette.primary) }
         }
         .fv(.label)
