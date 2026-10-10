@@ -33,7 +33,7 @@ private struct AccountDetails: View {
 
     var body: some View {
         let now = Int64(Date().timeIntervalSince1970)
-        if !p.infoText.isEmpty {
+        if PayLink.showsNotice(p, payLink: payLink) {
             let (bg, fg): (Color, Color) =
                 switch p.infoColor {
                 case "red": (Palette.errorContainer, Palette.onErrorContainer)

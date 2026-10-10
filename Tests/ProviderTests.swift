@@ -37,6 +37,17 @@ struct ProviderTests {
         #expect(!PayLink.allowed(countryCode: nil))
     }
 
+    /// Orden's red notices ("access ends, renew" with a "Renew" button; "buy +100 GB" with "Buy traffic"): where
+    /// the button is withheld, the text would still call to buy, so the App Store build shows neither.
+    @Test func aNoticeWithAWithheldButtonIsLeftOut() throws {
+        let pitch = try #require(Provider(json: #"{"title":"x","info_text":"Renew","info_button_text":"Renew","info_button_url":"https://r"}"#))
+        #expect(!PayLink.showsNotice(pitch, payLink: false))
+        #expect(PayLink.showsNotice(pitch, payLink: true))
+        let plain = try #require(Provider(json: #"{"title":"x","info_text":"Maintenance tonight"}"#))
+        #expect(PayLink.showsNotice(plain, payLink: false))
+        #expect(!PayLink.showsNotice(try #require(Provider(json: #"{"title":"x"}"#)), payLink: true))
+    }
+
     @Test func daysLeftRoundsUpAndStopsAtZero() {
         #expect(Provider.daysLeft(expire: 100, now: 100) == 0)
         #expect(Provider.daysLeft(expire: 50, now: 100) == 0)

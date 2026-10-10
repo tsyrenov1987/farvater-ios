@@ -64,4 +64,10 @@ enum PayLink {
         guard providerLinks else { return false }
         return allowed(countryCode: await Storefront.current?.countryCode)
     }
+
+    /// A provider's notice that carries a button off the app is a pitch ("renew", "buy more traffic"): where that
+    /// button may not show, the notice is left out whole, because its text alone still says "renew".
+    static func showsNotice(_ p: Provider, payLink: Bool) -> Bool {
+        !p.infoText.isEmpty && (payLink || p.infoButtonURL == nil)
+    }
 }
