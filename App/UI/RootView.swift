@@ -6,7 +6,9 @@ let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy-ios/")!
 
 private enum Sheet: Identifiable {
     /// `importing`: the catalogue to replace (nil: a new one) and the text the sheet starts with.
-    case importing(Int?, String), catalogues, how, licenses, pro, rules, direct, account
+    case importing(Int?, String), catalogues, how, licenses, pro, rules, direct
+    /// The invite link whose QR code is open.
+    case invite(URL)
 
     var id: String {
         switch self {
@@ -17,7 +19,7 @@ private enum Sheet: Identifiable {
         case .pro: return "pro"
         case .rules: return "rules"
         case .direct: return "direct"
-        case .account: return "account"
+        case .invite: return "invite"
         }
     }
 }
@@ -29,6 +31,7 @@ struct RootView: View {
     @Environment(RulesStore.self) private var rules
     @Environment(DirectStore.self) private var direct
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
         // -tab 1|2 opens the journal or the paths at launch, for store screenshots on the simulator.
         @State private var tab = UserDefaults.standard.integer(forKey: "tab")
@@ -36,6 +39,8 @@ struct RootView: View {
         @State private var tab = 0
     #endif
     @State private var sheet: Sheet?
+    /// When the provider's details were last fetched for the subscription card.
+    @State private var providerAt = Date.distantPast
 
     var body: some View {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
@@ -50,7 +55,14 @@ struct RootView: View {
                         onConnect: connect, onStop: tunnel.disconnect,
                         onCatalogue: { sheet = .catalogues },
                         onAll: { tab = 1 }
-                    ) { menu }
+                    ) {
+                        menu
+                    } account: {
+                        AccountCard(
+                            source: catalogue.source ?? "", provider: Provider(json: catalogue.entries.first?.provider ?? ""),
+                            title: catalogue.entries.first?.title ?? ""
+                        ) { sheet = .invite($0) }
+                    }
                     .background(Palette.surface.ignoresSafeArea())
                     .tag(0)
                     .tabItem { Label(L("tab_status"), systemImage: "chart.xyaxis.line") }
@@ -89,17 +101,11 @@ struct RootView: View {
             case .pro: ProSheet()
             case .rules: RulesSheet { Task { await tunnel.setOnDemand(pro.isPro ? rules.rules : []) } }
             case .direct: DirectSheet(apply: cataloguesChanged)
-            case .account:
-                let source = catalogue.source ?? ""
-                AccountSheet(source: source, provider: Provider(json: catalogue.entries.first?.provider ?? ""))
-                    // The provider's details as of now: days and traffic change while the catalogue stays the same.
-                    .task {
-                        guard !source.isEmpty else { return }
-                        let f = await CoreBridge.importCatalogue(source)
-                        if f.ok { catalogue.providerFetched(source: source, provider: f.provider) }
-                    }
+            case .invite(let link): InviteSheet(link: link)
             }
         }
+        // The card's details as of now: days and traffic change while the catalogue stays the same.
+        .onChange(of: scenePhase, initial: true) { if scenePhase == .active { refreshProvider() } }
         // The widget, without Pro, leads here.
         .onOpenURL { url in
             if url.scheme == "farvater" && url.host == "pro" { sheet = .pro }
@@ -129,7 +135,7 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -tab N and -sheet import|catalogues|how|licenses|pro|rules|direct|account open a screen for screenshots.
+                // -tab N and -sheet import|catalogues|how|licenses|pro|rules|direct open a screen for screenshots.
                 tab = UserDefaults.standard.integer(forKey: "tab")
                 switch UserDefaults.standard.string(forKey: "sheet") {
                 case "import": sheet = .importing(0, catalogue.source ?? "")
@@ -139,7 +145,6 @@ struct RootView: View {
                 case "pro": sheet = .pro
                 case "rules": sheet = .rules
                 case "direct": sheet = .direct
-                case "account": sheet = .account
                 default: break
                 }
             }
@@ -157,6 +162,16 @@ struct RootView: View {
         }
     }
 
+    /// The provider's details for the subscription card, fetched again at most every 15 minutes the app is in use.
+    private func refreshProvider() {
+        guard let source = catalogue.source, !source.isEmpty, Date().timeIntervalSince(providerAt) > 15 * 60 else { return }
+        providerAt = Date()
+        Task {
+            let f = await CoreBridge.importCatalogue(source)
+            if f.ok { catalogue.providerFetched(source: source, provider: f.provider) }
+        }
+    }
+
     /// A running tunnel takes changed catalogues or direct sites by restarting; a stopped one keeps them for its
     /// next start.
     private func cataloguesChanged() {
@@ -169,7 +184,6 @@ struct RootView: View {
 
     private var menu: some View {
         Menu {
-            Button { sheet = .account } label: { Label(L("account_menu"), systemImage: "person.crop.circle") }
             Button { sheet = .catalogues } label: { Label(L("catalogues"), systemImage: "link") }
             Button { sheet = .how } label: { Label(L("how_it_works"), systemImage: "info.circle") }
             Button { sheet = pro.isPro ? .rules : .pro } label: { Label(L("rules"), systemImage: "dot.radiowaves.left.and.right") }

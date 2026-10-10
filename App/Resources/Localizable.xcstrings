@@ -18,6 +18,59 @@
         }
       }
     },
+    "account_days_left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days left"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ещё %lld день"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ещё %lld дня"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ещё %lld дней"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ещё %lld дня"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "account_ended": {
       "extractionState": "manual",
       "localizations": {
@@ -52,6 +105,23 @@
         }
       }
     },
+    "account_invite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite a friend"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пригласить друга"
+          }
+        }
+      }
+    },
     "account_invite_text": {
       "extractionState": "manual",
       "localizations": {
@@ -82,23 +152,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Продлите бесплатно"
-          }
-        }
-      }
-    },
-    "account_menu": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Subscription and key"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подписка и ключ"
           }
         }
       }
@@ -239,19 +292,19 @@
         }
       }
     },
-    "account_traffic": {
+    "account_traffic_line": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traffic"
+            "value": "Traffic: %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Трафик"
+            "value": "Трафик: %@"
           }
         }
       }
@@ -290,36 +343,19 @@
         }
       }
     },
-    "account_until": {
+    "account_until_short": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Valid until"
+            "value": "until %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Действует до"
-          }
-        }
-      }
-    },
-    "account_until_value": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$lld days left"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · осталось дней: %2$lld"
+            "value": "до %@"
           }
         }
       }

@@ -30,7 +30,7 @@ struct ConnectFor: View {
     }
 }
 
-struct StatusScreen<MenuContent: View>: View {
+struct StatusScreen<MenuContent: View, AccountContent: View>: View {
     let state: TunnelState
     let status: CoreStatus
     let progress: Progress
@@ -41,6 +41,8 @@ struct StatusScreen<MenuContent: View>: View {
     let onCatalogue: () -> Void
     let onAll: () -> Void
     @ViewBuilder let menu: MenuContent
+    /// The subscription's card, under the connect button: what is left of it is worth a glance before connecting.
+    @ViewBuilder let account: AccountContent
     @State private var fairway = Fairway()
     @State private var open = false
 
@@ -56,6 +58,7 @@ struct StatusScreen<MenuContent: View>: View {
                 .frame(minHeight: 56)
                 StatusHero(state: state, progress: progress, fairway: fairway, onOpen: { open = true })
                 ConnectFor(state: state, onConnect: onConnect, onStop: onStop)
+                account
                 if state.live, !status.paths.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHead(title: L("leading_path")) {
