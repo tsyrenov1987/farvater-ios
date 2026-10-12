@@ -6,7 +6,9 @@ set -e
 APP=$(cd "$(dirname "$0")/.." && pwd)
 CORE=${FARVATER_CORE:-"$HOME/Desktop/проекты iOS/Farvater/farvater-core"}
 GOMOBILE=${GOMOBILE:-"$HOME/go/bin-xmobile/gomobile"}
-GO=$(command -v go)
+# gomobile runs the go on PATH and ignores go.mod's toolchain line; use that
+# toolchain so the bindings get its standard library (security fixes).
+GO=$(cd "$CORE" && go env GOROOT)/bin/go
 
 # Built from a copy at a fixed, neutral path: Go records module directories in
 # the binary's build info, and the developer's home folder has no business in a
@@ -27,9 +29,10 @@ if [ "\$1" = mod ] && [ "\$2" = tidy ]; then shift 2; exec "$GO" mod tidy -e "\$
 exec "$GO" "\$@"
 SH
 chmod +x "$SHIM/go"
-export PATH="$SHIM:$(dirname "$GOMOBILE"):$PATH"
+export PATH="$SHIM:$(dirname "$GOMOBILE"):$(dirname "$GO"):$PATH"
 
 cd "$WORK"
+echo "core: building with $("$GO" version | awk '{print $3}')"
 nice -n 10 "$GOMOBILE" bind -target=ios/arm64,iossimulator/arm64 -iosversion 17.0 -trimpath \
   -ldflags="-s -w" -o "$APP/Frameworks/FarvaterCore.xcframework" ./mobile
 echo "core: $(du -sh "$APP/Frameworks/FarvaterCore.xcframework" | cut -f1)"
