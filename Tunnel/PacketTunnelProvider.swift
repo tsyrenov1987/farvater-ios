@@ -503,7 +503,7 @@ extension PacketTunnelProvider {
             timer.schedule(deadline: .now() + Journal.tick, repeating: Journal.tick)
             timer.setEventHandler { [weak self] in
                 guard let self, !self.isStopping, MobileRunning() else { return }
-                j.look(CoreStatus(JSONObject(json: MobileStatusJSON())))
+                j.look(CoreStatus(JSONObject(json: MobileStatusJSON()))) { MobileJournalJSON() }
                 if j.due { Thread.detachNewThread { j.send() } }
             }
             lock.withLock { journalTimer = timer }

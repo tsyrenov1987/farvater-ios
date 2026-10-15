@@ -9,8 +9,9 @@ import Security
 /// is written down or sent, and the app works the same. TestFlight builds only, like AccessCode.
 ///
 /// What goes out: the tunnel coming up (path, rail, how long the proof took) or not (the error); the leading path
-/// changing; the breaker taking a path off and the block it saw; the network kind changing (Wi-Fi, mobile, wired);
-/// every 30 minutes and when the tunnel goes down, bytes and flows per path; how long the tunnel lived. Never the
+/// changing and why the core changed it; the breaker taking a path off and the block it saw; the network kind changing
+/// (Wi-Fi, mobile, wired); every 30 minutes and when the tunnel goes down, bytes, flows and blocks by kind per path;
+/// how long the tunnel lived. Never the
 /// sites, addresses or contents of the person's traffic, nor which Wi-Fi it is.
 ///
 /// Events wait in the shared keychain (`JournalStore`) until Orden takes them, so what happened with no way out is
@@ -38,6 +39,13 @@ final class Journal: @unchecked Sendable {
     // Guarded by lock.
     private var net = ""
     private var last: CoreStatus?
+    /// Blocks per path and signature since the tunnel came up, from the receipts the core lists (`sigs`).
+    private var sigs: [String: [String: Int]] = [:]
+    /// The newest receipt already counted into `sigs`, and ticks whose receipts did not all fit in the core's list.
+    private var seenMs: Int64 = 0
+    private var missed = 0
+    /// Lead changes in the core's journal after this moment are the ones the next look reports.
+    private var seenLookMs: Int64 = 0
     private var upAtMs: Int64 = 0
     private var sumAtMs: Int64 = 0
     private var sentAtMs: Int64 = 0
@@ -66,6 +74,8 @@ final class Journal: @unchecked Sendable {
                 upAtMs = Self.nowMs
                 sumAtMs = upAtMs
                 last = nil
+                sigs = [:]
+                missed = 0
             }
             add(p.ok ? JournalEvents.up(p, attempt: attempt) : JournalEvents.fail(p, attempt: attempt))
         }
@@ -74,15 +84,25 @@ final class Journal: @unchecked Sendable {
     /// The tunnel could not come up at all (`err`: the catalogue, the interface, the packet loop).
     func problem(_ err: String) { lock.withLock { add(["ev": "fail", "err": String(err.prefix(48))]) } }
 
-    /// A look at the running core, every `tick` while traffic is routed.
-    func look(_ s: CoreStatus) {
+    /// A look at the running core, every `tick` while traffic is routed. `coreJournal` gives the core's decision
+    /// journal (JSON), read only when the leader changed: it says why.
+    func look(_ s: CoreStatus, coreJournal: () -> String = { "[]" }) {
         guard !s.paths.isEmpty else { return }
         lock.withLock {
             let now = Self.nowMs
-            if let last { JournalEvents.changes(last, s).forEach(add) }
+            if let last {
+                var ev = JournalEvents.changes(last, s)
+                if let i = ev.firstIndex(where: { $0["ev"] as? String == "lead" }) {
+                    ev[i]["why"] = JournalEvents.leadWhy(coreJournal(), sinceMs: seenLookMs)
+                }
+                ev.forEach(add)
+            }
+            if JournalEvents.countSigs(s.recent, after: seenMs, into: &sigs) { missed += 1 }
+            seenMs = s.recent.map(\.atMs).max() ?? seenMs
             last = s
+            seenLookMs = now - Int64(Self.tick * 1000)
             if now - sumAtMs >= Self.sumMs {
-                add(JournalEvents.sum(s, durMs: now - upAtMs))
+                add(JournalEvents.sum(s, durMs: now - upAtMs, sigs: sigs, missed: missed))
                 sumAtMs = now
             }
         }
@@ -93,7 +113,10 @@ final class Journal: @unchecked Sendable {
         lock.withLock {
             guard upAtMs != 0 else { return }
             let life = Self.nowMs - upAtMs
-            if let s, !s.paths.isEmpty { add(JournalEvents.sum(s, durMs: life)) }
+            if let s, !s.paths.isEmpty {
+                _ = JournalEvents.countSigs(s.recent, after: seenMs, into: &sigs)
+                add(JournalEvents.sum(s, durMs: life, sigs: sigs, missed: missed))
+            }
             add(["ev": "down", "why": why, "life": life])
             upAtMs = 0
             last = nil
@@ -243,17 +266,45 @@ enum JournalEvents {
         return out
     }
 
-    /// Bytes and flows of the paths that did anything this session, the leader first.
-    static func sum(_ s: CoreStatus, durMs: Int64) -> [String: Any] {
+    /// Bytes and flows of the paths that did anything this session: the leader first, then the busiest (flows, then
+    /// bytes), so a path that carried much is not cut off by its place in the catalogue. `sigs`: blocks per path by
+    /// signature (throttle and reset come after the first byte, so the app saw the flow stop; blackhole and handshake
+    /// come before it, so another path could take the flow over); `missed`: looks whose receipts did not all fit.
+    static func sum(_ s: CoreStatus, durMs: Int64, sigs: [String: [String: Int]] = [:], missed: Int = 0) -> [String: Any] {
         let paths = s.paths.filter { $0.leader || $0.served + $0.blocked > 0 || $0.downBytes > 0 }
-            .sorted { $0.leader && !$1.leader }.prefix(16)
+            .sorted {
+                if $0.leader != $1.leader { return $0.leader }
+                let a = $0.served + $0.blocked, b = $1.served + $1.blocked
+                return a != b ? a > b : $0.downBytes > $1.downBytes
+            }.prefix(16)
             .map { p -> [String: Any] in
-                [
+                var o: [String: Any] = [
                     "id": p.id, "rail": p.rail, "lead": p.leader, "served": p.served, "blocked": p.blocked,
                     "down": p.downBytes, "up": p.upBytes, "tripped": p.tripped,
                 ]
+                if let by = sigs[p.id], !by.isEmpty { o["sigs"] = by }
+                return o
             }
-        return ["ev": "sum", "dur": durMs, "paths": Array(paths)]
+        var out: [String: Any] = ["ev": "sum", "dur": durMs, "paths": Array(paths)]
+        if missed > 0 { out["missed"] = missed }
+        return out
+    }
+
+    /// Counts the blocked receipts newer than `after` into `into` (path → signature → flows). True when the list may
+    /// have lost some: it is full and even its oldest receipt is new.
+    @discardableResult
+    static func countSigs(_ recent: [Receipt], after: Int64, into: inout [String: [String: Int]]) -> Bool {
+        let fresh = recent.filter { $0.atMs > after }
+        for r in fresh where !r.sig.isEmpty { into[r.path, default: [:]][r.sig, default: 0] += 1 }
+        return after > 0 && recent.count >= 50 && fresh.count == recent.count
+    }
+
+    /// Why the core changed its leader, from its decision journal (`[{AtMs, Act, Why, Path}]`): the lead decisions
+    /// after `sinceMs`, oldest first, as "act path: why", joined by "; " and kept short.
+    static func leadWhy(_ coreJournal: String, sinceMs: Int64) -> String {
+        let lead = JSONObject.array(json: coreJournal).filter { $0.string("Act").hasPrefix("lead_") && $0.int("AtMs") > sinceMs }
+        let text = lead.suffix(4).map { "\($0.string("Act")) \($0.string("Path")): \($0.string("Why"))" }.joined(separator: "; ")
+        return String(text.prefix(160))
     }
 }
 #endif

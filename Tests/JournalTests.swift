@@ -67,6 +67,38 @@ struct JournalTests {
         #expect(paths.last?["down"] as? Int64 == 1000)
     }
 
+    @Test func aSumPutsTheBusiestFirstNotTheCatalogueOrder() {
+        var paths = (0..<20).map { path("p\($0)", served: 1) }
+        paths.append(path("busy", served: 40, down: 9))
+        let out = JournalEvents.sum(CoreStatus(leader: "p0", paths: paths), durMs: 1)["paths"] as? [[String: Any]] ?? []
+        #expect(out.count == 16)
+        #expect(out.contains { $0["id"] as? String == "busy" })
+    }
+
+    @Test func blocksAreCountedOncePerReceiptBySignature() {
+        func r(_ at: Int64, _ p: String, _ sig: String) -> Receipt { Receipt(atMs: at, path: p, sig: sig) }
+        var sigs: [String: [String: Int]] = [:]
+        let first = [r(1, "a", "throttle"), r(2, "a", "blackhole"), r(3, "b", ""), r(4, "a", "throttle")]
+        #expect(!JournalEvents.countSigs(first, after: 0, into: &sigs))
+        JournalEvents.countSigs(first + [r(5, "b", "reset")], after: 4, into: &sigs)
+        #expect(sigs["a"] == ["throttle": 2, "blackhole": 1])
+        #expect(sigs["b"] == ["reset": 1])
+        let s = status("a", path("a", leader: true, served: 1), path("b", served: 1))
+        let out = JournalEvents.sum(s, durMs: 1, sigs: sigs, missed: 2)
+        #expect(((out["paths"] as? [[String: Any]])?.first?["sigs"] as? [String: Int]) == ["throttle": 2, "blackhole": 1])
+        #expect(out["missed"] as? Int == 2)
+        // A full list whose oldest receipt is new: some fell out between two looks.
+        let full = (10..<60).map { r(Int64($0), "a", "") }
+        #expect(JournalEvents.countSigs(full, after: 5, into: &sigs))
+    }
+
+    @Test func aLeadChangeSaysWhyTheCoreMadeIt() {
+        let core = #"[{"AtMs":5,"Act":"lead_init","Why":"start","Path":"x"},{"AtMs":20,"Act":"drop_sleep","Why":"","Path":"x"},"#
+            + #"{"AtMs":30,"Act":"lead_trip","Why":"breaker: blackhole on leader","Path":"x"},{"AtMs":31,"Act":"lead_init","Why":"start: best by prior/memory","Path":"y"}]"#
+        #expect(JournalEvents.leadWhy(core, sinceMs: 10) == "lead_trip x: breaker: blackhole on leader; lead_init y: start: best by prior/memory")
+        #expect(JournalEvents.leadWhy("[]", sinceMs: 0).isEmpty)
+    }
+
     @Test func proofsSayHowTheyEnded() {
         let up = JournalEvents.up(Proof(ok: true, bytes: 262_144, ms: 1800, firstByteMs: 420, path: "Orden-nl1", rail: "vision"), attempt: 2)
         #expect(up["path"] as? String == "Orden-nl1")
