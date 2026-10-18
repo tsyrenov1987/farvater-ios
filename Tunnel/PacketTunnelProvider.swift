@@ -182,6 +182,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let catalogues = TunnelIPC.catalogues(conf)
         guard !catalogues.isEmpty else { return fail(.noCatalogue) }
         journalStart(catalogues.map(\.source))
+        // After the journal took the last one: the runtime writes the next panic over an empty file.
+        _ = MobileSetCrashFile(Self.crashFile?.path ?? "", nil)
         let fetched = Self.fetchAll(catalogues.map(\.source))
         if isStopping { return }
         // A catalogue that can't be had, neither from its address nor saved, is left out: the others still carry.
@@ -459,6 +461,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         return dir.appendingPathComponent("brain-memory.json")
     }
 
+    /// Where the Go runtime writes the panic the core dies of (`MobileSetCrashFile`): iOS's crash record of the
+    /// extension shows only an offset in the core. Read and emptied at the next start.
+    private static var crashFile: URL? { memoryFile?.deletingLastPathComponent().appendingPathComponent("core-crash.txt") }
+
     private static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
     /// The error the app reads back with fetchLastDisconnectError. The detail is for classifying only:
@@ -474,9 +480,23 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 extension PacketTunnelProvider {
     private func journalStart(_ sources: [String]) {
         #if ORDEN_CODE
-            lock.withLock { journal = Journal.of(sources) }
+            let j = Journal.of(sources)
+            lock.withLock { journal = j }
+            j?.panicked(Self.panicSince())
         #endif
     }
+
+    #if ORDEN_CODE
+        /// The panic the core died of after the last start, if any, as a "panic" event.
+        private static func panicSince() -> [String: Any]? {
+            guard let url = crashFile, let h = try? FileHandle(forReadingFrom: url) else { return nil }
+            defer { try? h.close() }
+            // The dying goroutine comes first; the others are not needed.
+            guard let data = try? h.read(upToCount: 64 << 10), !data.isEmpty else { return nil }
+            let at = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
+            return JournalEvents.goPanic(String(decoding: data, as: UTF8.self), at: Int64(at))
+        }
+    #endif
 
     private func journalNetwork(_ key: String) {
         #if ORDEN_CODE

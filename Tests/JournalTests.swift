@@ -124,6 +124,60 @@ struct JournalTests {
     }
 
     /// The journal's words are in the code, not in the string catalog (the App Store build has none of them).
+    private let goPanic = """
+        panic: runtime error: invalid memory address or nil pointer dereference [recovered]
+        [signal SIGSEGV: segmentation violation code=0x1 addr=0x18 pc=0x7b1c2d]
+
+        goroutine 412 gp=0x40001a2c40 m=7 mp=0x4000500808 [running]:
+        panic({0x8a2b40?, 0x10f5e60?})
+        \truntime/panic.go:860 +0x12c
+        runtime.panicmem(...)
+        \truntime/panic.go:262
+        runtime.sigpanic()
+        \truntime/signal_unix.go:925 +0x36c
+        github.com/tsyrenov1987/farvater-core/switchboard.(*flow).serve(0x4000b8e000, {0x9c1e28, 0x4000a10000})
+        \tgithub.com/tsyrenov1987/farvater-core/switchboard/flow.go:188 +0x2a4
+        golang.org/x/net/http2.(*ClientConn).roundTrip(0x4000c00000, 0x4000d00000, 0x0)
+        \tgolang.org/x/net@v0.40.0/http2/transport.go:1301 +0x1c
+        created by github.com/tsyrenov1987/farvater-core/switchboard.(*Switchboard).handle in goroutine 88
+        \tgithub.com/tsyrenov1987/farvater-core/switchboard/switchboard.go:612 +0x88
+
+        goroutine 1 gp=0x40000021c0 m=nil [select, 3 minutes]:
+        github.com/tsyrenov1987/farvater-core/mobile.Start(...)
+        \tgithub.com/tsyrenov1987/farvater-core/mobile/mobile.go:140 +0x10
+        """
+
+    @Test func aGoPanicGivesItsLineAndTheDyingGoroutinesFunctions() throws {
+        let p = try #require(JournalEvents.goPanic(goPanic, at: 1_792_000_000))
+        #expect(p["ev"] as? String == "panic")
+        #expect(p["msg"] as? String == "panic: runtime error: invalid memory address or nil pointer dereference [recovered]")
+        #expect(p["at"] as? Int64 == 1_792_000_000)
+        let trace = try #require(p["trace"] as? [String])
+        #expect(trace == [
+            "switchboard.(*flow).serve flow.go:188",
+            "golang.org/x/net/http2.(*ClientConn).roundTrip transport.go:1301",
+            "by switchboard.(*Switchboard).handle switchboard.go:612",
+        ])
+        #expect(!"\(p)".contains("0x4000b8e000"))
+        #expect(!trace.contains { $0.contains("mobile.Start") })  // another goroutine
+    }
+
+    @Test func aFatalErrorIsAPanicToo() {
+        let text = "fatal error: concurrent map writes\n\ngoroutine 9 [running]:\ninternal/runtime/maps.fatal({0x1, 0x2})\n\truntime/panic.go:1046 +0x20\ngithub.com/tsyrenov1987/farvater-core/brain.(*Brain).Observe(0x40)\n\tgithub.com/tsyrenov1987/farvater-core/brain/brain.go:790 +0x40\n"
+        let p = JournalEvents.goPanic(text, at: 0)
+        #expect(p?["msg"] as? String == "fatal error: concurrent map writes")
+        #expect((p?["trace"] as? [String])?.first == "brain.(*Brain).Observe brain.go:790")
+        #expect(JournalEvents.goPanic("", at: 0) == nil)
+        #expect(JournalEvents.goPanic("hello\nworld", at: 0) == nil)
+    }
+
+    @Test func addressesAndNamesInAPanicAreMasked() {
+        #expect(
+            JournalEvents.mask("panic: dial tcp 203.0.113.7:443: connect to speed.cloudflare.com failed, [2001:db8::1]:8443")
+                == "panic: dial tcp <ip>:443: connect to <name> failed, [<ip>]:8443")
+        #expect(JournalEvents.mask("at 12:30:45 in flow.go") == "at 12:30:45 in flow.go")
+    }
+
     @Test func everyJournalWordIsThere() {
         for key in ["title", "what", "never", "where", "allow", "deny", "row_on", "row_off", "welcome"] { #expect(J(key) != key) }
     }

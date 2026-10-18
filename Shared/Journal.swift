@@ -108,6 +108,12 @@ final class Journal: @unchecked Sendable {
         }
     }
 
+    /// The core died of a panic before this start (`JournalEvents.goPanic`, from the file the runtime wrote).
+    func panicked(_ event: [String: Any]?) {
+        guard let event else { return }
+        lock.withLock { add(event) }
+    }
+
     /// The tunnel went down for `why`; `s` is the core's last state, nil when it is already gone.
     func down(_ why: String, _ s: CoreStatus?) {
         lock.withLock {
@@ -308,6 +314,81 @@ enum JournalEvents {
         let lead = JSONObject.array(json: coreJournal).filter { $0.string("Act").hasPrefix("lead_") && $0.int("AtMs") > sinceMs }
         let text = lead.suffix(4).map { "\($0.string("Act")) \($0.string("Path")): \($0.string("Why"))" }.joined(separator: "; ")
         return String(text.prefix(160))
+    }
+
+    /// What the Go runtime printed when the core died (`MobileSetCrashFile`), as a "panic" event: "msg", its first
+    /// line ("panic: …", "fatal error: …"), and "trace", the functions of the goroutine that died, outside the
+    /// runtime, with the file and line in the core; "at", when (`at`, seconds). Nil when `text` is not such a report.
+    /// iOS's own crash record shows only an offset in the core, which has no symbols.
+    static func goPanic(_ text: String, at: Int64) -> [String: Any]? {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).prefix(4000).map(String.init)
+        guard let first = lines.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return nil }
+        let msg = lines[first].trimmingCharacters(in: .whitespaces)
+        guard msg.hasPrefix("panic:") || msg.hasPrefix("fatal error:") || msg.hasPrefix("fatal ") else { return nil }
+        var trace: [String] = []
+        if var i = lines.firstIndex(where: { $0.hasPrefix("goroutine ") }) {
+            i += 1
+            while i < lines.count && !lines[i].trimmingCharacters(in: .whitespaces).isEmpty && trace.count < 16 {
+                let fn = lines[i]
+                let loc = i + 1 < lines.count && lines[i + 1].hasPrefix("\t") ? lines[i + 1] : nil
+                i += loc == nil ? 1 : 2
+                if fn.hasPrefix("\t") { continue }
+                let created = fn.hasPrefix("created by ")
+                var name = created ? String(fn.dropFirst("created by ".count)) : fn
+                if let r = name.range(of: " in goroutine") { name = String(name[..<r.lowerBound]) }
+                name = funcName(name)
+                if !created && (name.hasPrefix("runtime.") || name.hasPrefix("internal/") || name == "panic") { continue }
+                var whereAt = ""
+                if let loc {
+                    var l = loc.trimmingCharacters(in: .whitespaces)
+                    if let r = l.range(of: " +0x") { l = String(l[..<r.lowerBound]) }
+                    whereAt = String(l.split(separator: "/").last ?? "")
+                }
+                trace.append(String(((created ? "by " : "") + name + (whereAt.isEmpty ? "" : " \(whereAt)")).prefix(96)))
+            }
+        }
+        return ["ev": "panic", "msg": String(mask(msg).prefix(160)), "trace": trace, "at": at]
+    }
+
+    /// "github.com/tsyrenov1987/farvater-core/switchboard.(*flow).serve(0x4000…, …)" → "switchboard.(*flow).serve".
+    private static func funcName(_ line: String) -> String {
+        var cut = line.endIndex
+        if line.hasSuffix(")") {
+            // The argument list is the last "(" that is not part of a receiver "(*T)".
+            var depth = 0
+            var k = line.endIndex
+            while k > line.startIndex {
+                k = line.index(before: k)
+                if line[k] == ")" { depth += 1 }
+                if line[k] == "(" {
+                    depth -= 1
+                    if depth == 0 {
+                        cut = k
+                        break
+                    }
+                }
+            }
+        }
+        let name = String(line[..<cut])
+        let module = "github.com/tsyrenov1987/farvater-core/"
+        return name.hasPrefix(module) ? String(name.dropFirst(module.count)) : name
+    }
+
+    /// Addresses and site names out of a panic's message: a dial error carries where it went.
+    static func mask(_ s: String) -> String {
+        var out = s.replacing(#/\b\d{1,3}(?:\.\d{1,3}){3}\b/#, with: "<ip>")
+        // An IPv6 address has a "::" or seven colons; "12:30:45" is a time.
+        // NSRegularExpression: Swift Regex has no lookbehind.
+        let v6 = try! NSRegularExpression(pattern: "(?<![0-9A-Za-z:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![0-9A-Za-z:])")
+        for m in v6.matches(in: out, range: NSRange(out.startIndex..., in: out)).reversed() {
+            guard let r = Range(m.range, in: out) else { continue }
+            let v = out[r]
+            if v.contains("::") || v.filter({ $0 == ":" }).count >= 7 { out.replaceSubrange(r, with: "<ip>") }
+        }
+        let codeExt: Set<String> = ["so", "go", "kt", "java", "cc", "cpp", "rs", "swift", "c", "h"]
+        return out.replacing(#/\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.([A-Za-z]{2,24})\b/#) { m in
+            codeExt.contains(m.output.1.lowercased()) ? String(m.output.0) : "<name>"
+        }
     }
 }
 #endif

@@ -78,7 +78,7 @@ import SwiftUI
 
     private let journalEn = [
         "title": "Connection journal for Orden",
-        "what": "So that Orden’s support can see how your connection works, Farvater can send Orden a technical journal: when the tunnel came up or failed to, which path (Orden server and protocol) carried traffic and how many bytes went through each, when a path was blocked and how, and the network type (Wi-Fi or mobile). The journal is tied to your Orden subscription code.",
+        "what": "So that Orden’s support can see how your connection works, Farvater can send Orden a technical journal: when the tunnel came up or failed to, which path (Orden server and protocol) carried traffic and how many bytes went through each, when a path was blocked and how, the network type (Wi-Fi or mobile) and, if the tunnel crashed, where in its code. The journal is tied to your Orden subscription code.",
         "never": "Never sent: the sites and addresses you open, the contents of your traffic, which Wi-Fi you are on, your contacts or location.",
         "where": "The journal goes only to Orden, a service of the same owner as Farvater. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer in Catalogues at any time.",
         "allow": "Allow",
@@ -90,7 +90,7 @@ import SwiftUI
 
     private let journalRu = [
         "title": "Журнал подключения для Orden",
-        "what": "Чтобы поддержка Orden видела, как работает ваше подключение, Farvater может отправлять в Orden технический журнал: когда туннель поднялся или не смог, какой путь (сервер Orden и протокол) вёл трафик и сколько байт прошло через каждый, когда путь блокировался и как, и тип сети (Wi-Fi или мобильная). Журнал привязан к коду вашей подписки Orden.",
+        "what": "Чтобы поддержка Orden видела, как работает ваше подключение, Farvater может отправлять в Orden технический журнал: когда туннель поднялся или не смог, какой путь (сервер Orden и протокол) вёл трафик и сколько байт прошло через каждый, когда путь блокировался и как, тип сети (Wi-Fi или мобильная), а если туннель упал, то в каком месте его кода. Журнал привязан к коду вашей подписки Orden.",
         "never": "Никогда не отправляются: сайты и адреса, которые вы открываете, содержимое трафика, к какой Wi-Fi-сети вы подключены, ваши контакты и местоположение.",
         "where": "Журнал уходит только в Orden — сервис того же владельца, что и Farvater. Он не продаётся и никому не передаётся, хранится 30 дней. Отказ ничего не ограничивает. Изменить решение можно в «Каталогах» в любой момент.",
         "allow": "Разрешить",
