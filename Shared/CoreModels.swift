@@ -117,6 +117,10 @@ struct CoreStatus: Equatable {
     var flows: Int64 = 0
     var paths: [PathState] = []
     var recent: [Receipt] = []
+    /// The session's receipts served and blocked on every network, the core's own probes left out (core b39c3cd);
+    /// -1 when the core does not say.
+    var served: Int64 = -1
+    var blocked: Int64 = -1
     static let empty = CoreStatus()
 }
 
@@ -128,6 +132,6 @@ extension CoreStatus {
         }
         self.init(
             leader: o.string("leader"), flows: o.int("flows"), paths: o.objects("paths").map(PathState.init),
-            recent: o.objects("recent_receipts").map(Receipt.init))
+            recent: o.objects("recent_receipts").map(Receipt.init), served: o.int("served", -1), blocked: o.int("blocked", -1))
     }
 }

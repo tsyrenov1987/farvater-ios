@@ -10,6 +10,21 @@ struct JournalTests {
 
     private func status(_ leader: String, _ paths: PathState...) -> CoreStatus { CoreStatus(leader: leader, paths: paths) }
 
+    @Test func aSumCarriesTheSessionsCountsOnEveryNetwork() {
+        var s = status("a", path("a", leader: true, served: 1))
+        s.served = 40
+        s.blocked = 3
+        let e = JournalEvents.sum(s, durMs: 1_800_000)
+        #expect(e["srv"] as? Int64 == 40)
+        #expect(e["blk"] as? Int64 == 3)
+        // A core that does not count them says nothing, rather than a zero that reads as "nothing got through".
+        let old = JournalEvents.sum(status("a", path("a", leader: true)), durMs: 1_800_000)
+        #expect(old["srv"] == nil && old["blk"] == nil)
+        let parsed = CoreStatus(JSONObject(json: #"{"leader":"a","paths":[],"served":7,"blocked":2}"#))
+        #expect(parsed.served == 7 && parsed.blocked == 2)
+        #expect(CoreStatus(JSONObject(json: #"{"leader":"a","paths":[]}"#)).served == -1)
+    }
+
     @Test func onlyOrdenLinksHaveAJournal() {
         #expect(JournalEvents.auth("https://joinorden.com/hsub/ORDEN-T3ST1-C0DE2")! == ("code", "ORDEN-T3ST1-C0DE2"))
         #expect(JournalEvents.auth(" https://myorden.ru/hsub/orden-t3st1-c0de2?x=1 ")! == ("code", "ORDEN-T3ST1-C0DE2"))

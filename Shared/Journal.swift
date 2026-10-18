@@ -270,6 +270,8 @@ enum JournalEvents {
     /// bytes), so a path that carried much is not cut off by its place in the catalogue. `sigs`: blocks per path by
     /// signature (throttle and reset come after the first byte, so the app saw the flow stop; blackhole and handshake
     /// come before it, so another path could take the flow over); `missed`: looks whose receipts did not all fit.
+    /// `srv` and `blk`: the session's served and blocked receipts on every network, what Orden reads the half-hour
+    /// windows from (a path's own counts change with the network).
     static func sum(_ s: CoreStatus, durMs: Int64, sigs: [String: [String: Int]] = [:], missed: Int = 0) -> [String: Any] {
         let paths = s.paths.filter { $0.leader || $0.served + $0.blocked > 0 || $0.downBytes > 0 }
             .sorted {
@@ -286,6 +288,7 @@ enum JournalEvents {
                 return o
             }
         var out: [String: Any] = ["ev": "sum", "dur": durMs, "paths": Array(paths)]
+        if s.served >= 0 && s.blocked >= 0 { out["srv"] = s.served; out["blk"] = s.blocked }
         if missed > 0 { out["missed"] = missed }
         return out
     }
