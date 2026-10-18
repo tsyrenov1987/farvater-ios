@@ -343,6 +343,7 @@ struct DirectSheet: View {
     var body: some View {
         SheetPage(title: L("direct")) {
             Text(L("direct_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
+            Text(L("direct_ru")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(direct.names, id: \.self) { site in
                     HStack {

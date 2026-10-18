@@ -836,6 +836,23 @@
         }
       }
     },
+    "direct_ru": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Russian sites (.ru, .рф, .su and addresses in Russia) and the services that show your IP already go directly. Add the others here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Российские сайты (.ru, .рф, .su и адреса в России) и сервисы, которые показывают ваш IP, и так идут напрямую. Сюда добавляйте остальные."
+          }
+        }
+      }
+    },
     "disconnect": {
       "extractionState": "manual",
       "localizations": {
