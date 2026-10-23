@@ -25,7 +25,7 @@ struct AccountCard: View {
                 if let p = provider { Term(expire: p.expire, now: now) }
             }
             if let p = provider {
-                AccountDetails(p: p, payLink: payLink, now: now)
+                AccountDetails(p: p, payLink: payLink)
             } else {
                 Text(L("account_no_provider")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             }
@@ -34,13 +34,20 @@ struct AccountCard: View {
                 // Support is not a purchase: every build shows the provider's support page (support-url).
                 if let s = provider?.supportURL { Button(L("account_support")) { openURL(s) }.buttonStyle(.bordered).tint(Palette.primary) }
                 if payLink, let invite = provider?.inviteURL {
-                    Button { onInvite(invite) } label: { Label(L("account_invite"), systemImage: "qrcode") }
-                        .buttonStyle(.bordered).tint(Palette.primary)
+                    let days = provider?.inviteDays ?? 0
+                    Button { onInvite(invite) } label: {
+                        Label(days > 0 ? L("account_invite_bonus", days) : L("account_invite"), systemImage: "qrcode")
+                    }
+                    .buttonStyle(.bordered).tint(Palette.primary)
                 }
-                if !source.isEmpty && !key {
-                    Button(L("key_show")) { Task { key = await KeyCard.unlock() } }.buttonStyle(.bordered).tint(Palette.primary)
+                // The rarely needed ones wait behind "More".
+                if (!source.isEmpty && !key) || site != nil {
+                    Menu(L("account_more")) {
+                        if !source.isEmpty && !key { Button(L("key_show")) { Task { key = await KeyCard.unlock() } } }
+                        if let site { Button(L("account_site")) { openURL(site) } }
+                    }
+                    .tint(Palette.primary)
                 }
-                if let site { Button(L("account_site")) { openURL(site) }.tint(Palette.primary) }
             }
             .fv(.label)
             if !source.isEmpty && key { KeyCard(key: source) { key = false } }
@@ -58,17 +65,23 @@ struct AccountCard: View {
         return title.isEmpty ? L("account_title") : title
     }
 
-    /// The notice's own button may already lead to the renewal; one button for it is enough.
+    /// The renewal once the end is near (no earlier than [renewDays] before it); the notice's own button may already
+    /// lead to it, and one button for it is enough.
     private var renew: URL? {
-        guard payLink, let p = provider else { return nil }
+        guard payLink, let p = provider, p.expire != 0,
+            Provider.daysLeft(expire: p.expire, now: Int64(Date().timeIntervalSince1970)) <= Self.renewDays
+        else { return nil }
         let inNotice = !p.infoText.isEmpty && !p.infoButtonText.isEmpty && p.renewURL == p.infoButtonURL
         return inNotice ? nil : p.renewURL
     }
 
     private var site: URL? { payLink && provider?.webURL != renew ? provider?.webURL : nil }
+
+    static let renewDays: Int64 = 14
 }
 
-/// Days left as a tag: red once it has ended or is three days or less from it.
+/// The end as a tag: the date while more than a month is left, then the days; red once it has ended or is three days
+/// or less from it.
 private struct Term: View {
     let expire: Int64
     let now: Int64
@@ -76,7 +89,13 @@ private struct Term: View {
     var body: some View {
         let days = Int(Provider.daysLeft(expire: expire, now: now))
         let (text, urgent): (String, Bool) =
-            expire == 0 ? (L("account_forever"), false) : expire <= now ? (L("account_ended"), true) : (L("account_days_left", days), days <= 3)
+            expire == 0
+            ? (L("account_forever"), false)
+            : expire <= now
+                ? (L("account_ended"), true)
+                : days > 30
+                    ? (L("account_until_short", Date(timeIntervalSince1970: TimeInterval(expire)).formatted(date: .numeric, time: .omitted)), false)
+                    : (L("account_days_left", days), days <= 3)
         Text(text).fv(.label).lineLimit(1).fixedSize()
             .foregroundStyle(urgent ? Palette.onErrorContainer : Palette.onSecondaryContainer)
             .padding(.horizontal, 10).padding(.vertical, 4)
@@ -97,7 +116,6 @@ struct InviteSheet: View {
 private struct AccountDetails: View {
     let p: Provider
     let payLink: Bool
-    let now: Int64
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -117,20 +135,76 @@ private struct AccountDetails: View {
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
             .background(bg, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         }
-        VStack(alignment: .leading, spacing: 8) {
-            let traffic = p.total > 0 ? L("account_traffic_of", Fmt.bytes(p.used), Fmt.bytes(p.total)) : L("account_traffic_unlimited", Fmt.bytes(p.used))
-            let until =
-                p.expire > now
-                ? L("account_until_short", Date(timeIntervalSince1970: TimeInterval(p.expire)).formatted(date: .abbreviated, time: .omitted)) : nil
-            Text([L("account_traffic_line", traffic), until].compactMap { $0 }.joined(separator: " · "))
-                .fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-            if p.total > 0 {
-                let f = min(max(Double(p.used) / Double(p.total), 0), 1)
-                Meter(fraction: f, color: f >= 0.9 ? Palette.error : Palette.primary)
+        if !p.code.isEmpty { CodeRow(code: p.code) }
+        if p.month != nil || p.white != nil {
+            if let m = p.month {
+                AllowanceRow(
+                    title: L("account_month"), a: m, note: m.spent ? L("account_month_spent") : m.cap > 0 ? L("account_month_reset") : nil)
+            }
+            if let w = p.white { AllowanceRow(title: L("account_white"), a: w, note: w.spent ? L("account_white_spent") : nil) }
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                let traffic = p.total > 0 ? L("account_traffic_of", Fmt.bytes(p.used), Fmt.bytes(p.total)) : L("account_traffic_unlimited", Fmt.bytes(p.used))
+                Text(L("account_traffic_line", traffic)).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                if p.total > 0 {
+                    let f = min(max(Double(p.used) / Double(p.total), 0), 1)
+                    Meter(fraction: f, color: f >= 0.9 ? Palette.error : Palette.primary)
+                }
             }
         }
-        // The provider's note can be a payment pitch ("pay on our site"): it goes with the renewal button.
-        if payLink && !p.announce.isEmpty { Text(p.announce).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant) }
+        // The provider's note can be a payment pitch ("pay on our site"): it goes with the renewal button. A provider
+        // that sends the code and the month's count has said in them what the note says.
+        if payLink && p.month == nil && p.code.isEmpty && !p.announce.isEmpty {
+            Text(p.announce).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+        }
+    }
+}
+
+/// The account's code, copied with one tap: what support asks for first.
+private struct CodeRow: View {
+    let code: String
+    @State private var copied = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("account_code")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                Text(code).fv(.metric).foregroundStyle(Palette.onSurface).lineLimit(1).minimumScaleFactor(0.7).textSelection(.enabled)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(copied ? L("account_code_copied") : L("key_copy")) {
+                // Local only and gone after a while: no Handoff to other devices.
+                UIPasteboard.general.setItems(
+                    [[UIPasteboard.typeAutomatic: code]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+                copied = true
+            }
+            .tint(Palette.primary).fv(.label)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Palette.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+    }
+}
+
+/// Used of a cap with its bar; with no cap, just what was used.
+private struct AllowanceRow: View {
+    let title: String
+    let a: Provider.Allowance
+    let note: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).fv(.bodySmall).foregroundStyle(Palette.onSurface)
+                Spacer(minLength: 8)
+                Text(a.cap > 0 ? L("account_traffic_of", Fmt.bytes(a.used), Fmt.bytes(a.cap)) : Fmt.bytes(a.used))
+                    .fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            }
+            if a.cap > 0 {
+                let f = min(max(Double(a.used) / Double(a.cap), 0), 1)
+                Meter(fraction: a.spent ? 1 : f, color: a.spent || f >= 0.9 ? Palette.error : Palette.primary)
+            }
+            if let note { Text(note).fv(.bodySmall).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant) }
+        }
     }
 }
 

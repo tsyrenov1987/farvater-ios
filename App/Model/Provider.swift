@@ -21,6 +21,21 @@ struct Provider: Equatable {
     var infoButtonText = ""
     var infoButtonURL: URL?
     var inviteURL: URL?
+    /// Free days the next friend brings (invite-bonus); 0: the provider does not say.
+    var inviteDays = 0
+    /// The account's code, for support and for signing in elsewhere (access-code).
+    var code = ""
+    /// This month's traffic against the cap that slows the account down (month-traffic).
+    var month: Allowance?
+    /// This month's traffic through whitelist entries against their cap (white-traffic).
+    var white: Allowance?
+
+    /// Bytes used of a cap (0: none); `spent`: the provider says the cap is reached.
+    struct Allowance: Equatable {
+        var used: Int64
+        var cap: Int64
+        var spent: Bool
+    }
 
     /// From the core's JSON; nil when the provider says nothing.
     init?(json: String) {
@@ -41,6 +56,13 @@ struct Provider: Equatable {
         infoButtonText = o.string("info_button_text")
         infoButtonURL = url("info_button_url")
         inviteURL = url("invite_url")
+        inviteDays = Int(o.int("invite_days"))
+        code = o.string("code")
+        func allowance(_ k: String) -> Allowance? {
+            o.object(k).map { Allowance(used: $0.int("used"), cap: $0.int("cap"), spent: $0.bool("spent")) }
+        }
+        month = allowance("month")
+        white = allowance("white")
     }
 
     /// Whole days from `now` to the end, rounded up so the last day still counts; never below zero.

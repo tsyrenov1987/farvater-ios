@@ -21,6 +21,19 @@ struct ProviderTests {
         #expect(p.webURL == nil)
     }
 
+    @Test func readsTheAccountNumbers() throws {
+        let p = try #require(
+            Provider(
+                json: #"{"title":"Orden","invite_days":30,"code":"ORDEN-AB12C-DE34F","month":{"used":42,"cap":300,"spent":true},"white":{"used":7,"cap":0}}"#
+            ))
+        #expect(p.inviteDays == 30)
+        #expect(p.code == "ORDEN-AB12C-DE34F")
+        #expect(p.month == Provider.Allowance(used: 42, cap: 300, spent: true))
+        #expect(p.white == Provider.Allowance(used: 7, cap: 0, spent: false))
+        let bare = try #require(Provider(json: #"{"title":"x"}"#))
+        #expect(bare.month == nil && bare.white == nil && bare.code.isEmpty && bare.inviteDays == 0)
+    }
+
     @Test func nothingOrGarbageIsNoProvider() {
         #expect(Provider(json: "") == nil)
         #expect(Provider(json: "not json") == nil)
