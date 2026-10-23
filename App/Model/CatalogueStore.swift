@@ -116,6 +116,7 @@ enum CoreBridge {
         #else
         let tries = [input]
         #endif
+        CoreDevice.set()
         return await Task.detached {
             var f = Fetched(JSONObject(json: MobileImportCatalogue(tries[0])))
             for source in tries.dropFirst() where !f.ok { f = Fetched(JSONObject(json: MobileImportCatalogue(source))) }

@@ -184,6 +184,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         journalStart(catalogues.map(\.source))
         // After the journal took the last one: the runtime writes the next panic over an empty file.
         _ = MobileSetCrashFile(Self.crashFile?.path ?? "", nil)
+        CoreDevice.set()
         let fetched = Self.fetchAll(catalogues.map(\.source))
         if isStopping { return }
         // A catalogue that can't be had, neither from its address nor saved, is left out: the others still carry.
