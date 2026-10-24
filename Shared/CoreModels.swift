@@ -121,6 +121,10 @@ struct CoreStatus: Equatable {
     /// -1 when the core does not say.
     var served: Int64 = -1
     var blocked: Int64 = -1
+    /// Receipts of flows the phone slept through, out of served and blocked, and the receipts the brain did not hold
+    /// against a path, by why (core b6816e4); -1 and empty when the core does not say.
+    var slept: Int64 = -1
+    var drops: [String: Int64] = [:]
     static let empty = CoreStatus()
 }
 
@@ -132,6 +136,7 @@ extension CoreStatus {
         }
         self.init(
             leader: o.string("leader"), flows: o.int("flows"), paths: o.objects("paths").map(PathState.init),
-            recent: o.objects("recent_receipts").map(Receipt.init), served: o.int("served", -1), blocked: o.int("blocked", -1))
+            recent: o.objects("recent_receipts").map(Receipt.init), served: o.int("served", -1), blocked: o.int("blocked", -1),
+            slept: o.int("slept", -1), drops: (o.object("drops")?.raw ?? [:]).compactMapValues { ($0 as? NSNumber)?.int64Value })
     }
 }

@@ -295,6 +295,10 @@ enum JournalEvents {
             }
         var out: [String: Any] = ["ev": "sum", "dur": durMs, "paths": Array(paths)]
         if s.served >= 0 && s.blocked >= 0 { out["srv"] = s.served; out["blk"] = s.blocked }
+        // Flows the phone slept through, out of srv and blk, and the receipts the brain did not hold against a path.
+        if s.slept >= 0 { out["slp"] = s.slept }
+        let drops = s.drops.filter { $0.value > 0 }
+        if !drops.isEmpty { out["drop"] = drops }
         if missed > 0 { out["missed"] = missed }
         return out
     }

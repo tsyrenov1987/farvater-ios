@@ -23,6 +23,15 @@ struct JournalTests {
         let parsed = CoreStatus(JSONObject(json: #"{"leader":"a","paths":[],"served":7,"blocked":2}"#))
         #expect(parsed.served == 7 && parsed.blocked == 2)
         #expect(CoreStatus(JSONObject(json: #"{"leader":"a","paths":[]}"#)).served == -1)
+        #expect(old["slp"] == nil && old["drop"] == nil)
+    }
+
+    @Test func aSumCarriesTheFlowsSleptThroughAndTheDropsByWhy() {
+        let s = CoreStatus(JSONObject(json: #"{"leader":"a","paths":[],"served":7,"blocked":2,"slept":5,"drops":{"sleep":5,"blocked":0,"netchange":1}}"#))
+        #expect(s.slept == 5 && s.drops["sleep"] == 5)
+        let e = JournalEvents.sum(s, durMs: 1_800_000)
+        #expect(e["slp"] as? Int64 == 5)
+        #expect(e["drop"] as? [String: Int64] == ["sleep": 5, "netchange": 1])
     }
 
     @Test func onlyOrdenLinksHaveAJournal() {
