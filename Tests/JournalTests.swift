@@ -1,4 +1,5 @@
 #if ORDEN_CODE
+import Foundation
 import Testing
 
 @testable import Farvater
@@ -32,6 +33,28 @@ struct JournalTests {
         let e = JournalEvents.sum(s, durMs: 1_800_000)
         #expect(e["slp"] as? Int64 == 5)
         #expect(e["drop"] as? [String: Int64] == ["sleep": 5, "netchange": 1])
+    }
+
+    @Test func aSumCarriesTheExtensionsMemoryWhenGiven() {
+        let s = status("a", path("a", leader: true, served: 1))
+        #expect(JournalEvents.sum(s, durMs: 1)["mem"] == nil)
+        #expect(JournalEvents.sum(s, durMs: 1, mem: [:])["mem"] == nil)
+        let mem: [String: Int64] = ["fp": 31_200, "peak": 48_900, "go": 20_000, "peak_go": 37_000]
+        #expect(JournalEvents.sum(s, durMs: 1, mem: mem)["mem"] as? [String: Int64] == mem)
+    }
+
+    @Test func aLostTunnelIsTheErrorIOSKeptWithNamesMasked() {
+        let under = NSError(domain: "NEVPNConnectionErrorDomain", code: 12, userInfo: [NSLocalizedDescriptionKey: "plugin at 10.0.0.1 died"])
+        let e = JournalEvents.lost(
+            NSError(
+                domain: "NEVPNErrorDomain", code: 5,
+                userInfo: [NSLocalizedDescriptionKey: "The VPN session failed at vpn.example.com", NSUnderlyingErrorKey: under]))
+        #expect(e["ev"] as? String == "lost")
+        #expect(e["err"] as? String == "NEVPN 5")
+        #expect(e["under"] as? String == "NEVPNConnection 12")
+        #expect(e["msg"] as? String == "The VPN session failed at <name>")
+        let bare = JournalEvents.lost(NSError(domain: "X", code: 1))
+        #expect(bare["msg"] == nil && bare["under"] == nil && bare["err"] as? String == "X 1")
     }
 
     @Test func onlyOrdenLinksHaveAJournal() {

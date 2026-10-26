@@ -420,6 +420,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
+    /// The extension's memory for the journal's summaries (`JournalEvents.sum`'s `mem`), in KiB.
+    private func memSnapshot() -> [String: Int64] {
+        sampleFootprint()
+        let go = JSONObject(json: MobileMemoryJSON()).int("total")
+        let (peak, peakGo) = lock.withLock { (peakFootprint, peakGo) }
+        return [
+            "fp": Int64(fv_footprint() / 1024), "peak": Int64(peak / 1024), "go": go / 1024,
+            "peak_go": ((peakGo["total"] as? NSNumber)?.int64Value ?? 0) / 1024,
+        ]
+    }
+
     /// The network the core files its evidence under: paths behave differently on each Wi-Fi and on mobile.
     private func network(_ path: Network.NWPath) -> String? {
         guard path.status == .satisfied else { return nil }
@@ -524,7 +535,7 @@ extension PacketTunnelProvider {
             timer.schedule(deadline: .now() + Journal.tick, repeating: Journal.tick)
             timer.setEventHandler { [weak self] in
                 guard let self, !self.isStopping, MobileRunning() else { return }
-                j.look(CoreStatus(JSONObject(json: MobileStatusJSON()))) { MobileJournalJSON() }
+                j.look(CoreStatus(JSONObject(json: MobileStatusJSON())), coreJournal: { MobileJournalJSON() }, mem: { self.memSnapshot() })
                 if j.due { Thread.detachNewThread { j.send() } }
             }
             lock.withLock { journalTimer = timer }
@@ -550,8 +561,15 @@ extension PacketTunnelProvider {
             }
             timer?.cancel()
             guard let j else { return }
-            j.down(why, MobileRunning() ? CoreStatus(JSONObject(json: MobileStatusJSON())) : nil)
-            Thread.detachNewThread { j.send() }
+            j.down(why, MobileRunning() ? CoreStatus(JSONObject(json: MobileStatusJSON())) : nil, mem: memSnapshot())
+            // Sent before the caller goes on: once stopTunnel completes, iOS may end the process at once, and a send
+            // left to its own thread would wait for the next start. Bounded, as iOS gives a stop a few seconds.
+            let sent = DispatchSemaphore(value: 0)
+            Thread.detachNewThread {
+                j.send()
+                sent.signal()
+            }
+            _ = sent.wait(timeout: .now() + 3)
         #endif
     }
 

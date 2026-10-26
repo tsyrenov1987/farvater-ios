@@ -85,8 +85,9 @@ final class Journal: @unchecked Sendable {
     func problem(_ err: String) { lock.withLock { add(["ev": "fail", "err": String(err.prefix(48))]) } }
 
     /// A look at the running core, every `tick` while traffic is routed. `coreJournal` gives the core's decision
-    /// journal (JSON), read only when the leader changed: it says why.
-    func look(_ s: CoreStatus, coreJournal: () -> String = { "[]" }) {
+    /// journal (JSON), read only when the leader changed: it says why. `mem` gives the extension's memory
+    /// (`JournalEvents.sum`'s `mem`), read only when a half-hour summary is due.
+    func look(_ s: CoreStatus, coreJournal: () -> String = { "[]" }, mem: () -> [String: Int64]? = { nil }) {
         guard !s.paths.isEmpty else { return }
         lock.withLock {
             let now = Self.nowMs
@@ -102,7 +103,7 @@ final class Journal: @unchecked Sendable {
             last = s
             seenLookMs = now - Int64(Self.tick * 1000)
             if now - sumAtMs >= Self.sumMs {
-                add(JournalEvents.sum(s, durMs: now - upAtMs, sigs: sigs, missed: missed))
+                add(JournalEvents.sum(s, durMs: now - upAtMs, sigs: sigs, missed: missed, mem: mem()))
                 sumAtMs = now
             }
         }
@@ -114,14 +115,15 @@ final class Journal: @unchecked Sendable {
         lock.withLock { add(event) }
     }
 
-    /// The tunnel went down for `why`; `s` is the core's last state, nil when it is already gone.
-    func down(_ why: String, _ s: CoreStatus?) {
+    /// The tunnel went down for `why`; `s` is the core's last state, nil when it is already gone; `mem` the
+    /// extension's memory, as in `look`.
+    func down(_ why: String, _ s: CoreStatus?, mem: [String: Int64]? = nil) {
         lock.withLock {
             guard upAtMs != 0 else { return }
             let life = Self.nowMs - upAtMs
             if let s, !s.paths.isEmpty {
                 _ = JournalEvents.countSigs(s.recent, after: seenMs, into: &sigs)
-                add(JournalEvents.sum(s, durMs: life, sigs: sigs, missed: missed))
+                add(JournalEvents.sum(s, durMs: life, sigs: sigs, missed: missed, mem: mem))
             }
             add(["ev": "down", "why": why, "life": life])
             upAtMs = 0
@@ -156,6 +158,15 @@ final class Journal: @unchecked Sendable {
         e["net"] = net
         // An iPhone with no way out for days keeps the latest events, not the oldest.
         JournalStore.events = Array((JournalStore.events + [e]).suffix(Self.max))
+    }
+
+    /// An event from the app, not the tunnel (`JournalEvents.lost`): it waits in the store with the tunnel's events
+    /// and goes out with them the next time the tunnel runs. With consent only, like the rest.
+    static func note(_ event: [String: Any]) {
+        guard JournalStore.consent == true else { return }
+        var e = event
+        e["ts"] = nowMs / 1000
+        JournalStore.events = Array((JournalStore.events + [e]).suffix(max))
     }
 
     private static func post(_ url: String, _ body: Data) -> Int {
@@ -277,8 +288,12 @@ enum JournalEvents {
     /// signature (throttle and reset come after the first byte, so the app saw the flow stop; blackhole and handshake
     /// come before it, so another path could take the flow over); `missed`: looks whose receipts did not all fit.
     /// `srv` and `blk`: the session's served and blocked receipts on every network, what Orden reads the half-hour
-    /// windows from (a path's own counts change with the network).
-    static func sum(_ s: CoreStatus, durMs: Int64, sigs: [String: [String: Int]] = [:], missed: Int = 0) -> [String: Any] {
+    /// windows from (a path's own counts change with the network). `mem`: the extension's memory in KiB, `fp` now
+    /// and `peak` since the start, `go` the core's share and `peak_go` its share at the peak; iOS kills a tunnel
+    /// extension past about 50 MiB with no word to anyone, so a summary near it says why a session ends in silence.
+    static func sum(_ s: CoreStatus, durMs: Int64, sigs: [String: [String: Int]] = [:], missed: Int = 0, mem: [String: Int64]? = nil)
+        -> [String: Any]
+    {
         let paths = s.paths.filter { $0.leader || $0.served + $0.blocked > 0 || $0.downBytes > 0 }
             .sorted {
                 if $0.leader != $1.leader { return $0.leader }
@@ -300,6 +315,19 @@ enum JournalEvents {
         let drops = s.drops.filter { $0.value > 0 }
         if !drops.isEmpty { out["drop"] = drops }
         if missed > 0 { out["missed"] = missed }
+        if let mem, !mem.isEmpty { out["mem"] = mem }
+        return out
+    }
+
+    /// The tunnel went down with no `down` of its own, and iOS kept the error (`fetchLastDisconnectError`): a "lost"
+    /// event with `err`, the error's domain (less "ErrorDomain") and code, `under` the underlying one the same way,
+    /// and `msg`, its text with addresses and names masked. A plugin iOS killed (memory, a crash) ends this way.
+    static func lost(_ e: NSError) -> [String: Any] {
+        func short(_ e: NSError) -> String { "\(e.domain.replacing("ErrorDomain", with: "")) \(e.code)" }
+        var out: [String: Any] = ["ev": "lost", "err": short(e)]
+        if let u = e.userInfo[NSUnderlyingErrorKey] as? NSError { out["under"] = short(u) }
+        let msg = e.userInfo[NSLocalizedDescriptionKey] as? String ?? ""
+        if !msg.isEmpty { out["msg"] = String(mask(msg).prefix(96)) }
         return out
     }
 

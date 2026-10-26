@@ -201,13 +201,17 @@ final class TunnelController {
         case .connected:
             sawStart = true
             startPolling()
+            // A new session: how the last one ended is told; how this one ends will be.
+            UserDefaults.standard.removeObject(forKey: Self.lostKey)
         case .disconnecting:
             break
         case .disconnected, .invalid:
             stopPolling()
             if userStopped || !sawStart {
+                let asked = userStopped
                 userStopped = false
                 state = .off
+                if !asked { Task { await noteLastDisconnect() } }
                 return
             }
             sawStart = false
@@ -235,9 +239,35 @@ final class TunnelController {
                 state = e.code == TunnelIPC.stoppedCode ? .off : .failed(FailReason(rawValue: e.code) ?? .tunnel, detail: e.localizedDescription)
             } else {
                 state = .failed(.tunnel, detail: "")
+                noteLost(e)
             }
         }
     }
+
+    /// The app comes to a tunnel already down (it was not running when the tunnel went): the error iOS kept, if any,
+    /// goes to the journal; the state stays off.
+    private func noteLastDisconnect() async {
+        guard let connection = manager?.connection else { return }
+        do {
+            try await connection.fetchLastDisconnectError()
+        } catch let e as NSError {
+            if e.domain != TunnelIPC.errorDomain { noteLost(e) }
+        }
+    }
+
+    /// The error iOS kept for a tunnel that went down on its own goes to Orden's journal once (`JournalEvents.lost`):
+    /// an extension iOS killed (memory, a crash) sends no `down`, and this is the only word of why. iOS keeps the
+    /// error until the next connection and the app reads it at every return, so the same one is noted once.
+    private func noteLost(_ e: NSError) {
+        #if ORDEN_CODE
+            let key = "\(e.domain) \(e.code) \(e.localizedDescription)"
+            guard UserDefaults.standard.string(forKey: Self.lostKey) != key else { return }
+            UserDefaults.standard.set(key, forKey: Self.lostKey)
+            Journal.note(JournalEvents.lost(e))
+        #endif
+    }
+
+    private static let lostKey = "journal.lost"
 
     private func startPolling() {
         guard poller == nil else { return }
