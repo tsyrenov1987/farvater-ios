@@ -348,7 +348,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "app.farvater.tunnel.watchdog"))
         var misses = 0
         var beat = Date()
-        timer.schedule(deadline: .now() + Self.watchdogInterval, repeating: Self.watchdogInterval)
+        // Leeway lets iOS fold the tick into other wakeups instead of waking the CPU on its own.
+        timer.schedule(deadline: .now() + Self.watchdogInterval, repeating: Self.watchdogInterval, leeway: .milliseconds(500))
         timer.setEventHandler { [weak self] in
             guard let self, !self.isStopping else { return }
             self.sampleFootprint()
@@ -532,7 +533,7 @@ extension PacketTunnelProvider {
             guard let j = lock.withLock({ journal }) else { return }
             Thread.detachNewThread { j.send() }
             let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "app.farvater.tunnel.journal"))
-            timer.schedule(deadline: .now() + Journal.tick, repeating: Journal.tick)
+            timer.schedule(deadline: .now() + Journal.tick, repeating: Journal.tick, leeway: .seconds(3))
             timer.setEventHandler { [weak self] in
                 guard let self, !self.isStopping, MobileRunning() else { return }
                 j.look(CoreStatus(JSONObject(json: MobileStatusJSON())), coreJournal: { MobileJournalJSON() }, mem: { self.memSnapshot() })
