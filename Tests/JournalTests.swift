@@ -43,6 +43,18 @@ struct JournalTests {
         #expect(JournalEvents.sum(s, durMs: 1, mem: mem)["mem"] as? [String: Int64] == mem)
     }
 
+    @Test func memHighNamesTheLeaderItsRailAndTheFlowsWithTheMemory() {
+        var s = status("a", path("a", leader: true, served: 1), path("b"))
+        s.flows = 9
+        let mem: [String: Any] = ["fp": 43_100, "go": 36_000, "heap": 30_000, "stacks": 900, "gr": 140, "valve": 2]
+        let e = JournalEvents.memHigh(mem, s)
+        #expect(e["ev"] as? String == "memhi")
+        #expect(e["path"] as? String == "a" && e["rail"] as? String == s.paths[0].rail)
+        #expect(e["flows"] as? Int64 == 9)
+        #expect((e["mem"] as? [String: Any])?["gr"] as? Int == 140)
+        #expect(JournalEvents.memHigh(mem, status(""))["path"] == nil)
+    }
+
     @Test func aLostTunnelIsTheErrorIOSKeptWithNamesMasked() {
         let under = NSError(domain: "NEVPNConnectionErrorDomain", code: 12, userInfo: [NSLocalizedDescriptionKey: "plugin at 10.0.0.1 died"])
         let e = JournalEvents.lost(

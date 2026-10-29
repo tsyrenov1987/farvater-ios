@@ -87,7 +87,12 @@ final class Journal: @unchecked Sendable {
     /// A look at the running core, every `tick` while traffic is routed. `coreJournal` gives the core's decision
     /// journal (JSON), read only when the leader changed: it says why. `mem` gives the extension's memory
     /// (`JournalEvents.sum`'s `mem`), read only when a half-hour summary is due.
-    func look(_ s: CoreStatus, coreJournal: () -> String = { "[]" }, mem: () -> [String: Int64]? = { nil }) {
+    /// `footprint` gives the extension's footprint now (KiB), set on a lead change as `mem.fp`: switching paths is
+    /// when connections open and close.
+    func look(
+        _ s: CoreStatus, coreJournal: () -> String = { "[]" }, mem: () -> [String: Any]? = { nil },
+        footprint: () -> Int64? = { nil }
+    ) {
         guard !s.paths.isEmpty else { return }
         lock.withLock {
             let now = Self.nowMs
@@ -95,6 +100,7 @@ final class Journal: @unchecked Sendable {
                 var ev = JournalEvents.changes(last, s)
                 if let i = ev.firstIndex(where: { $0["ev"] as? String == "lead" }) {
                     ev[i]["why"] = JournalEvents.leadWhy(coreJournal(), sinceMs: seenLookMs)
+                    if let fp = footprint() { ev[i]["mem"] = ["fp": fp] }
                 }
                 ev.forEach(add)
             }
@@ -109,6 +115,15 @@ final class Journal: @unchecked Sendable {
         }
     }
 
+    /// The extension's footprint came near the system's limit: `JournalEvents.memHigh`, written at once, so it is
+    /// kept even when the extension is killed the next moment.
+    func memHigh(_ mem: [String: Any], _ s: CoreStatus) {
+        lock.withLock {
+            guard upAtMs != 0 else { return }
+            add(JournalEvents.memHigh(mem, s))
+        }
+    }
+
     /// The core died of a panic before this start (`JournalEvents.goPanic`, from the file the runtime wrote).
     func panicked(_ event: [String: Any]?) {
         guard let event else { return }
@@ -117,7 +132,7 @@ final class Journal: @unchecked Sendable {
 
     /// The tunnel went down for `why`; `s` is the core's last state, nil when it is already gone; `mem` the
     /// extension's memory, as in `look`.
-    func down(_ why: String, _ s: CoreStatus?, mem: [String: Int64]? = nil) {
+    func down(_ why: String, _ s: CoreStatus?, mem: [String: Any]? = nil) {
         lock.withLock {
             guard upAtMs != 0 else { return }
             let life = Self.nowMs - upAtMs
@@ -291,7 +306,7 @@ enum JournalEvents {
     /// windows from (a path's own counts change with the network). `mem`: the extension's memory in KiB, `fp` now
     /// and `peak` since the start, `go` the core's share and `peak_go` its share at the peak; iOS kills a tunnel
     /// extension past about 50 MiB with no word to anyone, so a summary near it says why a session ends in silence.
-    static func sum(_ s: CoreStatus, durMs: Int64, sigs: [String: [String: Int]] = [:], missed: Int = 0, mem: [String: Int64]? = nil)
+    static func sum(_ s: CoreStatus, durMs: Int64, sigs: [String: [String: Int]] = [:], missed: Int = 0, mem: [String: Any]? = nil)
         -> [String: Any]
     {
         let paths = s.paths.filter { $0.leader || $0.served + $0.blocked > 0 || $0.downBytes > 0 }
@@ -316,6 +331,17 @@ enum JournalEvents {
         if !drops.isEmpty { out["drop"] = drops }
         if missed > 0 { out["missed"] = missed }
         if let mem, !mem.isEmpty { out["mem"] = mem }
+        return out
+    }
+
+    /// A "memhi" event: `mem` as in `sum` (KiB; `heap`, `stacks`, `gr`, `valve` the core's parts), the leading path
+    /// and its rail, and `flows` open now.
+    static func memHigh(_ mem: [String: Any], _ s: CoreStatus) -> [String: Any] {
+        var out: [String: Any] = ["ev": "memhi", "mem": mem, "flows": s.flows]
+        if !s.leader.isEmpty {
+            out["path"] = s.leader
+            if let rail = s.paths.first(where: { $0.id == s.leader })?.rail { out["rail"] = rail }
+        }
         return out
     }
 

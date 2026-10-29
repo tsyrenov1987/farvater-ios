@@ -14,6 +14,13 @@ import WidgetKit
 final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// The Go runtime's share of the extension's ~50 MiB; hev, Swift and the system take the rest.
     private static let goMemoryLimit: Int64 = 28 << 20
+    /// Past this the core collects at once and gives free memory back (`MobileSetMemoryValve`): the soft limit can
+    /// lag a burst, and the system kills the extension at about 50 MiB.
+    private static let goMemoryValve: Int64 = 38 << 20
+    /// A footprint this close to the system's limit is written down at once (`Journal.memHigh`), at most once a
+    /// minute: if the extension is killed next, the journal still says what it held and what the core was doing.
+    private static let memHighFootprint: UInt64 = 42 << 20
+    private static let memHighEvery: TimeInterval = 60
     private static let proofTimeoutMs = 15_000
     private static let retryDelays: [TimeInterval] = [2, 5, 10, 20, 30]
     /// Two missed checks in a row (2.5–5 s of silence) take the tunnel down.
@@ -32,6 +39,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var peakFootprint: UInt64 = 0
     /// The Go runtime's memory report taken at that peak: how much of it was the core's.
     private var peakGo: [String: Any] = [:]
+    /// The footprint's peak in each minute since the last summary, in KiB, and the minute being sampled.
+    private var minutePeaks: [UInt64] = []
+    private var minute: (at: Date, peak: UInt64) = (Date(), 0)
+    private var memHighAt = Date.distantPast
     /// The phase the widget was last told.
     private var shownPhase = ""
 
@@ -220,6 +231,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
         _ = firstPath.wait(timeout: .now() + 1)
         MobileSetMemoryLimit(Self.goMemoryLimit)
+        MobileSetMemoryValve(Self.goMemoryValve)
         MobileSetMemoryFile(Self.memoryFile?.path ?? "")
         MobileSetDirect((conf[TunnelIPC.directKey] as? [String] ?? []).joined(separator: "\n"))
         let net = network(paths.currentPath) ?? ""
@@ -409,8 +421,19 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         done?(error)
     }
 
-    private func sampleFootprint() {
+    private func sampleFootprint(journal: Bool = true) {
         let now = fv_footprint()
+        let high = lock.withLock { () -> Bool in
+            if Date().timeIntervalSince(minute.at) >= 60 {
+                minutePeaks = Array((minutePeaks + [minute.peak]).suffix(32))
+                minute = (Date(), 0)
+            }
+            minute.peak = max(minute.peak, now / 1024)
+            guard journal, now >= Self.memHighFootprint, Date().timeIntervalSince(memHighAt) >= Self.memHighEvery else { return false }
+            memHighAt = Date()
+            return true
+        }
+        if high { journalMemHigh(now) }
         guard now > lock.withLock({ peakFootprint }) else { return }
         let go = JSONObject(json: MobileMemoryJSON()).raw
         lock.withLock {
@@ -422,14 +445,29 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     /// The extension's memory for the journal's summaries (`JournalEvents.sum`'s `mem`), in KiB.
-    private func memSnapshot() -> [String: Int64] {
-        sampleFootprint()
-        let go = JSONObject(json: MobileMemoryJSON()).int("total")
-        let (peak, peakGo) = lock.withLock { (peakFootprint, peakGo) }
-        return [
-            "fp": Int64(fv_footprint() / 1024), "peak": Int64(peak / 1024), "go": go / 1024,
+    /// Since the last summary: `pm`, the footprint's peak in each minute (MiB), and the core's parts now (`heap`,
+    /// `stacks`, `gr` goroutines, `valve` times it collected at the edge), so a peak can be told apart.
+    private func memSnapshot() -> [String: Any] {
+        // Called under the journal's lock: no memhi from here, it would take that lock again.
+        sampleFootprint(journal: false)
+        let go = JSONObject(json: MobileMemoryJSON())
+        let (peak, peakGo, minutes) = lock.withLock { () -> (UInt64, [String: Any], [UInt64]) in
+            defer { minutePeaks = [] }
+            return (peakFootprint, peakGo, minutePeaks + [minute.peak])
+        }
+        var out = Self.goParts(go)
+        out.merge([
+            "fp": Int64(fv_footprint() / 1024), "peak": Int64(peak / 1024),
             "peak_go": ((peakGo["total"] as? NSNumber)?.int64Value ?? 0) / 1024,
-        ]
+            "pm": minutes.suffix(32).map { Int64($0 >> 10) },
+        ]) { $1 }
+        return out
+    }
+
+    /// The core's memory report (`MobileMemoryJSON`) as the journal's `mem` keys, in KiB.
+    private static func goParts(_ go: JSONObject) -> [String: Any] {
+        ["go": go.int("total") / 1024, "heap": go.int("heap") / 1024, "stacks": go.int("stacks") / 1024,
+         "gr": go.int("goroutines"), "valve": go.int("valve")]
     }
 
     /// The network the core files its evidence under: paths behave differently on each Wi-Fi and on mobile.
@@ -536,11 +574,23 @@ extension PacketTunnelProvider {
             timer.schedule(deadline: .now() + Journal.tick, repeating: Journal.tick, leeway: .seconds(3))
             timer.setEventHandler { [weak self] in
                 guard let self, !self.isStopping, MobileRunning() else { return }
-                j.look(CoreStatus(JSONObject(json: MobileStatusJSON())), coreJournal: { MobileJournalJSON() }, mem: { self.memSnapshot() })
+                j.look(
+                    CoreStatus(JSONObject(json: MobileStatusJSON())), coreJournal: { MobileJournalJSON() },
+                    mem: { self.memSnapshot() }, footprint: { Int64(fv_footprint() / 1024) })
                 if j.due { Thread.detachNewThread { j.send() } }
             }
             lock.withLock { journalTimer = timer }
             timer.resume()
+        #endif
+    }
+
+    /// The footprint reached `memHighFootprint` (`fp`, bytes): what the core holds and does goes down at once.
+    private func journalMemHigh(_ fp: UInt64) {
+        #if ORDEN_CODE
+            guard let j = lock.withLock({ journal }), MobileRunning() else { return }
+            var mem = Self.goParts(JSONObject(json: MobileMemoryJSON()))
+            mem["fp"] = Int64(fp / 1024)
+            j.memHigh(mem, CoreStatus(JSONObject(json: MobileStatusJSON())))
         #endif
     }
 
