@@ -84,6 +84,9 @@ final class Journal: @unchecked Sendable {
     /// The tunnel could not come up at all (`err`: the catalogue, the interface, the packet loop).
     func problem(_ err: String) { lock.withLock { add(["ev": "fail", "err": String(err.prefix(48))]) } }
 
+    /// The catalogues were fetched again while traffic was routed and the core took a new one, or refused it.
+    func catalogue(why: String, paths: Int, err: String) { lock.withLock { add(JournalEvents.catalogue(why: why, paths: paths, err: err)) } }
+
     /// A look at the running core, every `tick` while traffic is routed. `coreJournal` gives the core's decision
     /// journal (JSON), read only when the leader changed: it says why. `mem` gives the extension's memory
     /// (`JournalEvents.sum`'s `mem`), read only when a half-hour summary is due.
@@ -331,6 +334,13 @@ enum JournalEvents {
         if !drops.isEmpty { out["drop"] = drops }
         if missed > 0 { out["missed"] = missed }
         if let mem, !mem.isEmpty { out["mem"] = mem }
+        return out
+    }
+
+    /// A "cat" event: `why` the refresh ran (timer, net), `flows` the paths the core runs now, `err` its refusal.
+    static func catalogue(why: String, paths: Int, err: String) -> [String: Any] {
+        var out: [String: Any] = ["ev": "cat", "why": why, "flows": paths]
+        if !err.isEmpty { out["err"] = String(err.prefix(48)) }
         return out
     }
 

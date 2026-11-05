@@ -19,6 +19,16 @@ struct CoreJSONTests {
         #expect(r.firstByteMs == -1 && r.wireMs == -1 && r.ending == .closed)
     }
 
+    @Test func catalogueRefreshFollowsTheProvider() {
+        #expect(CatalogueSchedule.every([]) == CatalogueSchedule.hourly)
+        #expect(CatalogueSchedule.every(["", #"{"title":"x"}"#]) == CatalogueSchedule.hourly)
+        #expect(CatalogueSchedule.every([#"{"update_hours":1}"#]) == 3600)
+        #expect(CatalogueSchedule.every([#"{"update_hours":24}"#, #"{"update_hours":3}"#]) == 3 * 3600)
+        #expect(CatalogueSchedule.every([#"{"update_hours":48}"#]) == CatalogueSchedule.most)
+        #expect(CatalogueSchedule.later("restricted network: try later"))
+        #expect(!CatalogueSchedule.later("not running"))
+    }
+
     @Test func importKeepsTheSourceItFound() {
         let f = Fetched(JSONObject(json: #"{"ok":true,"source":"https://sub.example.com/s/abc","text":"dmxlc3M6Ly8=","paths":2}"#))
         #expect(f.ok && f.source == "https://sub.example.com/s/abc" && f.paths == 2)

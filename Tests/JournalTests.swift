@@ -55,6 +55,14 @@ struct JournalTests {
         #expect(JournalEvents.memHigh(mem, status(""))["path"] == nil)
     }
 
+    @Test func aCatalogueEventSaysWhyHowManyPathsAndTheRefusal() {
+        let e = JournalEvents.catalogue(why: "timer", paths: 42, err: "")
+        #expect(e["ev"] as? String == "cat" && e["why"] as? String == "timer" && e["flows"] as? Int == 42)
+        #expect(e["err"] == nil)
+        let refused = JournalEvents.catalogue(why: "net", paths: 0, err: "restricted network: try later" + String(repeating: "x", count: 40))
+        #expect((refused["err"] as? String)?.count == 48)
+    }
+
     @Test func aLostTunnelIsTheErrorIOSKeptWithNamesMasked() {
         let under = NSError(domain: "NEVPNConnectionErrorDomain", code: 12, userInfo: [NSLocalizedDescriptionKey: "plugin at 10.0.0.1 died"])
         let e = JournalEvents.lost(

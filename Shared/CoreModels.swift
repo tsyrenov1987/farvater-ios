@@ -55,6 +55,31 @@ extension Fetched {
     }
 }
 
+/// When the extension fetches the catalogues again while the tunnel runs. A server that moves to another address
+/// is in the next catalogue, and the core takes it with no reconnect (`MobileReload`).
+enum CatalogueSchedule {
+    /// The provider says nothing: once an hour.
+    static let hourly: TimeInterval = 60 * 60
+    static let least: TimeInterval = 30 * 60
+    static let most: TimeInterval = 12 * 60 * 60
+    /// A fetch that failed, or a core that could not take the catalogue now, is tried again after this.
+    static let retry: TimeInterval = 5 * 60
+    /// After a network change: the new network settles first, and two changes in a row fetch once.
+    static let settle: TimeInterval = 10
+    static let netGap: TimeInterval = 5 * 60
+
+    /// `providers`: the provider JSON of each catalogue that loaded (`Fetched.provider`). update_hours is its
+    /// profile-update-interval; the catalogue that asks soonest sets the pace.
+    static func every(_ providers: [String]) -> TimeInterval {
+        let hours = providers.map { JSONObject(json: $0).int("update_hours") }.filter { $0 > 0 }
+        guard let h = hours.min() else { return hourly }
+        return min(max(TimeInterval(h) * 3600, least), most)
+    }
+
+    /// The core refused the catalogue for now (a network that lets only allow-listed sites through): try soon.
+    static func later(_ error: String) -> Bool { error.hasPrefix("restricted") }
+}
+
 /// One flow's receipt, as the core recorded it.
 struct Receipt: Equatable {
     var atMs: Int64 = 0

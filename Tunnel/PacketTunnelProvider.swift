@@ -54,6 +54,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private let firstPath = DispatchSemaphore(value: 0)
     /// The network the core was last told (`NetworkKey`). Guarded by lock.
     private var toldNetwork = ""
+    /// The catalogues of this start, fetched again while traffic is routed (`refreshCatalogues`); when the next
+    /// fetch is due, why, whether one runs, and when a network change last pulled one forward. Guarded by lock.
+    private var sources: [(source: String, saved: String)] = []
+    private var refreshAt = Date.distantFuture
+    private var refreshWhy = "timer"
+    private var refreshing = false
+    private var routed = false
+    private var netKickAt = Date.distantPast
     #if ORDEN_CODE
         /// Orden's connection journal, when every catalogue is Orden's (`Journal`). Guarded by lock.
         private var journal: Journal?
@@ -203,6 +211,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         var fromSaved = false
         var catalogueError = ""
         var loaded: [[String: Any]] = []
+        var providers: [String] = []
+        var missed = false
         for (i, c) in catalogues.enumerated() {
             guard let f = fetched[i] else {
                 texts.append(c.source)
@@ -212,15 +222,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 texts.append(f.text)
                 CatalogueCache.save(f.text, for: c.source)
                 loaded.append(["source": c.source, "title": f.title, "paths": f.paths, "refreshed_ms": Self.nowMs])
+                providers.append(f.provider)
             } else if let saved = CatalogueCache.load(for: c.source) ?? (c.saved.isEmpty ? nil : c.saved) {
                 texts.append(saved)
                 fromSaved = true
+                missed = true
             } else {
                 catalogueError = f.error
+                missed = true
             }
         }
         CatalogueCache.keep(catalogues.map(\.source))
-        lock.withLock { refreshed = loaded }
+        // A catalogue that did not load is tried again soon; the others when their provider asks.
+        let firstRefresh = missed ? CatalogueSchedule.retry : CatalogueSchedule.every(providers)
+        lock.withLock {
+            refreshed = loaded
+            sources = catalogues
+            refreshAt = Date().addingTimeInterval(firstRefresh)
+        }
         guard !texts.isEmpty else { return fail(.catalogue, catalogueError) }
         var text = texts[0]
         if texts.count > 1 {
@@ -323,6 +342,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             "phase": TunnelPhase.on.rawValue, "proof": proof.raw, "since_ms": Self.nowMs, "from_saved": fromSaved,
         ])
         finishStart(nil)
+        lock.withLock { routed = true }
         startWatchdog()
         journalRouted()
     }
@@ -354,6 +374,79 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         thread.start()
     }
 
+    // MARK: Catalogues while routed
+
+    /// From the watchdog, which runs on the wall clock and so also catches up after a sleep: starts a fetch when due.
+    private func refreshIfDue() {
+        let why = lock.withLock { () -> String? in
+            guard routed, !refreshing, !stopping, Date() >= refreshAt else { return nil }
+            refreshing = true
+            return refreshWhy
+        }
+        guard let why else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in self?.refreshCatalogues(why) }
+    }
+
+    /// Fetches the catalogues again and hands the running core what changed (`MobileReload`): a server that moved to
+    /// another address is reached at the new one with no reconnect, and flows open now finish where they are. The
+    /// extension's own connections bypass its tunnel, so the fetch goes out as it did at the start.
+    private func refreshCatalogues(_ why: String) {
+        var after = CatalogueSchedule.retry
+        defer {
+            lock.withLock {
+                refreshing = false
+                refreshAt = after.isFinite ? Date().addingTimeInterval(after) : .distantFuture
+                refreshWhy = "timer"
+            }
+        }
+        let catalogues = lock.withLock { sources }
+        guard catalogues.contains(where: { $0.source.isURL }) else {
+            after = .infinity
+            return
+        }
+        let fetched = Self.fetchAll(catalogues.map(\.source))
+        guard !isStopping, MobileRunning() else { return }
+        var texts: [String] = []
+        var loaded: [[String: Any]] = []
+        var providers: [String] = []
+        var missed = false
+        for (i, c) in catalogues.enumerated() {
+            guard let f = fetched[i] else {
+                texts.append(c.source)
+                continue
+            }
+            if f.ok {
+                texts.append(f.text)
+                CatalogueCache.save(f.text, for: c.source)
+                loaded.append(["source": c.source, "title": f.title, "paths": f.paths, "refreshed_ms": Self.nowMs])
+                providers.append(f.provider)
+            } else {
+                missed = true
+                if let saved = CatalogueCache.load(for: c.source) ?? (c.saved.isEmpty ? nil : c.saved) { texts.append(saved) }
+            }
+        }
+        // Nothing new came: the core keeps what it runs.
+        guard !loaded.isEmpty, !texts.isEmpty else { return }
+        lock.withLock {
+            let fresh = Set(loaded.compactMap { $0["source"] as? String })
+            refreshed = refreshed.filter { !fresh.contains($0["source"] as? String ?? "") } + loaded
+        }
+        var text = texts[0]
+        if texts.count > 1 {
+            let merged = JSONObject(json: MobileMergeCatalogues(Self.jsonArray(texts)))
+            guard merged.bool("ok") else { return journalCatalogue(why, paths: 0, err: merged.string("error")) }
+            text = merged.string("text")
+        }
+        let r = JSONObject(json: MobileReload(text))
+        #if DEBUG
+            DebugLog.write(["ev": "catalogue", "why": why, "ok": r.bool("ok"), "changed": r.bool("changed"), "paths": r.int("paths"), "err": r.string("error")])
+        #endif
+        if r.bool("changed") || !r.bool("ok") { journalCatalogue(why, paths: Int(r.int("paths")), err: r.string("error")) }
+        // A network that lets only allow-listed sites through takes it later; any other refusal waits for the next catalogue.
+        if !r.bool("ok") && CatalogueSchedule.later(r.string("error")) { return }
+        after = missed ? CatalogueSchedule.retry : CatalogueSchedule.every(providers)
+    }
+
     // MARK: Watchdog and teardown
 
     private func startWatchdog() {
@@ -375,6 +468,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 DebugLog.write(line)
             #endif
             misses = alive ? 0 : misses + 1
+            if alive { self.refreshIfDue() }
             let quiet = Date().timeIntervalSince(beat)
             if alive && quiet >= Self.heartbeat, var t = WidgetShared.tunnel {
                 beat = Date()
@@ -494,6 +588,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         guard let next else { return }
         MobileSetNetwork(next)
         journalNetwork(next)
+        // A server that moved while the phone was on the old network may be closed from this one: fetch soon.
+        lock.withLock {
+            guard routed, Date().timeIntervalSince(netKickAt) >= CatalogueSchedule.netGap else { return }
+            netKickAt = Date()
+            refreshAt = min(refreshAt, Date().addingTimeInterval(CatalogueSchedule.settle))
+            refreshWhy = "net"
+        }
         #if DEBUG
             DebugLog.write(["ev": "network", "to": next, "leader": JSONObject(json: MobileStatusJSON()).string("leader")])
         #endif
@@ -591,6 +692,12 @@ extension PacketTunnelProvider {
             var mem = Self.goParts(JSONObject(json: MobileMemoryJSON()))
             mem["fp"] = Int64(fp / 1024)
             j.memHigh(mem, CoreStatus(JSONObject(json: MobileStatusJSON())))
+        #endif
+    }
+
+    private func journalCatalogue(_ why: String, paths: Int, err: String) {
+        #if ORDEN_CODE
+            lock.withLock { journal }?.catalogue(why: why, paths: paths, err: err)
         #endif
     }
 
