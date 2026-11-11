@@ -310,11 +310,16 @@ enum JournalEvents {
         ("conn_ours", "co"), ("conn_fin", "cf"), ("conn_reset", "cr"), ("conn_dead", "cd"),
     ]
 
+    /// How many paths a sum names.
+    static let sumPaths = 32
+
     /// Bytes and flows of the paths that did anything this session: the leader first, then the busiest (flows, then
     /// bytes), so a path that carried much is not cut off by its place in the catalogue. `sigs`: blocks per path by
     /// signature (throttle and reset come after the first byte, so the app saw the flow stop; blackhole and handshake
     /// come before it, so another path could take the flow over); `missed`: looks whose receipts did not all fit.
     /// `vol`, with a core that counts it: at what volume the path's flows and shared connections ended on this network.
+    /// `ans` and `an`, with a core that says: the median time from dial to first byte and of how many flows; `bps`: the
+    /// download rate while bytes flowed.
     /// `srv` and `blk`: the session's served and blocked receipts on every network, what Orden reads the half-hour
     /// windows from (a path's own counts change with the network). `mem`: the extension's memory in KiB, `fp` now
     /// and `peak` since the start, `go` the core's share and `peak_go` its share at the peak; iOS kills a tunnel
@@ -327,7 +332,7 @@ enum JournalEvents {
                 if $0.leader != $1.leader { return $0.leader }
                 let a = $0.served + $0.blocked, b = $1.served + $1.blocked
                 return a != b ? a > b : $0.downBytes > $1.downBytes
-            }.prefix(16)
+            }.prefix(sumPaths)
             .map { p -> [String: Any] in
                 var o: [String: Any] = [
                     "id": p.id, "rail": p.rail, "lead": p.leader, "served": p.served, "blocked": p.blocked,
@@ -338,6 +343,8 @@ enum JournalEvents {
                     p.vol[core].flatMap { $0.contains { $0 > 0 } ? (short, $0) : nil }
                 })
                 if !v.isEmpty { o["vol"] = v }
+                if p.answerN > 0 { o["ans"] = p.answerMs; o["an"] = p.answerN }
+                if p.goodputBps > 0 { o["bps"] = p.goodputBps }
                 return o
             }
         var out: [String: Any] = ["ev": "sum", "dur": durMs, "paths": Array(paths)]

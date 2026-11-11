@@ -43,6 +43,18 @@ struct JournalTests {
         #expect(paths[1]["vol"] == nil && paths[2]["vol"] == nil)
     }
 
+    @Test func aSumSaysHowSoonAPathAnsweredAndHowFastItCarried() {
+        let s = CoreStatus(JSONObject(json: #"""
+            {"leader":"a","paths":[
+              {"id":"a","rail":"xhttp","leader":true,"served":9,"down_bytes":5000000,"answer_ms":180,"answer_n":7,"goodput_bps":900000},
+              {"id":"b","rail":"reality","served":1,"down_bytes":100}]}
+            """#))
+        let paths = JournalEvents.sum(s, durMs: 1_800_000)["paths"] as? [[String: Any]] ?? []
+        #expect(paths[0]["ans"] as? Int64 == 180 && paths[0]["an"] as? Int == 7 && paths[0]["bps"] as? Int64 == 900_000)
+        // Nothing answered, or a core that does not say: no zero that reads as "answered at once".
+        #expect(paths[1]["ans"] == nil && paths[1]["an"] == nil && paths[1]["bps"] == nil)
+    }
+
     @Test func aSumCarriesTheFlowsSleptThroughAndTheDropsByWhy() {
         let s = CoreStatus(JSONObject(json: #"{"leader":"a","paths":[],"served":7,"blocked":2,"slept":5,"drops":{"sleep":5,"blocked":0,"netchange":1}}"#))
         #expect(s.slept == 5 && s.drops["sleep"] == 5)
@@ -151,10 +163,10 @@ struct JournalTests {
     }
 
     @Test func aSumPutsTheBusiestFirstNotTheCatalogueOrder() {
-        var paths = (0..<20).map { path("p\($0)", served: 1) }
+        var paths = (0..<40).map { path("p\($0)", served: 1) }
         paths.append(path("busy", served: 40, down: 9))
         let out = JournalEvents.sum(CoreStatus(leader: "p0", paths: paths), durMs: 1)["paths"] as? [[String: Any]] ?? []
-        #expect(out.count == 16)
+        #expect(out.count == JournalEvents.sumPaths)
         #expect(out.contains { $0["id"] as? String == "busy" })
     }
 

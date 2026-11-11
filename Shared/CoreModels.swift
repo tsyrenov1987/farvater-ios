@@ -128,6 +128,12 @@ struct PathState: Equatable, Identifiable {
     /// steps of its ladder (flow_reset, flow_stall, flow_ended, conn_ours, conn_fin, conn_reset, conn_dead); empty
     /// with a core that does not count. For the journal, never used to choose.
     var vol: [String: [Int]] = [:]
+    /// How soon the path's flows had their answer: the median from dial to first byte over the last half hour, of
+    /// `answerN` flows (0 and 0 when none answered, or with a core that does not say), and the download rate while
+    /// bytes flowed (0 until measured). For the journal, never used to choose.
+    var answerMs: Int64 = 0
+    var answerN = 0
+    var goodputBps: Int64 = 0
 }
 
 extension PathState {
@@ -137,7 +143,8 @@ extension PathState {
             delivMean: o.double("deliv_mean"), receipts: Int(o.int("receipts")), p90FirstByteMs: o.int("p90_first_byte_ms"),
             tripped: o.string("tripped"), trippedLeftMs: o.int("tripped_left_ms"), served: Int(o.int("served")),
             blocked: Int(o.int("blocked")), asleep: o.bool("asleep"), upBytes: o.int("up_bytes"), downBytes: o.int("down_bytes"),
-            vol: (o.object("vol")?.raw ?? [:]).compactMapValues { ($0 as? [NSNumber])?.map(\.intValue) })
+            vol: (o.object("vol")?.raw ?? [:]).compactMapValues { ($0 as? [NSNumber])?.map(\.intValue) },
+            answerMs: o.int("answer_ms"), answerN: Int(o.int("answer_n")), goodputBps: o.int("goodput_bps"))
     }
 }
 
