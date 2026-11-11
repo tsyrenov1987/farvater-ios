@@ -1,8 +1,9 @@
 #!/bin/zsh
-# Farvater iOS TestFlight 1.0.1 (44) WITH ORDEN_CODE: core 823f1f4 (sha af2defdb7b785fb1) — the journal says at what
-# volume connections ended. The core counts, per path, how many bytes a flow or a shared connection had carried when it
-# was reset, stalled, closed by the far side, went silent or was let go; the journal's sum carries these counts (vol).
-# No decision reads them: the VPN works as in build 43.
+# Farvater iOS TestFlight 1.0.1 (44) WITH ORDEN_CODE: core 307fed9 (sha d9bce69374586c0f) — the journal says more about
+# each path. The core counts, per path, how many bytes a flow or a shared connection had carried when it was reset,
+# stalled, closed by the far side, went silent or was let go (vol), and gives the median time from dial to first byte
+# of the last half hour's flows (ans, an); the journal's sum carries these and the download rate (bps), for up to 32
+# paths. No decision reads them: the VPN works as in build 43.
 # Not for App Store. Archive, export; upload only with UPLOAD=1. Submits nothing to beta review.
 SRC_IOS="$HOME/Desktop/проекты iOS/Farvater/farvater-ios"
 BUILD=44
@@ -11,7 +12,7 @@ KEY=(-authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_LUKM9ZFYP5.p
 W=${W:?set W to an empty build dir}; [ -e $W ] && { log "FAIL $W уже есть"; exit 1; }
 mkdir -p $W/ios
 rsync -a --exclude .git --exclude .build --exclude Farvater.xcodeproj --exclude local "$SRC_IOS/" $W/ios/
-[ "$(shasum -a 256 $W/ios/Frameworks/FarvaterCore.xcframework/ios-arm64/FarvaterCore.framework/FarvaterCore | cut -c1-16)" = af2defdb7b785fb1 ] || { log "FAIL ядро не то (нужно af2defdb7b785fb1)"; exit 1; }
+[ "$(shasum -a 256 $W/ios/Frameworks/FarvaterCore.xcframework/ios-arm64/FarvaterCore.framework/FarvaterCore | cut -c1-16)" = d9bce69374586c0f ] || { log "FAIL ядро не то (нужно d9bce69374586c0f)"; exit 1; }
 cd $W/ios || exit 1
 sed -i '' -e "s/CURRENT_PROJECT_VERSION: \"[0-9]*\"/CURRENT_PROJECT_VERSION: \"$BUILD\"/" project.yml
 sed -i '' -e 's/MARKETING_VERSION: "1.0"/MARKETING_VERSION: "1.0.1"/' project.yml
