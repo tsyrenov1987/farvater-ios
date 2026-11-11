@@ -10,7 +10,8 @@ import Security
 ///
 /// What goes out: the tunnel coming up (path, rail, how long the proof took) or not (the error); the leading path
 /// changing and why the core changed it; the breaker taking a path off and the block it saw; the network kind changing
-/// (Wi-Fi, mobile, wired); every 30 minutes and when the tunnel goes down, bytes, flows and blocks by kind per path;
+/// (Wi-Fi, mobile, wired); every 30 minutes and when the tunnel goes down, bytes, flows and blocks by kind per path,
+/// and how many of its flows and shared connections ended at what volume (counts by steps of size, `JournalEvents.vol`);
 /// how long the tunnel lived. Never the
 /// sites, addresses or contents of the person's traffic, nor which Wi-Fi it is.
 ///
@@ -301,10 +302,19 @@ enum JournalEvents {
         return out
     }
 
+    /// The core's names for its counts by volume and the journal's: flows that had an answer, by the bytes that came
+    /// down (fr: cut by a reset, fs: stalled, fe: ended otherwise), and connections the path's flows shared, by the
+    /// bytes both ways (co: we let it go, cf: the server closed it, cr: it broke, cd: it went silent).
+    static let vol = [
+        ("flow_reset", "fr"), ("flow_stall", "fs"), ("flow_ended", "fe"),
+        ("conn_ours", "co"), ("conn_fin", "cf"), ("conn_reset", "cr"), ("conn_dead", "cd"),
+    ]
+
     /// Bytes and flows of the paths that did anything this session: the leader first, then the busiest (flows, then
     /// bytes), so a path that carried much is not cut off by its place in the catalogue. `sigs`: blocks per path by
     /// signature (throttle and reset come after the first byte, so the app saw the flow stop; blackhole and handshake
     /// come before it, so another path could take the flow over); `missed`: looks whose receipts did not all fit.
+    /// `vol`, with a core that counts it: at what volume the path's flows and shared connections ended on this network.
     /// `srv` and `blk`: the session's served and blocked receipts on every network, what Orden reads the half-hour
     /// windows from (a path's own counts change with the network). `mem`: the extension's memory in KiB, `fp` now
     /// and `peak` since the start, `go` the core's share and `peak_go` its share at the peak; iOS kills a tunnel
@@ -324,6 +334,10 @@ enum JournalEvents {
                     "down": p.downBytes, "up": p.upBytes, "tripped": p.tripped,
                 ]
                 if let by = sigs[p.id], !by.isEmpty { o["sigs"] = by }
+                let v = Dictionary(uniqueKeysWithValues: vol.compactMap { core, short in
+                    p.vol[core].flatMap { $0.contains { $0 > 0 } ? (short, $0) : nil }
+                })
+                if !v.isEmpty { o["vol"] = v }
                 return o
             }
         var out: [String: Any] = ["ev": "sum", "dur": durMs, "paths": Array(paths)]

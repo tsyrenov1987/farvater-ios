@@ -124,6 +124,10 @@ struct PathState: Equatable, Identifiable {
     /// Bytes the path carried this session, running flows and UDP included.
     var upBytes: Int64 = 0
     var downBytes: Int64 = 0
+    /// At what volume the path's flows and shared connections ended on this network, as the core counts them by the
+    /// steps of its ladder (flow_reset, flow_stall, flow_ended, conn_ours, conn_fin, conn_reset, conn_dead); empty
+    /// with a core that does not count. For the journal, never used to choose.
+    var vol: [String: [Int]] = [:]
 }
 
 extension PathState {
@@ -132,7 +136,8 @@ extension PathState {
             id: o.string("id"), rail: o.string("rail"), server: o.string("server"), leader: o.bool("leader"),
             delivMean: o.double("deliv_mean"), receipts: Int(o.int("receipts")), p90FirstByteMs: o.int("p90_first_byte_ms"),
             tripped: o.string("tripped"), trippedLeftMs: o.int("tripped_left_ms"), served: Int(o.int("served")),
-            blocked: Int(o.int("blocked")), asleep: o.bool("asleep"), upBytes: o.int("up_bytes"), downBytes: o.int("down_bytes"))
+            blocked: Int(o.int("blocked")), asleep: o.bool("asleep"), upBytes: o.int("up_bytes"), downBytes: o.int("down_bytes"),
+            vol: (o.object("vol")?.raw ?? [:]).compactMapValues { ($0 as? [NSNumber])?.map(\.intValue) })
     }
 }
 

@@ -27,6 +27,22 @@ struct JournalTests {
         #expect(old["slp"] == nil && old["drop"] == nil)
     }
 
+    @Test func aSumSaysAtWhatVolumeAPathsFlowsAndConnectionsEnded() {
+        let s = CoreStatus(JSONObject(json: #"""
+            {"leader":"a","paths":[
+              {"id":"a","rail":"kilvater","leader":true,"served":9,"down_bytes":5000000,
+               "vol":{"flow_reset":[0,0,0,0,1],"flow_stall":[0,0,2],"flow_ended":[5,3],"conn_dead":[0,0,0,0,0,1],"new_count":[7]}},
+              {"id":"b","rail":"reality","served":1,"down_bytes":100,"vol":{"flow_ended":[0]}},
+              {"id":"c","rail":"reality","served":1,"down_bytes":100}]}
+            """#))
+        #expect(s.paths[0].vol["flow_stall"] == [0, 0, 2])
+        let paths = JournalEvents.sum(s, durMs: 1_800_000)["paths"] as? [[String: Any]] ?? []
+        #expect(paths.count == 3)
+        #expect(paths[0]["vol"] as? [String: [Int]] == ["fr": [0, 0, 0, 0, 1], "fs": [0, 0, 2], "fe": [5, 3], "cd": [0, 0, 0, 0, 0, 1]])
+        // Nothing counted, or a core that does not count: no "vol" at all.
+        #expect(paths[1]["vol"] == nil && paths[2]["vol"] == nil)
+    }
+
     @Test func aSumCarriesTheFlowsSleptThroughAndTheDropsByWhy() {
         let s = CoreStatus(JSONObject(json: #"{"leader":"a","paths":[],"served":7,"blocked":2,"slept":5,"drops":{"sleep":5,"blocked":0,"netchange":1}}"#))
         #expect(s.slept == 5 && s.drops["sleep"] == 5)
