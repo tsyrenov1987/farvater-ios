@@ -15,8 +15,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// The Go runtime's share of the extension's ~50 MiB; hev, Swift and the system take the rest.
     private static let goMemoryLimit: Int64 = 28 << 20
     /// Past this the core collects at once and gives free memory back (`MobileSetMemoryValve`): the soft limit can
-    /// lag a burst, and the system kills the extension at about 50 MiB.
-    private static let goMemoryValve: Int64 = 38 << 20
+    /// lag a burst, and the system kills the extension at about 50 MiB. The footprint runs about 7 MiB above what
+    /// the runtime holds, so the line sits below the 42 MiB `memHighFootprint`: in the fleet's journal (11.11) every
+    /// memhi on builds 43 and 44 held 35–41 MiB in Go, of it 18–25 MiB heap, and at 38 MiB the valve never opened.
+    /// Summaries passed 33 MiB in about one in a hundred.
+    private static let goMemoryValve: Int64 = 33 << 20
     /// A footprint this close to the system's limit is written down at once (`Journal.memHigh`), at most once a
     /// minute: if the extension is killed next, the journal still says what it held and what the core was doing.
     private static let memHighFootprint: UInt64 = 42 << 20
