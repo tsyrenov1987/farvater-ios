@@ -43,9 +43,14 @@ struct AccessCodeTests {
         "https://viporden.online/hsub/ORDEN-K7M2P-X9H4C",
         "https://www.joinorden.com/hsub/ORDEN-K7M2P-X9H4C",
         "HTTPS://JOINORDEN.COM/hsub/ORDEN-K7M2P-X9H4C",
+        "https://cdn2.cdn-tvzvezda-ru.ru/api/hsub/ORDEN-K7M2P-X9H4C",
     ])
     func anOrdenLinkGoesToTheMirrorFirst(_ input: String) {
-        #expect(OrdenMirror.urls(input) == ["https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C", "https://viporden.online/hsub/ORDEN-K7M2P-X9H4C", link])
+        // 14.11.2026: a catalogue is asked first under a name without the brand in it.
+        #expect(OrdenMirror.urls(input) == [
+            "https://cdn2.cdn-tvzvezda-ru.ru/api/hsub/ORDEN-K7M2P-X9H4C",
+            "https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C", "https://viporden.online/hsub/ORDEN-K7M2P-X9H4C", link,
+        ])
     }
 
     @Test func theLinksPathAndQueryStay() {
