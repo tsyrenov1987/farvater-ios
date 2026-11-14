@@ -65,6 +65,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var refreshing = false
     private var routed = false
     private var netKickAt = Date.distantPast
+    /// The extension's state on disk, for the start after a run iOS killed (`Breath`); `lastBreath`, what that run left.
+    private let breath = Breath(dir: PacketTunnelProvider.memoryFile?.deletingLastPathComponent())
+    private var lastBreath: [String: Any]?
     #if ORDEN_CODE
         /// Orden's connection journal, when every catalogue is Orden's (`Journal`). Guarded by lock.
         private var journal: Journal?
@@ -75,7 +78,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     #endif
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
-        lock.withLock { pendingStart = completionHandler }
+        let prev = breath.previous()
+        lock.withLock {
+            pendingStart = completionHandler
+            lastBreath = prev
+        }
+        breath.start { [weak self] in
+            guard let self else { return Breath.Sample(phase: "gone", hev: false, routed: false) }
+            return self.lock.withLock {
+                Breath.Sample(phase: self.snapshot["phase"] as? String ?? "", hev: self.hevRunning, routed: self.routed)
+            }
+        }
         publish(TunnelPhase.loading.rawValue)
         #if DEBUG
             DebugLog.write(["ev": "start"])
@@ -492,6 +505,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     /// Stops the packet loop, then the switchboard (which also ends a delivery proof in flight), for `why`. Safe to repeat.
     private func teardown(_ why: String) {
+        breath.stop(why)
         journalDown(why)
         watchdog?.cancel()
         watchdog = nil
@@ -638,6 +652,7 @@ extension PacketTunnelProvider {
             let j = Journal.of(sources)
             lock.withLock { journal = j }
             j?.panicked(Self.panicSince())
+            j?.panicked(lock.withLock { lastBreath }.map(Breath.died))
         #endif
     }
 
