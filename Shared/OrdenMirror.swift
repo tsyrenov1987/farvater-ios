@@ -13,6 +13,8 @@ import Foundation
 enum OrdenMirror {
     /// A path on a relay's site; it serves /hsub only.
     private static let plainDoor = "https://cdn2.cdn-tvzvezda-ru.ru/api"
+    /// A second such door on other relays (A → НСК-1, НСК-2, wl2), F-122, 14.11.2026.
+    private static let spareDoor = "https://my.larkfield.top/api"
 
     static func urls(_ url: String) -> [String] {
         let s = url.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -25,7 +27,7 @@ enum OrdenMirror {
             return [url]
         }
         let path = rest.lowercased()
-        let door = path.hasPrefix("/hsub/") ? [plainDoor + rest] : []
+        let door = path.hasPrefix("/hsub/") ? [plainDoor + rest, spareDoor + rest] : []
         let service = path.hasPrefix("/hsub/") || path.hasPrefix("/sub/") ? ["https://viporden.online" + rest] : []
         return door + ["https://myorden.ru" + rest] + service + ["https://joinorden.com" + rest]
     }
