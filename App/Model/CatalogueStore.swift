@@ -111,17 +111,20 @@ enum CoreBridge {
     /// What was pasted where a catalogue goes: an access code (TestFlight builds) stands for its subscription link, and the core finds
     /// the link in anything else (bare, in another app's import link, in a message), or takes the catalogue text.
     static func importCatalogue(_ input: String) async -> Fetched {
-        #if ORDEN_CODE
-        let tries = OrdenMirror.urls(AccessCode.link(input) ?? input)
-        #else
-        let tries = [input]
-        #endif
         CoreDevice.set()
+        #if ORDEN_CODE
+        // Orden's mirrors in order, and when all of them are cut, the doors of Orden's signed list (SignedDoors).
+        let link = AccessCode.link(input) ?? input
         return await Task.detached {
-            var f = Fetched(JSONObject(json: MobileImportCatalogue(tries[0])))
-            for source in tries.dropFirst() where !f.ok { f = Fetched(JSONObject(json: MobileImportCatalogue(source))) }
+            var f = OrdenMirror.walk(link, ok: { (f: Fetched) in f.ok }, doors: SignedDoors.fetch) {
+                Fetched(JSONObject(json: MobileImportCatalogue($0)))
+            }
+            if f.ok { f.source = OrdenMirror.kept(link, fetchedFrom: f.source) }
             return f
         }.value
+        #else
+        return await Task.detached { Fetched(JSONObject(json: MobileImportCatalogue(input))) }.value
+        #endif
     }
 
     static var version: String { MobileVersion() }

@@ -78,5 +78,54 @@ struct AccessCodeTests {
     func anyOtherLinkIsOnlyItself(_ input: String) {
         #expect(OrdenMirror.urls(input) == [input])
     }
+
+    /// Walks `url` with every fetch answered by `answer` ("" = the catalogue); the URLs asked, "list" when the signed list was.
+    private func walk(_ url: String, doors: [String], answer: (String) -> String) -> (got: (url: String, error: String), asked: [String]) {
+        var asked: [String] = []
+        let got = OrdenMirror.walk(url, ok: { (g: (url: String, error: String)) in g.error.isEmpty }, doors: { asked.append("list"); return doors }) {
+            asked.append($0)
+            return (url: $0, error: answer($0))
+        }
+        return (got, asked)
+    }
+
+    @Test func theSignedDoorsComeAfterEveryBuiltInName() {
+        // F-122: every built-in name cut; the signed list has a built-in door (left out) and a new one.
+        let w = walk(link, doors: ["https://my.larkfield.top", "https://n.example/", "https://N.EXAMPLE"]) {
+            $0.hasPrefix("https://n.example/") ? "" : "timeout"
+        }
+        #expect(w.got.url == "https://n.example/api/hsub/ORDEN-K7M2P-X9H4C")
+        #expect(w.asked == OrdenMirror.urls(link) + ["list", w.got.url])
+        // A signed door's refusal is not the last word: the next one is asked.
+        let next = walk(link, doors: ["https://n.example", "https://m.example"]) {
+            $0.hasPrefix("https://n.example/") ? "catalogue: HTTP 404" : $0.hasPrefix("https://m.example/") ? "" : "timeout"
+        }
+        #expect(next.got.url == "https://m.example/api/hsub/ORDEN-K7M2P-X9H4C")
+    }
+
+    @Test func whenNoSignedDoorAnswersTheBuiltInFailureIsTold() {
+        let w = walk(link, doors: ["https://n.example"]) { $0.hasPrefix("https://n.example/") ? "catalogue: HTTP 404" : "timeout" }
+        #expect(w.got.url == link && w.got.error == "timeout")
+        #expect(w.asked == OrdenMirror.urls(link) + ["list", "https://n.example/api/hsub/ORDEN-K7M2P-X9H4C"])
+    }
+
+    @Test(arguments: ["https://sub.example.com/s/abc", "https://joinorden.com/sub/0123456789abcdef0123456789abcdef"])
+    func anotherLinkNeverAsksForTheList(_ other: String) {
+        // Another provider's link, or an Orden link with no catalogue, never makes the app look Orden's list up.
+        #expect(walk(other, doors: ["https://n.example"]) { _ in "timeout" }.asked == OrdenMirror.urls(other))
+    }
+
+    @Test func theFirstAnswerEndsTheWalk() {
+        let w = walk(link, doors: ["https://n.example"]) { _ in "" }
+        #expect(w.asked == [OrdenMirror.urls(link)[0]])
+    }
+
+    @Test func aDoorTheMirrorsDoNotKnowIsNotKeptAsTheSource() {
+        let door = "https://cdn2.cdn-tvzvezda-ru.ru/api/hsub/ORDEN-K7M2P-X9H4C"
+        #expect(OrdenMirror.kept(link, fetchedFrom: "https://n.example/api/hsub/ORDEN-K7M2P-X9H4C") == door)
+        #expect(OrdenMirror.kept(link, fetchedFrom: "https://my.larkfield.top/api/hsub/ORDEN-K7M2P-X9H4C") == door)
+        for known in OrdenMirror.urls(link) where !known.contains("larkfield") { #expect(OrdenMirror.kept(link, fetchedFrom: known) == known) }
+        #expect(OrdenMirror.kept("https://sub.example.com/s/abc", fetchedFrom: "https://sub.example.com/s/abc") == "https://sub.example.com/s/abc")
+    }
 }
 #endif

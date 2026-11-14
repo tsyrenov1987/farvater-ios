@@ -17,19 +17,60 @@ enum OrdenMirror {
     private static let spareDoor = "https://my.larkfield.top/api"
 
     static func urls(_ url: String) -> [String] {
-        let s = url.trimmingCharacters(in: .whitespacesAndNewlines)
-        let rest: Substring
-        if let m = s.wholeMatch(of: #/https://(?:www\.)?(?:joinorden\.com|myorden\.ru|viporden\.online)(/\S*)/#.ignoresCase()) {
-            rest = m.1
-        } else if let m = s.wholeMatch(of: #/https://cdn2\.cdn-tvzvezda-ru\.ru/api(/hsub/\S*)/#.ignoresCase()) {
-            rest = m.1   // the door's own link, when it was the one saved
-        } else {
-            return [url]
-        }
-        let path = rest.lowercased()
-        let door = path.hasPrefix("/hsub/") ? [plainDoor + rest, spareDoor + rest] : []
-        let service = path.hasPrefix("/hsub/") || path.hasPrefix("/sub/") ? ["https://viporden.online" + rest] : []
+        guard let rest = path(url) else { return [url] }
+        let lower = rest.lowercased()
+        let door = lower.hasPrefix("/hsub/") ? [plainDoor + rest, spareDoor + rest] : []
+        let service = lower.hasPrefix("/hsub/") || lower.hasPrefix("/sub/") ? ["https://viporden.online" + rest] : []
         return door + ["https://myorden.ru" + rest] + service + ["https://joinorden.com" + rest]
+    }
+
+    /// The path of an Orden link, on one of its names or the plain door's; nil for any other link.
+    private static func path(_ url: String) -> Substring? {
+        let s = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let m = s.wholeMatch(of: #/https://(?:www\.)?(?:joinorden\.com|myorden\.ru|viporden\.online)(/\S*)/#.ignoresCase()) {
+            return m.1
+        }
+        if let m = s.wholeMatch(of: #/https://cdn2\.cdn-tvzvezda-ru\.ru/api(/hsub/\S*)/#.ignoresCase()) {
+            return m.1   // the door's own link, when it was the one saved
+        }
+        return nil
+    }
+
+    /// The catalogue of `url` at the doors of Orden's signed list (F-122): each serves Orden's API under /api, like the
+    /// plain door. Hosts any of `tried` used are left out. `doors` is asked only for Orden's catalogue, so another
+    /// provider's link never makes the app look Orden's list up.
+    static func signed(_ url: String, doors: () -> [String], tried: [String]) -> [String] {
+        guard let rest = path(url), rest.lowercased().hasPrefix("/hsub/") else { return [] }
+        var used = Set(tried.compactMap(host))
+        return doors().compactMap { o in host(o).flatMap { used.insert($0).inserted ? "https://\($0)/api\(rest)" : nil } }
+    }
+
+    private static func host(_ url: String) -> String? {
+        guard let c = URLComponents(string: url.trimmingCharacters(in: .whitespaces)), let h = c.host, !h.isEmpty else { return nil }
+        return (c.port.map { "\(h):\($0)" } ?? h).lowercased()
+    }
+
+    /// Fetches `url` with `get` at each of its mirrors until one gives the catalogue (`ok`). When every one failed, the
+    /// doors of Orden's signed list (SignedDoors, given by `doors`) not tried yet are asked too: they may stand where
+    /// the built-in names were cut. When none of them answers either, the built-in names' failure is what is told.
+    static func walk<T>(_ url: String, ok: (T) -> Bool, doors: () -> [String], get: (String) -> T) -> T {
+        let tries = urls(url)
+        var got = get(tries[0])
+        for next in tries.dropFirst() where !ok(got) { got = get(next) }
+        if ok(got) { return got }
+        for next in signed(url, doors: doors, tried: tries) {
+            let more = get(next)
+            if ok(more) { return more }
+        }
+        return got
+    }
+
+    /// What to keep as the source of `url` after the catalogue came from `fetchedFrom`. A door `urls` does not know (the
+    /// spare one, a signed one) would leave every later fetch to that one door, so the first of `url`'s mirrors, the
+    /// one that comes first anyway, is kept instead.
+    static func kept(_ url: String, fetchedFrom: String) -> String {
+        let tries = urls(url)
+        return tries.count > 1 && urls(fetchedFrom).count == 1 ? tries[0] : fetchedFrom
     }
 }
 #endif

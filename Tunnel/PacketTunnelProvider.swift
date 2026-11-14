@@ -307,12 +307,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         DispatchQueue.concurrentPerform(iterations: sources.count) { i in
             guard sources[i].isURL else { return }
             #if ORDEN_CODE
-            let tries = OrdenMirror.urls(sources[i])   // a saved Orden link: the mirror first
+            // A saved Orden link: the mirror first, and Orden's signed doors when every one is cut.
+            let f = OrdenMirror.walk(sources[i], ok: { (f: Fetched) in f.ok }, doors: SignedDoors.fetch) {
+                Fetched(JSONObject(json: MobileFetchCatalogue($0)))
+            }
             #else
-            let tries = [sources[i]]
+            let f = Fetched(JSONObject(json: MobileFetchCatalogue(sources[i])))
             #endif
-            var f = Fetched(JSONObject(json: MobileFetchCatalogue(tries[0])))
-            for url in tries.dropFirst() where !f.ok { f = Fetched(JSONObject(json: MobileFetchCatalogue(url))) }
             results.lock.withLock { results.items[i] = f }
         }
         return results.items
