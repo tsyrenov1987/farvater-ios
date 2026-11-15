@@ -93,7 +93,7 @@ final class Breath {
             "t": Self.nowMs, "age": age, "n": n, "phase": s.phase, "hev": s.hev, "core": MobileRunning(),
             "routed": s.routed, "pr": pr, "fp": fp, "peak": peak, "go": go.int("total") / 1024,
             "heap": go.int("heap") / 1024, "stacks": go.int("stacks") / 1024, "gr": go.int("goroutines"),
-            "valve": go.int("valve"),
+            "valve": go.int("valve"), "active": go.int("active"), "held": go.int("held") / 1024,
         ]
         try? JSONSerialization.data(withJSONObject: o).write(to: url, options: .atomic)
     }
@@ -107,10 +107,10 @@ final class Breath {
         let phase = b["phase"] as? String ?? ""
         let gapMs = max(0, nowMs - i("t"))
         let msg = "died: \(phase) after \(i("age") / 1000)s, fp \(i("fp") >> 10)M peak \(i("peak") >> 10)M go \(i("go") >> 10)M "
-            + "gr \(i("gr")) hev \(flag("hev")) core \(flag("core")) routed \(flag("routed")) pr \(b["pr"] as? String ?? "") n \(i("n"))"
+            + "gr \(i("gr")) flows \(i("active")) held \(i("held") >> 10)M hev \(flag("hev")) core \(flag("core")) routed \(flag("routed")) pr \(b["pr"] as? String ?? "") n \(i("n"))"
         return [
             "ev": "panic", "msg": msg, "why": "died " + phase, "life": i("age"), "at": i("t") / 1000,
-            "mem": ["fp": i("fp"), "peak": i("peak"), "go": i("go"), "heap": i("heap"), "stacks": i("stacks"), "gr": i("gr"), "valve": i("valve")],
+            "mem": ["fp": i("fp"), "peak": i("peak"), "go": i("go"), "heap": i("heap"), "stacks": i("stacks"), "gr": i("gr"), "valve": i("valve"), "active": i("active"), "held": i("held")],
             "trace": [
                 "os " + ProcessInfo.processInfo.operatingSystemVersionString, "hw " + model,
                 "lpm \(ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 : 0)", "gap \(gapMs / 1000)s",
