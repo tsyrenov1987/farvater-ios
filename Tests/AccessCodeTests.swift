@@ -127,5 +127,15 @@ struct AccessCodeTests {
         for known in OrdenMirror.urls(link) where !known.contains("larkfield") { #expect(OrdenMirror.kept(link, fetchedFrom: known) == known) }
         #expect(OrdenMirror.kept("https://sub.example.com/s/abc", fetchedFrom: "https://sub.example.com/s/abc") == "https://sub.example.com/s/abc")
     }
+
+    @Test func theJournalGoesThroughTheUnbrandedDoorsFirst() {
+        #expect(Journal.report == [
+            "https://cdn2.cdn-tvzvezda-ru.ru/api/report/farvater",
+            "https://my.larkfield.top/api/report/farvater",
+            "https://myorden.ru/api/report/farvater",
+            "https://viporden.online/api/report/farvater",
+            "https://joinorden.com/api/report/farvater",
+        ])
+    }
 }
 #endif

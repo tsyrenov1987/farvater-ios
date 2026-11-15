@@ -23,9 +23,13 @@ final class Journal: @unchecked Sendable {
     private static let sendMs: Int64 = 5 * 60_000
     private static let max = 300
     private static let batch = 100
-    /// Orden's mirror on a Russian address first, then its service name on the Russian relay: joinorden.com is cut by
-    /// name on most Russian networks.
-    private static let report = [
+    /// The doors without the brand in their names first (F-128, 14.11.2026): every 5 minutes a name of Orden's in the
+    /// network's view would say whose app it is. Each door hands the report to the worker with the subscriber's
+    /// network. Then Orden's mirror on a Russian address and its service name on the Russian relay: joinorden.com is
+    /// cut by name on most Russian networks.
+    static let report = [
+        OrdenMirror.plainDoor + "/report/farvater",
+        OrdenMirror.spareDoor + "/report/farvater",
         "https://myorden.ru/api/report/farvater",
         "https://viporden.online/api/report/farvater",
         "https://joinorden.com/api/report/farvater",

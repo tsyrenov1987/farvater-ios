@@ -11,10 +11,10 @@ import Foundation
 /// only itself. In Shared: the app imports with it, the tunnel refreshes with it.
 /// TestFlight builds only, like AccessCode.
 enum OrdenMirror {
-    /// A path on a relay's site; it serves /hsub only.
-    private static let plainDoor = "https://cdn2.cdn-tvzvezda-ru.ru/api"
+    /// A path on a relay's site; the app asks it for /hsub, and the journal goes there (`Journal.report`, F-128).
+    static let plainDoor = "https://cdn2.cdn-tvzvezda-ru.ru/api"
     /// A second such door on other relays (A → НСК-1, НСК-2, wl2), F-122, 14.11.2026.
-    private static let spareDoor = "https://my.larkfield.top/api"
+    static let spareDoor = "https://my.larkfield.top/api"
 
     static func urls(_ url: String) -> [String] {
         guard let rest = path(url) else { return [url] }
