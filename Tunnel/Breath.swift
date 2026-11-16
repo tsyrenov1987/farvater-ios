@@ -94,6 +94,7 @@ final class Breath {
             "routed": s.routed, "pr": pr, "fp": fp, "peak": peak, "go": go.int("total") / 1024,
             "heap": go.int("heap") / 1024, "stacks": go.int("stacks") / 1024, "gr": go.int("goroutines"),
             "valve": go.int("valve"), "active": go.int("active"), "held": go.int("held") / 1024,
+            "shed": go.int("shed"), "build": Self.build,
         ]
         try? JSONSerialization.data(withJSONObject: o).write(to: url, options: .atomic)
     }
@@ -114,6 +115,8 @@ final class Breath {
             "trace": [
                 "os " + ProcessInfo.processInfo.operatingSystemVersionString, "hw " + model,
                 "lpm \(ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 : 0)", "gap \(gapMs / 1000)s",
+                // The build that died, against the one reporting: differing, the system ended the old one to update it.
+                "built \(b["build"] as? String ?? "?") now \(build)", "shed \(i("shed"))",
             ],
         ]
     }
@@ -123,6 +126,8 @@ final class Breath {
         uname(&u)
         return withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
     }
+
+    private static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
 
     private static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 }
