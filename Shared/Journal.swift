@@ -87,7 +87,7 @@ final class Journal: @unchecked Sendable {
     }
 
     /// The tunnel could not come up at all (`err`: the catalogue, the interface, the packet loop).
-    func problem(_ err: String) { lock.withLock { add(["ev": "fail", "err": String(err.prefix(48))]) } }
+    func problem(_ err: String) { lock.withLock { add(["ev": "fail", "err": JournalEvents.errText(err)]) } }
 
     /// The catalogues were fetched again while traffic was routed and the core took a new one, or refused it.
     func catalogue(why: String, paths: Int, err: String) { lock.withLock { add(JournalEvents.catalogue(why: why, paths: paths, err: err)) } }
@@ -289,7 +289,13 @@ enum JournalEvents {
     }
 
     static func fail(_ p: Proof, attempt: Int) -> [String: Any] {
-        ["ev": "fail", "err": String(p.error.prefix(48)), "ms": p.ms, "try": attempt]
+        ["ev": "fail", "err": errText(p.error), "ms": p.ms, "try": attempt]
+    }
+
+    /// An error for the journal: without Go's `Get "<probe URL>": ` prefix, which used to fill all 48 characters and
+    /// hide the reason (fvlog audit 16.11), and at most 120 characters.
+    static func errText(_ err: String) -> String {
+        String(err.replacing(#/^(Get|Post|Head) "[^"]*": /#, with: "").prefix(120))
     }
 
     /// What changed between two looks at the core: paths the breaker newly took off, and the leader.
@@ -365,7 +371,7 @@ enum JournalEvents {
     /// A "cat" event: `why` the refresh ran (timer, net), `flows` the paths the core runs now, `err` its refusal.
     static func catalogue(why: String, paths: Int, err: String) -> [String: Any] {
         var out: [String: Any] = ["ev": "cat", "why": why, "flows": paths]
-        if !err.isEmpty { out["err"] = String(err.prefix(48)) }
+        if !err.isEmpty { out["err"] = errText(err) }
         return out
     }
 

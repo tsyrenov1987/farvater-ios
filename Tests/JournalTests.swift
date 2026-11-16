@@ -87,8 +87,8 @@ struct JournalTests {
         let e = JournalEvents.catalogue(why: "timer", paths: 42, err: "")
         #expect(e["ev"] as? String == "cat" && e["why"] as? String == "timer" && e["flows"] as? Int == 42)
         #expect(e["err"] == nil)
-        let refused = JournalEvents.catalogue(why: "net", paths: 0, err: "restricted network: try later" + String(repeating: "x", count: 40))
-        #expect((refused["err"] as? String)?.count == 48)
+        let refused = JournalEvents.catalogue(why: "net", paths: 0, err: "restricted network: try later" + String(repeating: "x", count: 200))
+        #expect((refused["err"] as? String)?.count == 120)
     }
 
     @Test func aLostTunnelIsTheErrorIOSKeptWithNamesMasked() {
@@ -199,8 +199,10 @@ struct JournalTests {
         #expect(up["path"] as? String == "Orden-nl1")
         #expect(up["ms"] as? Int64 == 1800)
         #expect(up["try"] as? Int == 2)
-        let fail = JournalEvents.fail(Proof(ms: 15_000, error: String(repeating: "x", count: 100)), attempt: 1)
-        #expect((fail["err"] as? String)?.count == 48)
+        let fail = JournalEvents.fail(Proof(ms: 15_000, error: String(repeating: "x", count: 200)), attempt: 1)
+        #expect((fail["err"] as? String)?.count == 120)
+        let probe = JournalEvents.fail(Proof(ms: 15_000, error: #"Get "https://speed.cloudflare.com/__down?bytes=262144": context deadline exceeded"#), attempt: 1)
+        #expect(probe["err"] as? String == "context deadline exceeded")
     }
 
     /// The journal's words are in the code, not in the string catalog (the App Store build has none of them).
