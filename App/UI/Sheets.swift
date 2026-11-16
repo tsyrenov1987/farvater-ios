@@ -196,7 +196,7 @@ struct CataloguesSheet: View {
             if !pro.isPro {
                 Text(L("catalogues_pro")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
             }
-            #if ORDEN_CODE
+            #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
                 if JournalConsent.applies(catalogue.entries.map(\.source)) {
                     Button { JournalConsent.shared.asking = true } label: {
                         Label(J(JournalConsent.shared.answer == true ? "row_on" : "row_off"), systemImage: "list.bullet.clipboard")
@@ -205,7 +205,7 @@ struct CataloguesSheet: View {
                 }
             #endif
         }
-        #if ORDEN_CODE
+        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
             .journalConsentAgain()
         #endif
         .presentationDetents([.large])

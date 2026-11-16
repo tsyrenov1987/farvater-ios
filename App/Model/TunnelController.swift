@@ -259,7 +259,7 @@ final class TunnelController {
     /// an extension iOS killed (memory, a crash) sends no `down`, and this is the only word of why. iOS keeps the
     /// error until the next connection and the app reads it at every return, so the same one is noted once.
     private func noteLost(_ e: NSError) {
-        #if ORDEN_CODE
+        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
             let key = "\(e.domain) \(e.code) \(e.localizedDescription)"
             guard UserDefaults.standard.string(forKey: Self.lostKey) != key else { return }
             UserDefaults.standard.set(key, forKey: Self.lostKey)

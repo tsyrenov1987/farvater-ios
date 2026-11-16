@@ -1,4 +1,4 @@
-#if ORDEN_CODE
+#if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
 import Foundation
 import Security
 

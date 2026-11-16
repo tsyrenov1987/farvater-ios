@@ -1,6 +1,6 @@
 import SwiftUI
 
-#if ORDEN_CODE
+#if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
     /// The person's answer to the journal question (`Journal`). The app's own defaults hold it, so a reinstall asks
     /// again; the shared keychain gets a copy for the tunnel, and a no drops the events still waiting there.
     @Observable final class JournalConsent {
