@@ -68,7 +68,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// The extension's state on disk, for the start after a run iOS killed (`Breath`); `lastBreath`, what that run left.
     private let breath = Breath(dir: PacketTunnelProvider.memoryFile?.deletingLastPathComponent())
     private var lastBreath: [String: Any]?
-    #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+    #if ORDEN_CODE
         /// Orden's connection journal, when every catalogue is Orden's (`Journal`). Guarded by lock.
         private var journal: Journal?
         private var journalTimer: DispatchSourceTimer?
@@ -649,7 +649,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 /// The hooks the bring-up, the watchdog and teardown call; without ORDEN_CODE (the App Store build) they do nothing.
 extension PacketTunnelProvider {
     private func journalStart(_ sources: [String]) {
-        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+        #if ORDEN_CODE
             let j = Journal.of(sources)
             lock.withLock { journal = j }
             j?.panicked(Self.panicSince())
@@ -657,7 +657,7 @@ extension PacketTunnelProvider {
         #endif
     }
 
-    #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+    #if ORDEN_CODE
         /// The panic the core died of after the last start, if any, as a "panic" event.
         private static func panicSince() -> [String: Any]? {
             guard let url = crashFile, let h = try? FileHandle(forReadingFrom: url) else { return nil }
@@ -670,14 +670,14 @@ extension PacketTunnelProvider {
     #endif
 
     private func journalNetwork(_ key: String) {
-        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+        #if ORDEN_CODE
             lock.withLock { journal }?.network(key)
         #endif
     }
 
     /// A delivery proof ended; one that failed is a moment to send what waits, the tunnel not being in the way yet.
     private func journalProof(_ proof: JSONObject, attempt: Int) {
-        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+        #if ORDEN_CODE
             guard let j = lock.withLock({ journal }) else { return }
             let p = Proof(proof)
             j.proof(p, attempt: attempt)
@@ -687,7 +687,7 @@ extension PacketTunnelProvider {
 
     /// Traffic is routed: the journal is sent now, then looks at the core every `Journal.tick` and sends every few minutes.
     private func journalRouted() {
-        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+        #if ORDEN_CODE
             guard let j = lock.withLock({ journal }) else { return }
             Thread.detachNewThread { j.send() }
             let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "app.farvater.tunnel.journal"))
@@ -706,7 +706,7 @@ extension PacketTunnelProvider {
 
     /// The footprint reached `memHighFootprint` (`fp`, bytes): what the core holds and does goes down at once.
     private func journalMemHigh(_ fp: UInt64) {
-        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+        #if ORDEN_CODE
             guard let j = lock.withLock({ journal }), MobileRunning() else { return }
             var mem = Self.goParts(JSONObject(json: MobileMemoryJSON()))
             mem["fp"] = Int64(fp / 1024)
@@ -715,20 +715,20 @@ extension PacketTunnelProvider {
     }
 
     private func journalCatalogue(_ why: String, paths: Int, err: String) {
-        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+        #if ORDEN_CODE
             lock.withLock { journal }?.catalogue(why: why, paths: paths, err: err)
         #endif
     }
 
     private func journalProblem(_ err: String) {
-        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+        #if ORDEN_CODE
             lock.withLock { journal }?.problem(err.trimmingCharacters(in: .whitespaces))
         #endif
     }
 
     /// The tunnel is going down: the journal takes the core's last state, before the core stops, and is sent.
     private func journalDown(_ why: String) {
-        #if ORDEN_JOURNAL  // off since 16.11.2026 (App Store 5.4): never defined
+        #if ORDEN_CODE
             let (j, timer) = lock.withLock { () -> (Journal?, DispatchSourceTimer?) in
                 defer {
                     journal = nil
