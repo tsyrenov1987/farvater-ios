@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Farvater iOS TestFlight 1.0.1 (66) WITH ORDEN_CODE, journal on with consent; external TF RU cohort (owner 16.11.2026).
-# core farvater-core 5085119 (F-136: idle flows read into 4 KiB, a burst of flows weighed at the door; breath records build+shed), sha 08eabebffac971c6. Not for App Store.
+# core farvater-core d90b8fc (F-136: idle flows read into 4 KiB, a burst of flows weighed at the door against line+25 %; breath records build+shed), sha c89dbc8a37f1df95. Not for App Store.
 # Archive, export; upload only with UPLOAD=1. Submits nothing to beta review.
 SRC_IOS="${SRC_IOS:-$HOME/Desktop/проекты iOS/Farvater/farvater-ios}"
 BUILD=66
@@ -9,7 +9,7 @@ KEY=(-authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_LUKM9ZFYP5.p
 W=${W:?set W to an empty build dir}; [ -e $W ] && { log "FAIL $W уже есть"; exit 1; }
 mkdir -p $W/ios
 rsync -a --exclude .git --exclude .build --exclude Farvater.xcodeproj --exclude local "$SRC_IOS/" $W/ios/
-[ "$(shasum -a 256 $W/ios/Frameworks/FarvaterCore.xcframework/ios-arm64/FarvaterCore.framework/FarvaterCore | cut -c1-16)" = 08eabebffac971c6 ] || { log "FAIL ядро не то (нужно 08eabebffac971c6)"; exit 1; }
+[ "$(shasum -a 256 $W/ios/Frameworks/FarvaterCore.xcframework/ios-arm64/FarvaterCore.framework/FarvaterCore | cut -c1-16)" = c89dbc8a37f1df95 ] || { log "FAIL ядро не то (нужно c89dbc8a37f1df95)"; exit 1; }
 cd $W/ios || exit 1
 sed -i '' -e "s/CURRENT_PROJECT_VERSION: \"[0-9]*\"/CURRENT_PROJECT_VERSION: \"$BUILD\"/" project.yml
 sed -i '' -e 's/MARKETING_VERSION: "1.0"/MARKETING_VERSION: "1.0.1"/' project.yml
