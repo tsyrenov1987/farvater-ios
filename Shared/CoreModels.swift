@@ -134,6 +134,26 @@ struct PathState: Equatable, Identifiable {
     var answerMs: Int64 = 0
     var answerN = 0
     var goodputBps: Int64 = 0
+    /// A kilbond path's legs as the core counts them (core kilbond-fleet); empty for other paths. Journal only.
+    var bond: [BondLeg] = []
+}
+
+/// One leg of a kilbond path: bytes down and up, and how often it dropped, came back, or failed to.
+struct BondLeg: Equatable {
+    var leg = ""
+    var d: Int64 = 0, u: Int64 = 0, drop: Int64 = 0, back: Int64 = 0, fail: Int64 = 0
+
+    init(_ o: JSONObject) {
+        leg = o.string("leg"); d = o.int("d"); u = o.int("u"); drop = o.int("drop"); back = o.int("back"); fail = o.int("fail")
+    }
+
+    var journal: [String: Any] {
+        var o: [String: Any] = ["leg": leg, "d": d, "u": u]
+        if drop > 0 { o["drop"] = drop }
+        if back > 0 { o["back"] = back }
+        if fail > 0 { o["fail"] = fail }
+        return o
+    }
 }
 
 extension PathState {
@@ -144,7 +164,8 @@ extension PathState {
             tripped: o.string("tripped"), trippedLeftMs: o.int("tripped_left_ms"), served: Int(o.int("served")),
             blocked: Int(o.int("blocked")), asleep: o.bool("asleep"), upBytes: o.int("up_bytes"), downBytes: o.int("down_bytes"),
             vol: (o.object("vol")?.raw ?? [:]).compactMapValues { ($0 as? [NSNumber])?.map(\.intValue) },
-            answerMs: o.int("answer_ms"), answerN: Int(o.int("answer_n")), goodputBps: o.int("goodput_bps"))
+            answerMs: o.int("answer_ms"), answerN: Int(o.int("answer_n")), goodputBps: o.int("goodput_bps"),
+            bond: o.objects("bond").map(BondLeg.init))
     }
 }
 
@@ -162,6 +183,9 @@ struct CoreStatus: Equatable {
     /// against a path, by why (core b6816e4); -1 and empty when the core does not say.
     var slept: Int64 = -1
     var drops: [String: Int64] = [:]
+    /// The core sees a white-list network, and whether bare vkturn paths may lead there now. Journal only.
+    var white = false
+    var vkOpen = false
     static let empty = CoreStatus()
 }
 
@@ -174,6 +198,7 @@ extension CoreStatus {
         self.init(
             leader: o.string("leader"), flows: o.int("flows"), paths: o.objects("paths").map(PathState.init),
             recent: o.objects("recent_receipts").map(Receipt.init), served: o.int("served", -1), blocked: o.int("blocked", -1),
-            slept: o.int("slept", -1), drops: (o.object("drops")?.raw ?? [:]).compactMapValues { ($0 as? NSNumber)?.int64Value })
+            slept: o.int("slept", -1), drops: (o.object("drops")?.raw ?? [:]).compactMapValues { ($0 as? NSNumber)?.int64Value },
+            white: o.bool("white"), vkOpen: o.bool("vk_open"))
     }
 }

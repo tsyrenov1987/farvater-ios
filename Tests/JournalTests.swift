@@ -63,6 +63,25 @@ struct JournalTests {
         #expect(e["drop"] as? [String: Int64] == ["sleep": 5, "netchange": 1])
     }
 
+    @Test func aSumKeepsKilbondLegsAndTheWhiteZone() {
+        let s = CoreStatus(JSONObject(json: #"""
+            {"leader":"a","white":true,"vk_open":true,"paths":[
+              {"id":"a","rail":"kilbond","leader":true,"served":3,"down_bytes":9000,
+               "bond":[{"leg":"bcdn","d":9000},{"leg":"bvk","d":1600,"drop":1,"back":1}]},
+              {"id":"b","rail":"reality","served":1,"down_bytes":100}]}
+            """#))
+        let e = JournalEvents.sum(s, durMs: 1_800_000)
+        #expect(e["white"] as? Int == 1 && e["vko"] as? Int == 1)
+        let paths = e["paths"] as? [[String: Any]] ?? []
+        let bond = paths[0]["bond"] as? [[String: Any]] ?? []
+        #expect(bond.count == 2 && bond[1]["leg"] as? String == "bvk" && bond[1]["back"] as? Int64 == 1)
+        #expect(bond[0]["drop"] == nil)
+        #expect(paths[1]["bond"] == nil)
+        // An older core says none of it.
+        let old = JournalEvents.sum(CoreStatus(JSONObject(json: #"{"leader":"a","paths":[{"id":"a","leader":true,"served":1}]}"#)), durMs: 1)
+        #expect(old["white"] == nil && old["vko"] == nil && (old["paths"] as? [[String: Any]])?[0]["bond"] == nil)
+    }
+
     @Test func aSumCarriesTheExtensionsMemoryWhenGiven() {
         let s = status("a", path("a", leader: true, served: 1))
         #expect(JournalEvents.sum(s, durMs: 1)["mem"] == nil)

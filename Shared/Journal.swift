@@ -355,6 +355,7 @@ enum JournalEvents {
                 if !v.isEmpty { o["vol"] = v }
                 if p.answerN > 0 { o["ans"] = p.answerMs; o["an"] = p.answerN }
                 if p.goodputBps > 0 { o["bps"] = p.goodputBps }
+                if !p.bond.isEmpty { o["bond"] = p.bond.map(\.journal) }
                 return o
             }
         var out: [String: Any] = ["ev": "sum", "dur": durMs, "paths": Array(paths)]
@@ -363,6 +364,8 @@ enum JournalEvents {
         if s.slept >= 0 { out["slp"] = s.slept }
         let drops = s.drops.filter { $0.value > 0 }
         if !drops.isEmpty { out["drop"] = drops }
+        if s.white { out["white"] = 1 }
+        if s.vkOpen { out["vko"] = 1 }
         if missed > 0 { out["missed"] = missed }
         if let mem, !mem.isEmpty { out["mem"] = mem }
         return out
