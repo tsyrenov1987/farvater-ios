@@ -150,7 +150,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             out["footprint"] = fv_footprint()
             out["go"] = JSONObject(json: MobileMemoryJSON()).raw
             out["core"] = MobileVersion()
-            if MobileRunning() { out["status"] = JSONObject(json: MobileStatusJSON()).raw }
+            // The app's screens ask every 2 s: the core's light status (core 0f1ad1d) carries what they draw, under
+            // the same names, at about half the JSON and a third of the allocations; the journal keeps the full one.
+            if MobileRunning() { out["status"] = JSONObject(json: MobileScreenStatusJSON()).raw }
             if out["phase"] as? String == TunnelPhase.proving.rawValue {
                 out["progress"] = JSONObject(json: MobileProofProgress()).raw
             }
@@ -624,7 +626,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             refreshWhy = "net"
         }
         #if DEBUG
-            DebugLog.write(["ev": "network", "to": next, "leader": JSONObject(json: MobileStatusJSON()).string("leader")])
+            DebugLog.write(["ev": "network", "to": next, "leader": JSONObject(json: MobileScreenStatusJSON()).string("leader")])
         #endif
     }
 

@@ -364,7 +364,7 @@ final class TunnelController {
             }
             state = .on(proof: proof, sinceMs: Self.nowMs, fromSaved: false)
             while !Task.isCancelled {
-                status = CoreStatus(JSONObject(json: MobileStatusJSON()))
+                status = CoreStatus(JSONObject(json: MobileScreenStatusJSON()))
                 try? await Task.sleep(for: .seconds(2))
             }
         }

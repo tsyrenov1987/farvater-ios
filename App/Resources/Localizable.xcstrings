@@ -3606,13 +3606,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ GiB"
+            "value": "%1$@ GB"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ ГиБ"
+            "value": "%1$@ ГБ"
           }
         }
       }
@@ -3623,13 +3623,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ KiB"
+            "value": "%1$@ KB"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ КиБ"
+            "value": "%1$@ КБ"
           }
         }
       }
@@ -3640,13 +3640,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ MiB"
+            "value": "%1$@ MB"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ МиБ"
+            "value": "%1$@ МБ"
           }
         }
       }
@@ -3725,13 +3725,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater collects no personal data: no account, no analytics. Receipts stay on this iPhone. Each time you connect, a 256 KiB test file is downloaded through your path to prove delivery."
+            "value": "Farvater collects no personal data: no account, no analytics. Receipts stay on this iPhone. Each time you connect, a 256 KB test file is downloaded through your path to prove delivery."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater не собирает персональные данные: ни аккаунта, ни аналитики. Квитанции хранятся только на этом iPhone. При каждом подключении через ваш путь скачивается тестовый файл 256 КиБ — так проверяется доставка."
+            "value": "Farvater не собирает персональные данные: ни аккаунта, ни аналитики. Квитанции хранятся только на этом iPhone. При каждом подключении через ваш путь скачивается тестовый файл 256 КБ — так проверяется доставка."
           }
         }
       }

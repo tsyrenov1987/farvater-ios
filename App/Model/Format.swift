@@ -24,6 +24,7 @@ enum Fmt {
 
     private static func scaled(_ v: Double) -> String { num(v, decimals: v < 10 ? 1 : 0) }
 
+    /// Bytes by steps of 1024, as Orden counts a plan's gigabytes, written the way people write them: KB, MB, GB.
     static func bytes(_ n: Int64) -> String {
         if n < 1024 { return L("unit_b", String(n)) }
         if n < 1024 * 1024 { return L("unit_kib", scaled(Double(n) / 1024)) }
@@ -40,6 +41,6 @@ enum Fmt {
         Date(timeIntervalSince1970: TimeInterval(ms) / 1000).formatted(date: .omitted, time: .shortened)
     }
 
-    /// "Delivered 256 KiB in 0.9 s via Hysteria 2"
+    /// "Delivered 256 KB in 0.9 s via Hysteria 2"
     static func proofLine(_ p: Proof) -> String { L("proof_line", bytes(p.bytes), millis(p.ms), railNames[p.rail] ?? p.rail) }
 }

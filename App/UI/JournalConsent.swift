@@ -85,7 +85,7 @@ import SwiftUI
         "deny": "Don’t send",
         "row_on": "Journal for Orden: on",
         "row_off": "Journal for Orden: off",
-        "welcome": "No account, no analytics: receipts stay on this iPhone. Only with an Orden subscription, and only if you allow it, a connection journal goes to Orden. Each time you connect, a 256 KiB test file is downloaded through your path to prove delivery.",
+        "welcome": "No account, no analytics: receipts stay on this iPhone. Only with an Orden subscription, and only if you allow it, a connection journal goes to Orden. Each time you connect, a 256 KB test file is downloaded through your path to prove delivery.",
     ]
 
     private let journalRu = [
@@ -97,7 +97,7 @@ import SwiftUI
         "deny": "Не отправлять",
         "row_on": "Журнал для Orden: включён",
         "row_off": "Журнал для Orden: выключен",
-        "welcome": "Ни аккаунта, ни аналитики: квитанции хранятся только на этом iPhone. Только с подпиской Orden и только если вы разрешите, в Orden уходит журнал подключения. При каждом подключении через ваш путь скачивается тестовый файл 256 КиБ — так проверяется доставка.",
+        "welcome": "Ни аккаунта, ни аналитики: квитанции хранятся только на этом iPhone. Только с подпиской Orden и только если вы разрешите, в Orden уходит журнал подключения. При каждом подключении через ваш путь скачивается тестовый файл 256 КБ — так проверяется доставка.",
     ]
 #else
     extension View {
