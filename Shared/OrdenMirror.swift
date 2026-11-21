@@ -50,14 +50,28 @@ enum OrdenMirror {
         return (c.port.map { "\(h):\($0)" } ?? h).lowercased()
     }
 
-    /// Fetches `url` with `get` at each of its mirrors until one gives the catalogue (`ok`). When every one failed, the
-    /// doors of Orden's signed list (SignedDoors, given by `doors`) not tried yet are asked too: they may stand where
-    /// the built-in names were cut. When none of them answers either, the built-in names' failure is what is told.
-    static func walk<T>(_ url: String, ok: (T) -> Bool, doors: () -> [String], get: (String) -> T) -> T {
+    /// Orden's server refusing the code in words: the core puts the one-word body after the status (catalogue.refusalWord).
+    private static let refusal = #/HTTP 40[34]: (?:expired|revoked|monthly_limit|daily_limit)$/#
+
+    /// Whether a failed fetch of the Orden link `source` is Orden's own refusal of the code: its term is over, it was
+    /// revoked, or it ran into the month's or the day's limit. Every mirror is the same server and says the same, and a
+    /// saved copy is no use: the servers refuse the same key. fvlog 14–21.11 (Android): three people whose term had ended
+    /// retried the saved copy 1774 times in a week, never told why. Only the word counts, not the bare status: a
+    /// firewall's or a hosting's 403 says nothing about the code; nor does any other provider's answer.
+    static func refused(_ source: String, _ error: String) -> Bool {
+        path(source) != nil && error.trimmingCharacters(in: .whitespacesAndNewlines).firstMatch(of: refusal) != nil
+    }
+
+    /// Fetches `url` with `get` at each of its mirrors until one gives the catalogue (`ok`) or a failure every other
+    /// mirror would repeat (`stop`: Orden's refusal of the code, which a later name's timeout must not hide). When every
+    /// one failed otherwise, the doors of Orden's signed list (SignedDoors, given by `doors`) not tried yet are asked
+    /// too: they may stand where the built-in names were cut. When none of them answers either, the built-in names'
+    /// failure is what is told.
+    static func walk<T>(_ url: String, ok: (T) -> Bool, stop: (T) -> Bool = { _ in false }, doors: () -> [String], get: (String) -> T) -> T {
         let tries = urls(url)
         var got = get(tries[0])
-        for next in tries.dropFirst() where !ok(got) { got = get(next) }
-        if ok(got) { return got }
+        for next in tries.dropFirst() where !ok(got) && !stop(got) { got = get(next) }
+        if ok(got) || stop(got) { return got }
         for next in signed(url, doors: doors, tried: tries) {
             let more = get(next)
             if ok(more) { return more }

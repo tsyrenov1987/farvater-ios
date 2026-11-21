@@ -120,6 +120,32 @@ struct AccessCodeTests {
         #expect(w.asked == [OrdenMirror.urls(link)[0]])
     }
 
+    @Test func onlyOrdensRefusalInWordsEndsTheWalkAndOutranksTheSavedCopy() {
+        // fvlog 14–21.11: expired codes fell back to the saved catalogue and retried it all week.
+        let door = OrdenMirror.plainDoor + "/hsub/ORDEN-K7M2P-X9H4C"
+        for word in ["expired", "revoked", "monthly_limit", "daily_limit"] {
+            #expect(OrdenMirror.refused(link, "catalogue: HTTP 403: \(word)"))
+            #expect(OrdenMirror.refused(door, "catalogue: HTTP 403: \(word)"))
+        }
+        #expect(OrdenMirror.refused("https://viporden.online/sub/0123456789abcdef0123456789abcdef", "catalogue: HTTP 404: revoked"))
+        // A bare status (an older core, a firewall's page), another word, another failure: the saved copy is still tried.
+        for error in ["catalogue: HTTP 403", "catalogue: HTTP 404", "catalogue: HTTP 403: forbidden", "catalogue: HTTP 502: expired",
+                      "catalogue: HTTP 409: expired_soon", "Get \"https://joinorden.com/hsub/x\": EOF", ""] {
+            #expect(!OrdenMirror.refused(link, error))
+        }
+        // Another provider's link never stops on its words.
+        #expect(!OrdenMirror.refused("https://sub.example.com/s/abc", "catalogue: HTTP 403: expired"))
+        // The first mirror's refusal is told, not joinorden.com's timeout (cut in Russia, asked last).
+        var asked: [String] = []
+        let got = OrdenMirror.walk(link, ok: { (g: (url: String, error: String)) in g.error.isEmpty },
+                                   stop: { OrdenMirror.refused(link, $0.error) }, doors: { asked.append("list"); return [] }) {
+            asked.append($0)
+            return (url: $0, error: $0.hasPrefix("https://joinorden.com/") ? "timeout" : "catalogue: HTTP 403: expired")
+        }
+        #expect(got.error == "catalogue: HTTP 403: expired")
+        #expect(asked == [OrdenMirror.urls(link)[0]])
+    }
+
     @Test func aDoorTheMirrorsDoNotKnowIsNotKeptAsTheSource() {
         let door = "https://cdn2.cdn-tvzvezda-ru.ru/api/hsub/ORDEN-K7M2P-X9H4C"
         #expect(OrdenMirror.kept(link, fetchedFrom: "https://n.example/api/hsub/ORDEN-K7M2P-X9H4C") == door)

@@ -239,7 +239,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 CatalogueCache.save(f.text, for: c.source)
                 loaded.append(["source": c.source, "title": f.title, "paths": f.paths, "refreshed_ms": Self.nowMs])
                 providers.append(f.provider)
-            } else if let saved = CatalogueCache.load(for: c.source) ?? (c.saved.isEmpty ? nil : c.saved) {
+            } else if let saved = Self.savedCopy(c, f) {
                 texts.append(saved)
                 fromSaved = true
                 missed = true
@@ -297,6 +297,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     /// Every catalogue address at once: one that doesn't answer then costs its timeout once, not once per
     /// catalogue. nil for a catalogue given as text.
+    /// The saved copy of `c`'s catalogue, when the failure `f` leaves it of use. Orden's refusal of the code in words
+    /// (its term is over, revoked, a limit) does not: the servers refuse the same key, and the person is told why
+    /// instead of a tunnel that connects to nothing and retries all week.
+    private static func savedCopy(_ c: (source: String, saved: String), _ f: Fetched) -> String? {
+        #if ORDEN_CODE
+        if OrdenMirror.refused(c.source, f.error) { return nil }
+        #endif
+        return CatalogueCache.load(for: c.source) ?? (c.saved.isEmpty ? nil : c.saved)
+    }
+
     private static func fetchAll(_ sources: [String]) -> [Fetched?] {
         final class Results: @unchecked Sendable {
             let lock = NSLock()
@@ -308,7 +318,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             guard sources[i].isURL else { return }
             #if ORDEN_CODE
             // A saved Orden link: the mirror first, and Orden's signed doors when every one is cut.
-            let f = OrdenMirror.walk(sources[i], ok: { (f: Fetched) in f.ok }, doors: SignedDoors.fetch) {
+            let f = OrdenMirror.walk(sources[i], ok: { (f: Fetched) in f.ok }, stop: { OrdenMirror.refused(sources[i], $0.error) }, doors: SignedDoors.fetch) {
                 Fetched(JSONObject(json: MobileFetchCatalogue($0)))
             }
             #else

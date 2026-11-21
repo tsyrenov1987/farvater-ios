@@ -116,7 +116,7 @@ enum CoreBridge {
         // Orden's mirrors in order, and when all of them are cut, the doors of Orden's signed list (SignedDoors).
         let link = AccessCode.link(input) ?? input
         return await Task.detached {
-            var f = OrdenMirror.walk(link, ok: { (f: Fetched) in f.ok }, doors: SignedDoors.fetch) {
+            var f = OrdenMirror.walk(link, ok: { (f: Fetched) in f.ok }, stop: { OrdenMirror.refused(link, $0.error) }, doors: SignedDoors.fetch) {
                 Fetched(JSONObject(json: MobileImportCatalogue($0)))
             }
             if f.ok { f.source = OrdenMirror.kept(link, fetchedFrom: f.source) }
