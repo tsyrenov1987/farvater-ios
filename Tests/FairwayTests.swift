@@ -144,3 +144,57 @@ struct FairwayModelTests {
         #expect(FairwayModel.dotsPerSecond(1e9) == 24)
     }
 }
+
+/// The chart slows its frames only when nothing but the tide moves (аудит 21.11), as on Android.
+struct FairwayFramesTests {
+    private func path(_ id: String, leader: Bool = false, down: Int64 = 0) -> PathState {
+        PathState(
+            id: id, rail: "reality", server: "198.51.100.7:443", leader: leader, delivMean: 0.5, receipts: 3,
+            p90FirstByteMs: 500, tripped: "", trippedLeftMs: 0, served: 2, blocked: 1, asleep: false, upBytes: 0,
+            downBytes: down)
+    }
+
+    private func status(_ paths: PathState...) -> CoreStatus { CoreStatus(leader: "", flows: 0, paths: paths, recent: []) }
+
+    /// Steps the chart for `seconds` at 30 frames a second; returns the last frame's time.
+    private func run(_ f: Fairway, from: Double, seconds: Int) -> Double {
+        var t = from
+        for _ in 0..<(seconds * 30) {
+            t += 1.0 / 30
+            f.step(t)
+        }
+        return t
+    }
+
+    @Test func aSettledChartWithoutTrafficIsStill() {
+        let f = Fairway()
+        f.show(sea: .on, still: false)
+        f.feed(status(path("a", leader: true), path("b")), now: 1)
+        f.step(1.01)
+        #expect(f.moving)  // the fairways fade in
+        _ = run(f, from: 1.01, seconds: 10)
+        #expect(!f.moving)
+    }
+
+    @Test func trafficWakesTheChart() {
+        let f = Fairway()
+        f.show(sea: .on, still: false)
+        f.feed(status(path("a", leader: true), path("b")), now: 1)
+        let t = run(f, from: 1, seconds: 5)
+        #expect(!f.moving)
+        Thread.sleep(forTimeInterval: 0.01)  // the model reads rates between statuses a few ms apart at least
+        f.feed(status(path("a", leader: true, down: 400 * 1024), path("b")), now: t)
+        _ = run(f, from: t, seconds: 1)
+        #expect(f.moving)
+    }
+
+    @Test func aDuplicateFrameKeepsWhatTheLastStepSaid() {
+        let f = Fairway()
+        f.show(sea: .on, still: false)
+        f.feed(status(path("a", leader: true)), now: 1)
+        let t = run(f, from: 1, seconds: 5)
+        #expect(!f.moving)
+        f.step(t)  // a second chart asks for the same frame
+        #expect(!f.moving)
+    }
+}

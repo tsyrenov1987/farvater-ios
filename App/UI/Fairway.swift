@@ -135,6 +135,8 @@ final class Fairway {
     @ObservationIgnored private var leaderIn: CGFloat = 0
     @ObservationIgnored private var sea = Sea.proving
     @ObservationIgnored private var still = false
+    /// Whether anything but the tide moved on the last step; the chart's frames slow down when nothing does.
+    @ObservationIgnored private(set) var moving = true
 
     private(set) var hidden = 0
     private(set) var cables = 0
@@ -172,6 +174,7 @@ final class Fairway {
         let n = lanes.filter { $0.kind == .cable }.count
         if cables != n { cables = n }
         if still { settle() }
+        moving = true  // a fresh status may bring dots or vessels: the next step tells
     }
 
     private func settle() {
@@ -194,16 +197,21 @@ final class Fairway {
         last = now
         let nowMs = Self.nowMs
         let ease = CGFloat(1 - exp(-dt / 0.3))
+        var moves = false
         for (id, d) in drawn {
             d.y += (d.slot - d.y) * ease
+            if abs(d.slot - d.y) < 0.002 { d.y = d.slot }  // settled: the line stops moving
             d.alpha = min(max(d.alpha + CGFloat((d.gone ? -dt : dt) / 0.6), 0), 1)
             if d.gone && d.alpha == 0 {
                 drawn[id] = nil
                 continue
             }
             if !d.gone {
-                d.downOwed += FairwayModel.dotsPerSecond(model.down(id, nowMs: nowMs)) * dt
-                d.upOwed += FairwayModel.dotsPerSecond(model.up(id, nowMs: nowMs)) * dt / 2
+                let down = FairwayModel.dotsPerSecond(model.down(id, nowMs: nowMs))
+                let up = FairwayModel.dotsPerSecond(model.up(id, nowMs: nowMs))
+                d.downOwed += down * dt
+                d.upOwed += up * dt / 2
+                if down > 0 || up > 0 { moves = true }
             }
             while d.downOwed >= 1 {
                 d.downOwed -= 1
@@ -215,6 +223,7 @@ final class Fairway {
             }
             d.down.removeAll { now - $0.born > travelS }
             d.up.removeAll { now - $0.born > travelS }
+            if d.gone || d.y != d.slot || d.alpha < 1 || !d.down.isEmpty || !d.up.isEmpty { moves = true }
         }
         let due = waiting.filter { $0.start <= now }
         waiting.removeAll { $0.start <= now }
@@ -226,6 +235,7 @@ final class Fairway {
         }
         arrivals.removeAll { now - $0 > 1 }
         leaderIn = min(max(leaderIn + CGFloat((sea == .on ? dt : -dt) / 1.2), 0), 1)
+        moving = moves || !waiting.isEmpty || !ships.isEmpty || !arrivals.isEmpty || leaderIn > 0 && leaderIn < 1
     }
 
     fileprivate func draw(_ ctx: GraphicsContext, size: CGSize, now: Double, expanded: Bool, ground: Color, more: String?) {
@@ -451,6 +461,20 @@ final class Fairway {
     }
 }
 
+/// The chart's frames (аудит 21.11): 30 a second while anything but the tide moves (a quarter of what a 120 Hz screen
+/// would draw), 8 while only the tide drifts, as on Android, and one a second when the system asks for few.
+private struct ChartFrames: TimelineSchedule {
+    let fairway: Fairway
+
+    func entries(from start: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        var next = start
+        return AnyIterator {
+            defer { next += mode == .lowFrequency ? 1 : fairway.moving ? 1.0 / 30 : 1.0 / 8 }
+            return next
+        }
+    }
+}
+
 /// The live chart: on the status hero, where a tap opens it full screen, or full screen itself.
 struct LiveChart: View {
     let fairway: Fairway
@@ -466,8 +490,7 @@ struct LiveChart: View {
             if reduced {
                 TimelineView(.periodic(from: .now, by: 1)) { canvas($0.date, ground: ground, more: more) }
             } else {
-                // 30 frames a second: smooth for the chart, a quarter of what a 120 Hz screen would draw.
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { canvas($0.date, ground: ground, more: more) }
+                TimelineView(ChartFrames(fairway: fairway)) { canvas($0.date, ground: ground, more: more) }
             }
         }
         .onAppear { fairway.show(sea: sea, still: reduced) }
