@@ -9,8 +9,8 @@ APP = "6819430252"
 VER = sys.argv[1] if len(sys.argv) > 1 else "91"
 DRY = "--dry" in sys.argv
 NOTES = {
-    "ru": "В меню появились два пункта. «Проверка сервисов» показывает, отвечают ли через VPN YouTube, Instagram, WhatsApp, Telegram, ChatGPT и ещё пять сервисов; можно вписать и свой сайт. «Трафик» показывает, сколько прошло через VPN за 7 и 30 дней. Счёт ведётся на iPhone и никуда не отправляется.",
-    "en-US": "Two new items in the menu. Service check shows whether YouTube, Instagram, WhatsApp, Telegram, ChatGPT and five more services answer through the VPN; you can type in your own site too. Traffic shows how much went through the VPN over 7 and 30 days. The count is kept on the iPhone and is not sent anywhere.",
+    "ru": "В меню появились два пункта. «Проверка сервисов» показывает, какие из десяти популярных сайтов отвечают через VPN; можно вписать и свой адрес. «Трафик» показывает, сколько прошло через VPN за 7 и 30 дней. Счёт ведётся на iPhone и никуда не отправляется. Проверьте оба пункта при включённом VPN.",
+    "en-US": "Two new items in the menu. Service check shows which of ten popular sites answer through the VPN; you can type in your own address too. Traffic shows how much went through the VPN over 7 and 30 days. The count is kept on the iPhone and is not sent anywhere. Please try both with the VPN on.",
 }
 
 def build():
