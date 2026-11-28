@@ -22,6 +22,12 @@ enum TunnelState: Equatable {
         }
     }
 
+    /// Traffic is routed.
+    var isOn: Bool {
+        if case .on = self { return true }
+        return false
+    }
+
     var working: Bool {
         switch self {
         case .loading, .proving: return true
@@ -190,6 +196,12 @@ final class TunnelController {
             let data = await Self.send(session, TunnelIPC.request(.receipts))
         else { return [] }
         return JSONObject(data: data).raw["receipts"] as? [[String: Any]] ?? []
+    }
+
+    /// Has the running tunnel add what it carried up to now to the day's count (`TrafficLog`).
+    func noteTraffic() async {
+        guard let session = manager?.connection as? NETunnelProviderSession else { return }
+        _ = await Self.send(session, TunnelIPC.request(.traffic))
     }
 
     private func statusChanged() {

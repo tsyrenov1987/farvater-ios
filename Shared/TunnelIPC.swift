@@ -30,9 +30,10 @@ enum TunnelIPC {
     }
 
     /// Requests. "state" is the full snapshot; "progress" is the cheap one polled during the delivery proof;
-    /// "receipts" carries the whole receipt history (the journal export).
+    /// "receipts" carries the whole receipt history (the journal export); "traffic" has the tunnel count the bytes
+    /// it carried up to now (`TrafficLog`) and answers with nothing.
     enum Op: String {
-        case state, progress, receipts
+        case state, progress, receipts, traffic
         #if DEBUG
             /// Debug builds only: stops the core and leaves the packet loop up, as a crashed core would.
             case die

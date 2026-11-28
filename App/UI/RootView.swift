@@ -4,9 +4,18 @@ import WidgetKit
 /// The policy the store listing links to; reachable from inside the app too.
 let privacyURL = URL(string: "https://ntsautosiga.com/farvater/privacy-ios/")!
 
+/// -reach-on has the service check ask without a tunnel, for screenshots.
+private var reachForced: Bool {
+    #if DEBUG
+    return CommandLine.arguments.contains("-reach-on")
+    #else
+    return false
+    #endif
+}
+
 private enum Sheet: Identifiable {
     /// `importing`: the catalogue to replace (nil: a new one) and the text the sheet starts with.
-    case importing(Int?, String), catalogues, how, licenses, pro, rules, direct
+    case importing(Int?, String), catalogues, how, licenses, pro, rules, direct, reach, traffic
     /// The invite link whose QR code is open.
     case invite(URL)
 
@@ -19,6 +28,8 @@ private enum Sheet: Identifiable {
         case .pro: return "pro"
         case .rules: return "rules"
         case .direct: return "direct"
+        case .reach: return "reach"
+        case .traffic: return "traffic"
         case .invite: return "invite"
         }
     }
@@ -101,6 +112,8 @@ struct RootView: View {
             case .pro: ProSheet()
             case .rules: RulesSheet { Task { await tunnel.setOnDemand(pro.isPro ? rules.rules : []) } }
             case .direct: DirectSheet(apply: cataloguesChanged)
+            case .reach: ReachSheet(on: tunnel.state.isOn || reachForced)
+            case .traffic: TrafficSheet(refresh: tunnel.noteTraffic)
             case .invite(let link): InviteSheet(link: link)
             }
         }
@@ -135,7 +148,7 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -tab N and -sheet import|catalogues|how|licenses|pro|rules|direct open a screen for screenshots.
+                // -tab N and -sheet import|catalogues|how|licenses|pro|rules|direct|reach|traffic open a screen for screenshots.
                 tab = UserDefaults.standard.integer(forKey: "tab")
                 switch UserDefaults.standard.string(forKey: "sheet") {
                 case "import": sheet = .importing(0, catalogue.source ?? "")
@@ -145,6 +158,8 @@ struct RootView: View {
                 case "pro": sheet = .pro
                 case "rules": sheet = .rules
                 case "direct": sheet = .direct
+                case "reach": sheet = .reach
+                case "traffic": sheet = .traffic
                 default: break
                 }
             }
@@ -188,6 +203,8 @@ struct RootView: View {
             Button { sheet = .how } label: { Label(L("how_it_works"), systemImage: "info.circle") }
             Button { sheet = pro.isPro ? .rules : .pro } label: { Label(L("rules"), systemImage: "dot.radiowaves.left.and.right") }
             Button { sheet = .direct } label: { Label(L("direct"), systemImage: "arrow.uturn.right") }
+            Button { sheet = .reach } label: { Label(L("reach_title"), systemImage: "checklist") }
+            Button { sheet = .traffic } label: { Label(L("traffic_title"), systemImage: "chart.bar") }
             Button { sheet = .pro } label: { Label(L("pro"), systemImage: "sparkles") }
             Button { sheet = .licenses } label: { Label(L("licenses"), systemImage: "doc.text") }
             Divider()

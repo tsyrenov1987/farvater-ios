@@ -32,6 +32,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private static let heartbeat: TimeInterval = 60
 
     private let lock = NSLock()
+    /// What the core's byte counters said at the last look (`noteTraffic`). Guarded by trafficLock.
+    private var trafficMeter = TrafficMeter()
+    private let trafficLock = NSLock()
     // Guarded by lock.
     private var snapshot: [String: Any] = ["phase": TunnelPhase.loading.rawValue]
     /// The catalogues loaded from their addresses on this start, for the app.
@@ -133,6 +136,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let op = TunnelIPC.Op(rawValue: JSONObject(data: messageData).string("op")) ?? .state
         var out: [String: Any]
         switch op {
+        case .traffic:
+            noteTraffic()
+            out = [:]
         case .receipts:
             out = ["receipts": JSONObject.array(json: MobileReceiptsJSON()).map(\.raw)]
         case .progress:
@@ -482,6 +488,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "app.farvater.tunnel.watchdog"))
         var misses = 0
         var beat = Date()
+        var counted = Date()
         // Leeway lets iOS fold the tick into other wakeups instead of waking the CPU on its own.
         timer.schedule(deadline: .now() + Self.watchdogInterval, repeating: Self.watchdogInterval, leeway: .milliseconds(500))
         timer.setEventHandler { [weak self] in
@@ -498,6 +505,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             #endif
             misses = alive ? 0 : misses + 1
             if alive { self.refreshIfDue() }
+            if alive && Date().timeIntervalSince(counted) >= Self.heartbeat {
+                counted = Date()
+                self.noteTraffic()
+            }
             let quiet = Date().timeIntervalSince(beat)
             if alive && quiet >= Self.heartbeat, var t = WidgetShared.tunnel {
                 beat = Date()
@@ -516,9 +527,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         timer.resume()
     }
 
+    /// Adds what the core carried since the last look to the day's count (`TrafficLog`): once a minute, when the app
+    /// asks, and as the tunnel goes down.
+    private func noteTraffic() {
+        guard MobileRunning() else { return }
+        let paths = CoreStatus(JSONObject(json: MobileScreenStatusJSON())).paths
+        trafficLock.withLock {
+            let d = trafficMeter.since(up: paths.reduce(0) { $0 + $1.upBytes }, down: paths.reduce(0) { $0 + $1.downBytes })
+            guard d.up + d.down > 0 else { return }
+            var log = TrafficLog(json: WidgetShared.traffic)
+            log.add(day: TrafficLog.today(), up: d.up, down: d.down)
+            WidgetShared.traffic = log.json
+        }
+    }
+
     /// Stops the packet loop, then the switchboard (which also ends a delivery proof in flight), for `why`. Safe to repeat.
     private func teardown(_ why: String) {
         breath.stop(why)
+        noteTraffic()
         journalDown(why)
         watchdog?.cancel()
         watchdog = nil
