@@ -6,11 +6,11 @@ from asc_meta import call
 
 KID = "LUKM9ZFYP5"
 APP = "6819430252"
-VER = sys.argv[1] if len(sys.argv) > 1 else "90"
+VER = sys.argv[1] if len(sys.argv) > 1 else "91"
 DRY = "--dry" in sys.argv
 NOTES = {
-    "ru": "Пока соединение простаивает, приложение почти молчит: служебные сигналы Kilvater больше не идут с ровным интервалом, по которому их легко заметить. Hysteria 2 реже проверяет связь в тишине. Проверьте, что Kilvater и Hysteria 2 держат соединение после долгого простоя.",
-    "en-US": "While the connection is idle, the app stays almost silent: Kilvater keepalive signals no longer come at an even interval that is easy to spot. Hysteria 2 checks the link less often when nothing is going on. Please check that Kilvater and Hysteria 2 hold the connection after a long idle period.",
+    "ru": "В меню появились два пункта. «Проверка сервисов» показывает, отвечают ли через VPN YouTube, Instagram, WhatsApp, Telegram, ChatGPT и ещё пять сервисов; можно вписать и свой сайт. «Трафик» показывает, сколько прошло через VPN за 7 и 30 дней. Счёт ведётся на iPhone и никуда не отправляется.",
+    "en-US": "Two new items in the menu. Service check shows whether YouTube, Instagram, WhatsApp, Telegram, ChatGPT and five more services answer through the VPN; you can type in your own site too. Traffic shows how much went through the VPN over 7 and 30 days. The count is kept on the iPhone and is not sent anywhere.",
 }
 
 def build():
