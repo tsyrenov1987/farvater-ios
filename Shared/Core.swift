@@ -78,7 +78,7 @@ enum Core {
 
     /// The phone moved to another network (`NetworkKey`): the pilot resumes what it knows of it.
     static func setNetwork(_ network: String) {
-        lock.withLock { run }?.fan.pilot.enter(networkKey(network))
+        lock.withLock { run }?.fan.moved(to: networkKey(network))
     }
 
     /// The catalogue fetched again: paths that changed are built anew, with what was learned of them kept, and flows
