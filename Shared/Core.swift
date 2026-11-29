@@ -172,8 +172,8 @@ enum Core {
                 "id": s.id, "rail": s.rail, "server": r.server(s.id), "leader": s.leads, "deliv_mean": s.promise,
                 "receipts": c.n, "p90_first_byte_ms": c.p90, "tripped": s.tripped?.rawValue ?? "",
                 "tripped_left_ms": Int64(s.back * 1000), "served": s.served, "blocked": s.blocked, "asleep": false,
-                "up_bytes": c.up, "down_bytes": c.down, "vol": [String: Any](), "answer_ms": c.answer, "answer_n": c.answers,
-                "goodput_bps": 0, "bond": [Any](),
+                "up_bytes": c.up, "down_bytes": c.down, "vol": book.volume(s.id), "answer_ms": c.answer, "answer_n": c.answers,
+                "goodput_bps": Int64(s.goodput), "bond": Self.bondLegs(r.fan.route(s.id)),
             ]
         }
         let flows = r.stack.map { $0.counts.tcp + $0.counts.udp } ?? 0
@@ -182,8 +182,27 @@ enum Core {
             "recent_receipts": book.recent(receipts).map(\.json),
             "served": paths.reduce(0) { $0 + ($1["served"] as? Int ?? 0) },
             "blocked": paths.reduce(0) { $0 + ($1["blocked"] as? Int ?? 0) },
-            "slept": book.slept, "drops": [String: Any](), "white": pilot.currentNetwork.hasSuffix(":wl"), "vk_open": pilot.vkOpen,
+            "slept": book.slept, "drops": Self.drops(pilot.drops), "white": pilot.currentNetwork.hasSuffix(":wl"), "vk_open": pilot.vkOpen,
         ])
+    }
+
+    /// The legs of a bond as the journal counts them; empty for any other path.
+    private static func bondLegs(_ route: Engine.Route?) -> [[String: Any]] {
+        guard let bond = route as? BondClient else { return [] }
+        return bond.legCounts.map { l in
+            var o: [String: Any] = ["leg": l.leg, "d": l.down, "u": l.up]
+            for (k, v) in [("drop", l.drops), ("back", l.backs), ("fail", l.fails), ("hg", l.hedges), ("rx", l.retx)] where v > 0 {
+                o[k] = v
+            }
+            return o
+        }
+    }
+
+    /// The receipts the pilot left out, by why, with every why the journal knows, the ones this core never has at 0.
+    private static func drops(_ counted: [String: Int]) -> [String: Int] {
+        var out = ["sleep": 0, "blocked": 0, "netchange": 0, "netdown": 0, "dst": 0]
+        for (k, v) in counted { out[k, default: 0] += v }
+        return out
     }
 
     /// The pilot's decisions as `{Act, AtMs, Path, Why}`: "leader: x (why)" is a `lead_change`, "x: tripped, sign" a
@@ -563,7 +582,11 @@ private final class Book: @unchecked Sendable {
     private let lock = NSLock()
     private var ring: [Entry] = []
     private var per: [String: (n: Int, up: Int64, down: Int64, answers: [Int64])] = [:]
+    /// Answered flows by the bytes that came down, on the steps of the volume ladder: cut by a reset, stalled, ended.
+    private var vol: [String: [String: [Int]]] = [:]
     private(set) var slept = 0
+    /// Under 4 KB, 12 KB, 28 KB, 256 KB, 4 MB, 32 MB, 128 MB, and beyond.
+    private static let ladder = [4 << 10, 12 << 10, 28 << 10, 256 << 10, 4 << 20, 32 << 20, 128 << 20]
 
     func file(_ r: Engine.Receipt) {
         lock.withLock {
@@ -579,10 +602,24 @@ private final class Book: @unchecked Sendable {
             }
             per[r.path] = p
             if r.straddled { slept += 1 }
+            if r.answer != nil, !r.straddled {
+                let kind = r.end == .reset ? "flow_reset" : (r.end == .timeout || r.end == .abandoned || r.stalls > 0 ? "flow_stall" : "flow_ended")
+                let step = Self.ladder.firstIndex { r.down < $0 } ?? Self.ladder.count
+                var steps = vol[r.path, default: [:]][kind] ?? Array(repeating: 0, count: Self.ladder.count + 1)
+                steps[step] += 1
+                vol[r.path, default: [:]][kind] = steps
+            }
         }
     }
 
     func recent(_ n: Int) -> [Entry] { lock.withLock { Array(ring.suffix(n)) } }
+
+    /// The path's volume lists, each cut after its last step that counted anything.
+    func volume(_ path: String) -> [String: [Int]] {
+        lock.withLock {
+            (vol[path] ?? [:]).mapValues { steps in Array(steps.prefix((steps.lastIndex { $0 > 0 } ?? -1) + 1)) }
+        }
+    }
 
     func counts(_ path: String) -> Counts {
         lock.withLock {
