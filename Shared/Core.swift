@@ -182,7 +182,7 @@ enum Core {
             "recent_receipts": book.recent(receipts).map(\.json),
             "served": paths.reduce(0) { $0 + ($1["served"] as? Int ?? 0) },
             "blocked": paths.reduce(0) { $0 + ($1["blocked"] as? Int ?? 0) },
-            "slept": book.slept, "drops": [String: Any](), "white": pilot.currentNetwork.hasSuffix(":wl"), "vk_open": false,
+            "slept": book.slept, "drops": [String: Any](), "white": pilot.currentNetwork.hasSuffix(":wl"), "vk_open": pilot.vkOpen,
         ])
     }
 
@@ -457,6 +457,7 @@ private final class Run: @unchecked Sendable {
         guard !listing.cards.isEmpty else { throw EngineError.transport("catalogue: no paths") }
         let fan = Fan(listing, memory: memory)
         guard !fan.paths.isEmpty else { throw EngineError.transport("catalogue: no path this build can carry") }
+        fan.zone = Zone(listing)
         held = (listing, fan)
         gate = Gate(fan)
         split = Split(paths: gate, rules: Run.rules(listing, own: own))
@@ -488,12 +489,16 @@ private final class Run: @unchecked Sendable {
 
     /// Builds the new catalogue's paths with what was learned of the old ones, on the same network.
     func reload(_ listing: Listing, own: [String]) throws -> Int {
-        let old = fan.pilot
+        let (was, wasFan) = lock.withLock { held }
+        let old = wasFan.pilot
         let next = Fan(listing, memory: old.remembered())
         guard !next.paths.isEmpty else { throw EngineError.transport("catalogue: no path this build can carry") }
         watch(next)
         let net = old.currentNetwork
         if !net.isEmpty { next.pilot.enter(net) }
+        // The network's answer carries over; the same sites keep their schedule.
+        next.zone = listing.control == was.control ? wasFan.zone : Zone(listing)
+        if let v = wasFan.zone?.verdict, v != .unknown { next.pilot.heard(v) }
         lock.withLock { held = (listing, next) }
         gate.turn(to: next)
         split.rules = Run.rules(listing, own: own)
