@@ -1,4 +1,3 @@
-import FarvaterCore
 import Foundation
 import Observation
 
@@ -117,21 +116,21 @@ enum CoreBridge {
         let link = AccessCode.link(input) ?? input
         return await Task.detached {
             var f = OrdenMirror.walk(link, ok: { (f: Fetched) in f.ok }, stop: { OrdenMirror.refused(link, $0.error) }, doors: SignedDoors.fetch) {
-                Fetched(JSONObject(json: MobileImportCatalogue($0)))
+                Fetched(JSONObject(json: Core.importCatalogue($0)))
             }
             if f.ok { f.source = OrdenMirror.kept(link, fetchedFrom: f.source) }
             return f
         }.value
         #else
-        return await Task.detached { Fetched(JSONObject(json: MobileImportCatalogue(input))) }.value
+        return await Task.detached { Fetched(JSONObject(json: Core.importCatalogue(input))) }.value
         #endif
     }
 
-    static var version: String { MobileVersion() }
+    static var version: String { Core.version }
 
     /// The site names the core keeps from what was typed or pasted ("https://Online.Sberbank.ru/x" becomes
     /// "online.sberbank.ru"); anything that is no site is left out.
     static func directNames(_ input: String) -> [String] {
-        (try? JSONSerialization.jsonObject(with: Data(MobileDirectNames(input).utf8))) as? [String] ?? []
+        Core.directNames(input)
     }
 }

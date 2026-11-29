@@ -1,4 +1,3 @@
-import FarvaterCore
 import UIKit
 
 /// Names the phone to subscription providers (x-hwid and the like) before a fetch: panels that limit devices count
@@ -8,6 +7,6 @@ enum CoreDevice {
         var u = utsname()
         uname(&u)
         let model = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-        MobileSetDevice(UIDevice.current.identifierForVendor?.uuidString ?? "", "iOS", UIDevice.current.systemVersion, model)
+        Core.setDevice(id: UIDevice.current.identifierForVendor?.uuidString ?? "", system: "iOS", version: UIDevice.current.systemVersion, model: model)
     }
 }

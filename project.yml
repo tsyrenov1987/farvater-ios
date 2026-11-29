@@ -14,8 +14,9 @@ settings:
     CURRENT_PROJECT_VERSION: "21"
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
-    # The core and hev are built for Apple silicon only (scripts/build-*.sh).
-    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+packages:
+  FarvaterEngine:
+    path: ../farvater-engine
 fileGroups:
   - App/Farvater.storekit
 targets:
@@ -45,8 +46,8 @@ targets:
     dependencies:
       - target: FarvaterTunnel
       - target: FarvaterWidget
-      - framework: Frameworks/FarvaterCore.xcframework
-        embed: false
+      - package: FarvaterEngine
+        product: Engine
   FarvaterTunnel:
     type: app-extension
     platform: iOS
@@ -66,10 +67,8 @@ targets:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
     dependencies:
-      - framework: Frameworks/FarvaterCore.xcframework
-        embed: false
-      - framework: Frameworks/HevSocks5Tunnel.xcframework
-        embed: false
+      - package: FarvaterEngine
+        product: Engine
   FarvaterWidget:
     type: app-extension
     platform: iOS

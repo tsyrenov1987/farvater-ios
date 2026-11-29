@@ -14,7 +14,7 @@ enum TunnelIPC {
     /// The single catalogue of a configuration saved by version 0.1.0 (1); iOS may still start the tunnel from one.
     static let sourceKey = "source"
     static let savedKey = "saved"
-    /// The sites the core connects to around every path, over the phone's own network (`MobileSetDirect`).
+    /// The sites the core connects to around every path, over the phone's own network (`Core.setDirect`).
     static let directKey = "direct"
 
     /// The catalogues in a `providerConfiguration`, in order: each source with its saved copy ("" when none).

@@ -56,7 +56,7 @@ extension Fetched {
 }
 
 /// When the extension fetches the catalogues again while the tunnel runs. A server that moves to another address
-/// is in the next catalogue, and the core takes it with no reconnect (`MobileReload`).
+/// is in the next catalogue, and the core takes it with no reconnect (`Core.reload`).
 enum CatalogueSchedule {
     /// The provider says nothing: once an hour.
     static let hourly: TimeInterval = 60 * 60

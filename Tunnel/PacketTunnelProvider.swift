@@ -1,5 +1,4 @@
-import FarvaterCore
-import HevSocks5Tunnel
+import Engine
 import Network
 import NetworkExtension
 import WidgetKit
@@ -12,14 +11,6 @@ import WidgetKit
 /// A watchdog takes the tunnel down when the packet loop or the switchboard stops answering:
 /// the phone must never show a VPN as up while nothing carries its traffic.
 final class PacketTunnelProvider: NEPacketTunnelProvider {
-    /// The Go runtime's share of the extension's ~50 MiB; hev, Swift and the system take the rest.
-    private static let goMemoryLimit: Int64 = 28 << 20
-    /// Past this the core collects at once and gives free memory back (`MobileSetMemoryValve`): the soft limit can
-    /// lag a burst, and the system kills the extension at about 50 MiB. The footprint runs about 7 MiB above what
-    /// the runtime holds, so the line sits below the 42 MiB `memHighFootprint`: in the fleet's journal (11.11) every
-    /// memhi on builds 43 and 44 held 35–41 MiB in Go, of it 18–25 MiB heap, and at 38 MiB the valve never opened.
-    /// Summaries passed 33 MiB in about one in a hundred.
-    private static let goMemoryValve: Int64 = 33 << 20
     /// A footprint this close to the system's limit is written down at once (`Journal.memHigh`), at most once a
     /// minute: if the extension is killed next, the journal still says what it held and what the core was doing.
     private static let memHighFootprint: UInt64 = 42 << 20
@@ -41,9 +32,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var refreshed: [[String: Any]] = []
     private var stopping = false
     private var pendingStart: ((Error?) -> Void)?
-    private var hevRunning = false
+    /// The packet loop runs: packets from the phone go into the engine's stack.
+    private var looping = false
     private var peakFootprint: UInt64 = 0
-    /// The Go runtime's memory report taken at that peak: how much of it was the core's.
+    /// The core's memory report taken at that peak.
     private var peakGo: [String: Any] = [:]
     /// The footprint's peak in each minute since the last summary, in KiB, and the minute being sampled.
     private var minutePeaks: [UInt64] = []
@@ -52,8 +44,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// The phase the widget was last told.
     private var shownPhase = ""
 
-    private var socksPort = 0
-    private var hevThread: Thread?
+    private var stack: PacketStack?
     private var watchdog: DispatchSourceTimer?
     private let retryWake = DispatchSemaphore(value: 0)
     private let paths = NWPathMonitor()
@@ -87,15 +78,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             lastBreath = prev
         }
         breath.start { [weak self] in
-            guard let self else { return Breath.Sample(phase: "gone", hev: false, routed: false) }
+            guard let self else { return Breath.Sample(phase: "gone", loop: false, routed: false) }
             return self.lock.withLock {
-                Breath.Sample(phase: self.snapshot["phase"] as? String ?? "", hev: self.hevRunning, routed: self.routed)
+                Breath.Sample(phase: self.snapshot["phase"] as? String ?? "", loop: self.looping, routed: self.routed)
             }
         }
         publish(TunnelPhase.loading.rawValue)
         #if DEBUG
             DebugLog.write(["ev": "start"])
-            // A Go panic prints its trace to stderr and exits with no crash report: keep stderr in a file.
+            // What the process prints before it dies is kept in a file.
             if let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
                 .appendingPathComponent("stderr.log")
             {
@@ -140,10 +131,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             noteTraffic()
             out = [:]
         case .receipts:
-            out = ["receipts": JSONObject.array(json: MobileReceiptsJSON()).map(\.raw)]
+            out = ["receipts": JSONObject.array(json: Core.receiptsJSON()).map(\.raw)]
         case .progress:
             out = lock.withLock { snapshot }
-            out["progress"] = JSONObject(json: MobileProofProgress()).raw
+            out["progress"] = JSONObject(json: Core.proofProgress()).raw
         case .state:
             sampleFootprint()
             out = lock.withLock {
@@ -154,23 +145,23 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 return s
             }
             out["footprint"] = fv_footprint()
-            out["go"] = JSONObject(json: MobileMemoryJSON()).raw
-            out["core"] = MobileVersion()
-            // The app's screens ask every 2 s: the core's light status (core 0f1ad1d) carries what they draw, under
-            // the same names, at about half the JSON and a third of the allocations; the journal keeps the full one.
-            if MobileRunning() { out["status"] = JSONObject(json: MobileScreenStatusJSON()).raw }
+            out["go"] = JSONObject(json: Core.memoryJSON()).raw
+            out["core"] = Core.version
+            // The app's screens ask every 2 s: the light status carries what they draw, with fewer receipts than the
+            // journal's full one.
+            if Core.running { out["status"] = JSONObject(json: Core.screenStatusJSON()).raw }
             if out["phase"] as? String == TunnelPhase.proving.rawValue {
-                out["progress"] = JSONObject(json: MobileProofProgress()).raw
+                out["progress"] = JSONObject(json: Core.proofProgress()).raw
             }
         #if DEBUG
             case .die:
                 DebugLog.write(["ev": "die", "fp": fv_footprint()])
-                MobileStop()
+                Core.stop()
                 DebugLog.write(["ev": "die_done", "fp": fv_footprint()])
                 // What the process does in the seconds after: a jump in memory would mean a jetsam kill.
                 Thread.detachNewThread {
                     for _ in 0..<100 {
-                        DebugLog.write(["ev": "fp", "fp": fv_footprint(), "go": JSONObject(json: MobileMemoryJSON()).int("total")])
+                        DebugLog.write(["ev": "fp", "fp": fv_footprint(), "go": JSONObject(json: Core.memoryJSON()).int("total")])
                         Thread.sleep(forTimeInterval: 0.1)
                     }
                 }
@@ -195,7 +186,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
 
         private static func journalCount(_ act: String) -> Int {
-            JSONObject.array(json: MobileJournalJSON()).filter { $0.string("Act") == act }.count
+            JSONObject.array(json: Core.journalJSON()).filter { $0.string("Act") == act }.count
         }
     #endif
 
@@ -225,8 +216,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let catalogues = TunnelIPC.catalogues(conf)
         guard !catalogues.isEmpty else { return fail(.noCatalogue) }
         journalStart(catalogues.map(\.source))
-        // After the journal took the last one: the runtime writes the next panic over an empty file.
-        _ = MobileSetCrashFile(Self.crashFile?.path ?? "", nil)
         CoreDevice.set()
         let fetched = Self.fetchAll(catalogues.map(\.source))
         if isStopping { return }
@@ -267,21 +256,19 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         guard !texts.isEmpty else { return fail(.catalogue, catalogueError) }
         var text = texts[0]
         if texts.count > 1 {
-            let merged = JSONObject(json: MobileMergeCatalogues(Self.jsonArray(texts)))
+            let merged = JSONObject(json: Core.mergeCatalogues(Self.jsonArray(texts)))
             guard merged.bool("ok") else { return fail(.catalogue, merged.string("error")) }
             text = merged.string("text")
         }
 
         _ = firstPath.wait(timeout: .now() + 1)
-        MobileSetMemoryLimit(Self.goMemoryLimit)
-        MobileSetMemoryValve(Self.goMemoryValve)
-        MobileSetMemoryFile(Self.memoryFile?.path ?? "")
-        MobileSetDirect((conf[TunnelIPC.directKey] as? [String] ?? []).joined(separator: "\n"))
+        Core.setMemoryFile(Self.memoryFile)
+        Core.setDirect(conf[TunnelIPC.directKey] as? [String] ?? [])
         let net = network(paths.currentPath) ?? ""
         do {
-            socksPort = try startCore(text, network: net)
+            try Core.start(text, network: net)
         } catch {
-            return fail(.catalogue, (error as NSError).localizedDescription)
+            return fail(.catalogue, Core.describe(error))
         }
         lock.withLock { toldNetwork = net }
         journalNetwork(net)
@@ -292,7 +279,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         var lastError = ""
         while !isStopping {
             set(["phase": TunnelPhase.proving.rawValue, "attempt": attempt, "error": lastError])
-            let proof = JSONObject(json: MobileProveDelivery("", Self.proofTimeoutMs))
+            let proof = JSONObject(json: Core.proveDelivery(timeoutMs: Self.proofTimeoutMs))
             if isStopping { return }
             journalProof(proof, attempt: attempt)
             if proof.bool("ok") { return route(proof, fromSaved: fromSaved) }
@@ -327,10 +314,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             #if ORDEN_CODE
             // A saved Orden link: the mirror first, and Orden's signed doors when every one is cut.
             let f = OrdenMirror.walk(sources[i], ok: { (f: Fetched) in f.ok }, stop: { OrdenMirror.refused(sources[i], $0.error) }, doors: SignedDoors.fetch) {
-                Fetched(JSONObject(json: MobileFetchCatalogue($0)))
+                Fetched(JSONObject(json: Core.fetchCatalogue($0)))
             }
             #else
-            let f = Fetched(JSONObject(json: MobileFetchCatalogue(sources[i])))
+            let f = Fetched(JSONObject(json: Core.fetchCatalogue(sources[i])))
             #endif
             results.lock.withLock { results.items[i] = f }
         }
@@ -339,21 +326,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     private static func jsonArray(_ strings: [String]) -> String {
         (try? JSONSerialization.data(withJSONObject: strings)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
-    }
-
-    /// Starts the switchboard on a random loopback port, retrying if the port is taken.
-    private func startCore(_ text: String, network: String) throws -> Int {
-        var last: NSError?
-        for _ in 0..<5 {
-            let port = Int.random(in: 20_000..<60_000)
-            var err: NSError?
-            if MobileStart(text, port, network, &err) { return port }
-            guard let err, err.localizedDescription.contains("address already in use") else {
-                throw err ?? Self.error(.catalogue, "start")
-            }
-            last = err
-        }
-        throw last ?? Self.error(.catalogue, "start")
     }
 
     private func route(_ proof: JSONObject, fromSaved: Bool) {
@@ -366,13 +338,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         done.wait()
         if isStopping { return }
         if let settingsError { return fail(.establish, settingsError.localizedDescription) }
-        let fd = fv_tun_fd()
-        guard fd >= 0 else { return fail(.establish, "no utun descriptor") }
-        let config = HevConfig.yaml(socksPort: socksPort, user: MobileSocksUser(), pass: MobileSocksPass())
-        startHev(config, fd: fd)
-        // A bad config ends hev at once; give it that moment before calling the tunnel up.
-        Thread.sleep(forTimeInterval: 0.2)
-        guard lock.withLock({ hevRunning }) else { return fail(.tunnel) }
+        guard startLoop() else { return fail(.tunnel) }
         set([
             "phase": TunnelPhase.on.rawValue, "proof": proof.raw, "since_ms": Self.nowMs, "from_saved": fromSaved,
         ])
@@ -384,29 +350,45 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     private static func networkSettings() -> NEPacketTunnelNetworkSettings {
         let s = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
-        let v4 = NEIPv4Settings(addresses: [HevConfig.tunV4], subnetMasks: ["255.255.255.255"])
+        let v4 = NEIPv4Settings(addresses: [TunConfig.tunV4], subnetMasks: ["255.255.255.255"])
         v4.includedRoutes = [NEIPv4Route.default()]
         s.ipv4Settings = v4
-        let v6 = NEIPv6Settings(addresses: [HevConfig.tunV6], networkPrefixLengths: [128])
+        let v6 = NEIPv6Settings(addresses: [TunConfig.tunV6], networkPrefixLengths: [128])
         v6.includedRoutes = [NEIPv6Route.default()]
         s.ipv6Settings = v6
-        let dns = NEDNSSettings(servers: [HevConfig.dns])
+        let dns = NEDNSSettings(servers: [TunConfig.dns])
         dns.matchDomains = [""]
         s.dnsSettings = dns
-        s.mtu = NSNumber(value: HevConfig.mtu)
+        s.mtu = NSNumber(value: TunConfig.mtu)
         return s
     }
 
-    private func startHev(_ config: String, fd: Int32) {
-        lock.withLock { hevRunning = true }
-        let thread = Thread { [weak self] in
-            let bytes = Array(config.utf8)
-            _ = bytes.withUnsafeBufferPointer { hev_socks5_tunnel_main_from_str($0.baseAddress, UInt32($0.count), fd) }
-            self?.lock.withLock { self?.hevRunning = false }
+    /// Joins the tunnel's packets to the engine's stack: what the phone sends goes in, what the stack answers goes
+    /// back. False when the core is not running.
+    private func startLoop() -> Bool {
+        let flow = packetFlow
+        guard let stack = Core.attach(mtu: TunConfig.mtu, output: { packets in
+            flow.writePackets(packets, withProtocols: packets.map(Self.family))
+        }) else { return false }
+        lock.withLock {
+            looping = true
+            self.stack = stack
         }
-        thread.name = "hev-socks5-tunnel"
-        hevThread = thread
-        thread.start()
+        readPackets(into: stack)
+        return true
+    }
+
+    private func readPackets(into stack: PacketStack) {
+        packetFlow.readPackets { [weak self] packets, _ in
+            guard let self, self.lock.withLock({ self.looping && self.stack === stack }) else { return }
+            stack.input(packets)
+            self.readPackets(into: stack)
+        }
+    }
+
+    /// The protocol number utun wants with each packet, from its version nibble.
+    private static func family(_ packet: Data) -> NSNumber {
+        NSNumber(value: (packet.first ?? 0) >> 4 == 6 ? AF_INET6 : AF_INET)
     }
 
     // MARK: Catalogues while routed
@@ -422,7 +404,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         DispatchQueue.global(qos: .utility).async { [weak self] in self?.refreshCatalogues(why) }
     }
 
-    /// Fetches the catalogues again and hands the running core what changed (`MobileReload`): a server that moved to
+    /// Fetches the catalogues again and hands the running core what changed (`Core.reload`): a server that moved to
     /// another address is reached at the new one with no reconnect, and flows open now finish where they are. The
     /// extension's own connections bypass its tunnel, so the fetch goes out as it did at the start.
     private func refreshCatalogues(_ why: String) {
@@ -440,7 +422,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             return
         }
         let fetched = Self.fetchAll(catalogues.map(\.source))
-        guard !isStopping, MobileRunning() else { return }
+        guard !isStopping, Core.running else { return }
         var texts: [String] = []
         var loaded: [[String: Any]] = []
         var providers: [String] = []
@@ -468,11 +450,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         var text = texts[0]
         if texts.count > 1 {
-            let merged = JSONObject(json: MobileMergeCatalogues(Self.jsonArray(texts)))
+            let merged = JSONObject(json: Core.mergeCatalogues(Self.jsonArray(texts)))
             guard merged.bool("ok") else { return journalCatalogue(why, paths: 0, err: merged.string("error")) }
             text = merged.string("text")
         }
-        let r = JSONObject(json: MobileReload(text))
+        let r = JSONObject(json: Core.reload(text))
         #if DEBUG
             DebugLog.write(["ev": "catalogue", "why": why, "ok": r.bool("ok"), "changed": r.bool("changed"), "paths": r.int("paths"), "err": r.string("error")])
         #endif
@@ -494,13 +476,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         timer.setEventHandler { [weak self] in
             guard let self, !self.isStopping else { return }
             self.sampleFootprint()
-            let hev = self.lock.withLock { self.hevRunning }
-            let core = MobileRunning()
-            let socks = core && fv_socks_alive(Int32(self.socksPort), 1000) == 1
-            let alive = hev && core && socks
+            let loop = self.lock.withLock { self.looping }
+            let core = Core.running
+            let alive = loop && core
             #if DEBUG
-                var line: [String: Any] = ["ev": "tick", "fp": fv_footprint(), "go": JSONObject(json: MobileMemoryJSON()).int("total")]
-                if !alive { line.merge(["hev": hev, "core": core, "socks": socks]) { $1 } }
+                var line: [String: Any] = ["ev": "tick", "fp": fv_footprint()]
+                if !alive { line.merge(["loop": loop, "core": core]) { $1 } }
                 DebugLog.write(line)
             #endif
             misses = alive ? 0 : misses + 1
@@ -520,7 +501,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             if misses >= 2 {
                 self.lock.withLock { self.stopping = true }
                 self.teardown("watchdog")
-                self.cancelTunnelWithError(Self.error(.coreDied, "watchdog: hev \(hev), core \(core), socks \(socks)"))
+                self.cancelTunnelWithError(Self.error(.coreDied, "watchdog: loop \(loop), core \(core)"))
             }
         }
         watchdog = timer
@@ -530,8 +511,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// Adds what the core carried since the last look to the day's count (`TrafficLog`): once a minute, when the app
     /// asks, and as the tunnel goes down.
     private func noteTraffic() {
-        guard MobileRunning() else { return }
-        let paths = CoreStatus(JSONObject(json: MobileScreenStatusJSON())).paths
+        guard Core.running else { return }
+        let paths = CoreStatus(JSONObject(json: Core.screenStatusJSON())).paths
         trafficLock.withLock {
             let d = trafficMeter.since(up: paths.reduce(0) { $0 + $1.upBytes }, down: paths.reduce(0) { $0 + $1.downBytes })
             guard d.up + d.down > 0 else { return }
@@ -549,11 +530,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         watchdog?.cancel()
         watchdog = nil
         publish("off")
-        if lock.withLock({ hevRunning }) {
-            hev_socks5_tunnel_quit()
-            for _ in 0..<40 where lock.withLock({ hevRunning }) { Thread.sleep(forTimeInterval: 0.05) }
+        lock.withLock {
+            looping = false
+            stack = nil
         }
-        MobileStop()
+        Core.stop()
     }
 
     private func fail(_ reason: FailReason, _ detail: String = "") {
@@ -585,7 +566,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         if high { journalMemHigh(now) }
         guard now > lock.withLock({ peakFootprint }) else { return }
-        let go = JSONObject(json: MobileMemoryJSON()).raw
+        let go = JSONObject(json: Core.memoryJSON()).raw
         lock.withLock {
             if now > peakFootprint {
                 peakFootprint = now
@@ -600,7 +581,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private func memSnapshot() -> [String: Any] {
         // Called under the journal's lock: no memhi from here, it would take that lock again.
         sampleFootprint(journal: false)
-        let go = JSONObject(json: MobileMemoryJSON())
+        let go = JSONObject(json: Core.memoryJSON())
         let (peak, peakGo, minutes) = lock.withLock { () -> (UInt64, [String: Any], [UInt64]) in
             defer { minutePeaks = [] }
             return (peakFootprint, peakGo, minutePeaks + [minute.peak])
@@ -614,7 +595,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         return out
     }
 
-    /// The core's memory report (`MobileMemoryJSON`) as the journal's `mem` keys, in KiB.
+    /// The core's memory report (`Core.memoryJSON`) as the journal's `mem` keys, in KiB.
     private static func goParts(_ go: JSONObject) -> [String: Any] {
         ["go": go.int("total") / 1024, "heap": go.int("heap") / 1024, "stacks": go.int("stacks") / 1024,
          "gr": go.int("goroutines"), "valve": go.int("valve")]
@@ -635,14 +616,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// Tells a running core that the phone moved to another network: it resumes what it learned there, with
     /// no restart of the tunnel.
     private func networkChanged(_ path: Network.NWPath) {
-        guard MobileRunning() else { return }
+        guard Core.running else { return }
         let next = lock.withLock { () -> String? in
             guard let key = NetworkKey.change(from: toldNetwork, to: network(path)) else { return nil }
             toldNetwork = key
             return key
         }
         guard let next else { return }
-        MobileSetNetwork(next)
+        Core.setNetwork(next)
         journalNetwork(next)
         // A server that moved while the phone was on the old network may be closed from this one: fetch soon.
         lock.withLock {
@@ -652,7 +633,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             refreshWhy = "net"
         }
         #if DEBUG
-            DebugLog.write(["ev": "network", "to": next, "leader": JSONObject(json: MobileScreenStatusJSON()).string("leader")])
+            DebugLog.write(["ev": "network", "to": next, "leader": JSONObject(json: Core.screenStatusJSON()).string("leader")])
         #endif
     }
 
@@ -668,10 +649,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         try? dir.setResourceValues(values)
         return dir.appendingPathComponent("brain-memory.json")
     }
-
-    /// Where the Go runtime writes the panic the core dies of (`MobileSetCrashFile`): iOS's crash record of the
-    /// extension shows only an offset in the core. Read and emptied at the next start.
-    private static var crashFile: URL? { memoryFile?.deletingLastPathComponent().appendingPathComponent("core-crash.txt") }
 
     private static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -690,22 +667,9 @@ extension PacketTunnelProvider {
         #if ORDEN_CODE
             let j = Journal.of(sources)
             lock.withLock { journal = j }
-            j?.panicked(Self.panicSince())
             j?.panicked(lock.withLock { lastBreath }.map(Breath.died))
         #endif
     }
-
-    #if ORDEN_CODE
-        /// The panic the core died of after the last start, if any, as a "panic" event.
-        private static func panicSince() -> [String: Any]? {
-            guard let url = crashFile, let h = try? FileHandle(forReadingFrom: url) else { return nil }
-            defer { try? h.close() }
-            // The dying goroutine comes first; the others are not needed.
-            guard let data = try? h.read(upToCount: 64 << 10), !data.isEmpty else { return nil }
-            let at = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
-            return JournalEvents.goPanic(String(decoding: data, as: UTF8.self), at: Int64(at))
-        }
-    #endif
 
     private func journalNetwork(_ key: String) {
         #if ORDEN_CODE
@@ -731,9 +695,9 @@ extension PacketTunnelProvider {
             let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "app.farvater.tunnel.journal"))
             timer.schedule(deadline: .now() + Journal.tick, repeating: Journal.tick, leeway: .seconds(3))
             timer.setEventHandler { [weak self] in
-                guard let self, !self.isStopping, MobileRunning() else { return }
+                guard let self, !self.isStopping, Core.running else { return }
                 j.look(
-                    CoreStatus(JSONObject(json: MobileStatusJSON())), coreJournal: { MobileJournalJSON() },
+                    CoreStatus(JSONObject(json: Core.statusJSON())), coreJournal: { Core.journalJSON() },
                     mem: { self.memSnapshot() }, footprint: { Int64(fv_footprint() / 1024) })
                 if j.due { Thread.detachNewThread { j.send() } }
             }
@@ -745,10 +709,10 @@ extension PacketTunnelProvider {
     /// The footprint reached `memHighFootprint` (`fp`, bytes): what the core holds and does goes down at once.
     private func journalMemHigh(_ fp: UInt64) {
         #if ORDEN_CODE
-            guard let j = lock.withLock({ journal }), MobileRunning() else { return }
-            var mem = Self.goParts(JSONObject(json: MobileMemoryJSON()))
+            guard let j = lock.withLock({ journal }), Core.running else { return }
+            var mem = Self.goParts(JSONObject(json: Core.memoryJSON()))
             mem["fp"] = Int64(fp / 1024)
-            j.memHigh(mem, CoreStatus(JSONObject(json: MobileStatusJSON())))
+            j.memHigh(mem, CoreStatus(JSONObject(json: Core.statusJSON())))
         #endif
     }
 
@@ -776,7 +740,7 @@ extension PacketTunnelProvider {
             }
             timer?.cancel()
             guard let j else { return }
-            j.down(why, MobileRunning() ? CoreStatus(JSONObject(json: MobileStatusJSON())) : nil, mem: memSnapshot())
+            j.down(why, Core.running ? CoreStatus(JSONObject(json: Core.statusJSON())) : nil, mem: memSnapshot())
             // Sent before the caller goes on: once stopTunnel completes, iOS may end the process at once, and a send
             // left to its own thread would wait for the next start. Bounded, as iOS gives a stop a few seconds.
             let sent = DispatchSemaphore(value: 0)

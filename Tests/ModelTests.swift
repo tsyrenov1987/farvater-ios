@@ -102,14 +102,38 @@ struct VerdictTests {
     }
 }
 
-struct HevConfigTests {
-    @Test func yamlCarriesTheSessionAndTheIOSLimits() {
-        let y = HevConfig.yaml(socksPort: 34567, user: "USER2", pass: "PASS7")
-        #expect(y.contains("port: 34567"))
-        #expect(y.contains("username: 'USER2'") && y.contains("password: 'PASS7'"))
-        #expect(y.contains("address: 198.18.0.2") && y.contains("network: 100.64.0.0"))
-        #expect(y.contains("tcp-buffer-size: 4096") && y.contains("max-session-count: 1200"))
-        #expect(y.contains("udp: 'tcp'"))  // the switchboard takes UDP only inside TCP
+struct CoreTests {
+    @Test func pastesResolveToWhatTheyMean() {
+        #expect(Core.resolve("  \u{200B}https://sub.example.com/abc ") == "https://sub.example.com/abc")
+        #expect(Core.resolve("vless://a@b:443#x\nss://c@d:8388#y") == "vless://a@b:443#x\nss://c@d:8388#y")
+        #expect(Core.resolve("вот ключ: vless://a@b:443#x спасибо") == "vless://a@b:443#x")
+        #expect(Core.resolve("happ://add/https://sub.example.com/k") == "https://sub.example.com/k")
+        #expect(Core.resolve("app://import?url=https%3A%2F%2Fsub.example.com%2Fk") == "https://sub.example.com/k")
+        #expect(Core.resolve("sub.example.com/k") == "https://sub.example.com/k")
+        #expect(Core.resolve("{\"paths\":[]}") == "{\"paths\":[]}")
+    }
+
+    @Test func networkNamesBecomeThePilotsKeys() {
+        #expect(Core.networkKey("cellular") == "cell")
+        #expect(Core.networkKey("Ethernet") == "wired")
+        #expect(Core.networkKey("wifi:ab12") == "wifi:ab12")
+    }
+
+    @Test func journalNotesKeepTheirMeaning() {
+        let lead = Core.journalEntry("leader: fi-1 (faster by 40%)")
+        #expect(lead["Act"] as? String == "lead_change" && lead["Path"] as? String == "fi-1" && lead["Why"] as? String == "faster by 40%")
+        let trip = Core.journalEntry("de-2: tripped, reset")
+        #expect(trip["Act"] as? String == "trip" && trip["Path"] as? String == "de-2" && trip["Why"] as? String == "reset")
+        #expect(Core.journalEntry("network: cell")["Act"] as? String == "network")
+    }
+
+    @Test func unreadableCataloguesAreLeftOutOfAMerge() {
+        let merged = JSONObject(json: Core.mergeCatalogues(Core.json(["not a catalogue"])))
+        #expect(!merged.bool("ok"))
+    }
+
+    @Test func footprintIsMeasured() {
+        #expect(Core.footprint() > 0)
     }
 }
 

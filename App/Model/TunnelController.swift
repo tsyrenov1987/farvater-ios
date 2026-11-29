@@ -1,4 +1,3 @@
-import FarvaterCore
 import Foundation
 import NetworkExtension
 import Observation
@@ -360,23 +359,18 @@ final class TunnelController {
         }
 
         /// Debug builds only, for the simulator, where no packet tunnel runs: the core runs in the app itself and its
-        /// statuses reach the screen as the extension's would. Its SOCKS door goes to tmp/demo-socks.txt (port, user,
-        /// password), so traffic sent from the Mac through it moves the live chart.
+        /// statuses reach the screen as the extension's would.
         func demo(catalogue text: String) async {
-            let port = 20_808
-            var err: NSError?
-            guard MobileStart(text, port, "demo", &err) else { return }
-            let door = FileManager.default.temporaryDirectory.appendingPathComponent("demo-socks.txt")
-            try? "\(port) \(MobileSocksUser()) \(MobileSocksPass())".write(to: door, atomically: true, encoding: .utf8)
+            guard (try? Core.start(text, network: "demo")) != nil else { return }
             state = .proving(attempt: 1, error: "")
-            let proof = await Task.detached { Proof(JSONObject(json: MobileProveDelivery("", 20_000))) }.value
+            let proof = await Task.detached { Proof(JSONObject(json: Core.proveDelivery(timeoutMs: 20_000))) }.value
             guard proof.ok else {
                 state = .failed(.tunnel, detail: "")
                 return
             }
             state = .on(proof: proof, sinceMs: Self.nowMs, fromSaved: false)
             while !Task.isCancelled {
-                status = CoreStatus(JSONObject(json: MobileScreenStatusJSON()))
+                status = CoreStatus(JSONObject(json: Core.screenStatusJSON()))
                 try? await Task.sleep(for: .seconds(2))
             }
         }
