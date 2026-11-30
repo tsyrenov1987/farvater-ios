@@ -825,13 +825,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delivered %1$@"
+            "value": "Your internet goes through the VPN"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пришло %1$@"
+            "value": "Интернет идёт через VPN"
           }
         }
       }
@@ -842,13 +842,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "in %1$@ · first byte %2$@"
+            "value": "Checked: %1$@ in %2$@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "за %1$@ · первый байт %2$@"
+            "value": "Проверено: %1$@ за %2$@"
           }
         }
       }

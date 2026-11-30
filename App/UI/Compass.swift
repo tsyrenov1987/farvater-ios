@@ -405,9 +405,9 @@ struct StateLine: View {
                 }
             }
         case .on(let proof, _, let fromSaved):
-            Text(L("delivered_amount", Fmt.bytes(proof.bytes))).fv(.headline).foregroundStyle(Palette.onSurface)
+            Text(L("delivered_amount")).fv(.headline).foregroundStyle(Palette.onSurface)
                 .minimumScaleFactor(0.6).lineLimit(1)
-            Text(L("delivered_metrics", Fmt.millis(proof.ms), Fmt.millis(proof.firstByteMs))).fv(.metricSmall)
+            Text(L("delivered_metrics", Fmt.bytes(proof.bytes), Fmt.millis(proof.ms))).fv(.metricSmall)
                 .foregroundStyle(Palette.onSurfaceVariant)
             if fromSaved { Text(L("catalogue_saved_copy")).fv(.caption).foregroundStyle(Palette.tertiary) }
         case .failed(let reason, let detail):
