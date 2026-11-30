@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Farvater iOS 1.0.1 (90): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
+"""Farvater iOS 2.0 (92): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
 from asc_meta import call
 
 KID = "LUKM9ZFYP5"
 APP = "6819430252"
-VER = sys.argv[1] if len(sys.argv) > 1 else "91"
+VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOTES = {
-    "ru": "В меню появились два пункта. «Проверка сервисов» показывает, какие из десяти популярных сайтов отвечают через VPN; можно вписать и свой адрес. «Трафик» показывает, сколько прошло через VPN за 7 и 30 дней. Счёт ведётся на iPhone и никуда не отправляется. Проверьте оба пункта при включённом VPN.",
-    "en-US": "Two new items in the menu. Service check shows which of ten popular sites answer through the VPN; you can type in your own address too. Traffic shows how much went through the VPN over 7 and 30 days. The count is kept on the iPhone and is not sent anywhere. Please try both with the VPN on.",
+    "ru": 'Это новое приложение сети Orden. Всё помещается на одном экране: компас, кнопка и ваш аккаунт. Движок мы написали сами на Swift, он ходит по всем путям сети и пишет «Подключено», только когда данные реально пришли. Войти можно по коду доступа или оформить подписку. Проверьте вход, подключение и журнал квитанций.',
+    "en-US": 'This is the new app for the Orden network. Everything fits on one screen: the compass, the button and your account. We wrote the engine ourselves in Swift. It uses every path of the network and shows "Connected" only once data has actually arrived. Sign in with an access code or subscribe. Please try signing in, connecting and the receipt log.',
 }
 
 def build():

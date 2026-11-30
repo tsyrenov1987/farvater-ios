@@ -207,7 +207,7 @@ struct RootView: View {
         #if DEBUG
             if RoseDemo.on {
                 TimelineView(.periodic(from: .now, by: 2)) { t in
-            homeScreen(state: .on(proof: Proof(ok: true), sinceMs: nowMs, fromSaved: false), status: RoseDemo.status(t.date), nowMs: nowMs)
+            homeScreen(state: .on(proof: Proof(ok: true, bytes: 262_144, ms: 412, firstByteMs: 96, rail: "kilvater"), sinceMs: nowMs, fromSaved: false), status: RoseDemo.status(t.date), nowMs: nowMs)
                 }
             } else {
                 homeScreen(state: tunnel.state, status: tunnel.status, nowMs: nowMs)
