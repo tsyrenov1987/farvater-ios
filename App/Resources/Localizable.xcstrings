@@ -18,23 +18,6 @@
         }
       }
     },
-    "account_code": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Code"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Код"
-          }
-        }
-      }
-    },
     "account_code_copied": {
       "extractionState": "manual",
       "localizations": {
@@ -156,55 +139,19 @@
         }
       }
     },
-    "account_invite_bonus": {
+    "account_invite_days": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Invite a friend · +%lld day"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Invite a friend · +%lld days"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld days"
           }
         },
         "ru": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Пригласить друга · +%lld день"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Пригласить друга · +%lld дня"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Пригласить друга · +%lld дней"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Пригласить друга · +%lld дня"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld дн."
           }
         }
       }
@@ -239,6 +186,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дни в подарок"
+          }
+        }
+      }
+    },
+    "account_left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traffic left"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осталось трафика"
+          }
+        }
+      }
+    },
+    "account_left_of": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ из %2$@"
           }
         }
       }
@@ -290,23 +271,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Месячный лимит кончился. До 1-го числа скорость ниже."
-          }
-        }
-      }
-    },
-    "account_more": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ещё"
           }
         }
       }
@@ -521,13 +485,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Whitelist entries"
+            "value": "Mobile reserve"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Белые входы"
+            "value": "Мобильный резерв"
           }
         }
       }
@@ -538,13 +502,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Limit reached: these entries are paused until the 1st."
+            "value": "Reserve used up: it is paused until the 1st."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Лимит белых входов кончился. До 1-го числа они на паузе."
+            "value": "Мобильный резерв кончился. До 1-го числа он на паузе."
           }
         }
       }
@@ -630,6 +594,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть"
+          }
+        }
+      }
+    },
+    "code_change": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change access code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сменить код доступа"
           }
         }
       }
@@ -1722,6 +1703,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Как это работает"
+          }
+        }
+      }
+    },
+    "hub_retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё раз"
+          }
+        }
+      }
+    },
+    "hub_start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пуск"
+          }
+        }
+      }
+    },
+    "hub_stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стоп"
           }
         }
       }

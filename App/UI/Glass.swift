@@ -11,15 +11,6 @@ extension View {
 
     /// The main action is filled with ink, the ones beside it are drawn in outline.
     func actionStyle(prominent: Bool) -> some View { buttonStyle(LedgerButtonStyle(prominent: prominent)) }
-
-    /// The tab bar steps aside while a screen scrolls down (iOS 26).
-    @ViewBuilder func minimizingTabBar() -> some View {
-        if #available(iOS 26.0, *) {
-            tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            self
-        }
-    }
 }
 
 struct LedgerButtonStyle: ButtonStyle {

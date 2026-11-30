@@ -11,6 +11,8 @@ struct AccountCard: View {
     let source: String
     let provider: Provider?
     let title: String
+    /// The access code when the provider does not send one: the one in the link.
+    var code: String?
     let onInvite: (URL) -> Void
     @State private var payLink = false
     @State private var key = false
@@ -18,41 +20,53 @@ struct AccountCard: View {
 
     var body: some View {
         let now = Int64(Date().timeIntervalSince1970)
-        VStack(alignment: .leading, spacing: 12) {
+        let shown = provider.map { $0.code.isEmpty ? code : $0.code } ?? code
+        // A ledger of rows: the code first (support asks for it), then where to get help, the invite, and what is left.
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(heading).fv(.title).foregroundStyle(Palette.onSurface).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let p = provider { Term(expire: p.expire, now: now) }
             }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            if let p = provider, PayLink.showsNotice(p, payLink: payLink) {
+                Notice(p: p, payLink: payLink).padding(.horizontal, 14).padding(.bottom, 12)
+            }
+            if let shown, !shown.isEmpty {
+                RowDivider()
+                CodeRow(code: shown)
+            }
+            if let renew {
+                RowDivider()
+                LinkRow(symbol: "arrow.clockwise.circle", title: L("account_renew"), chevron: false) { openURL(renew) }
+            }
+            // Support is not a purchase: every build shows the provider's support page (support-url).
+            if let s = provider?.supportURL {
+                RowDivider()
+                LinkRow(symbol: "bubble.left.and.text.bubble.right", title: L("account_support"), chevron: false) { openURL(s) }
+            }
+            if payLink, let invite = provider?.inviteURL {
+                let days = provider?.inviteDays ?? 0
+                RowDivider()
+                LinkRow(symbol: "qrcode", title: L("account_invite"), detail: days > 0 ? L("account_invite_days", days) : nil) { onInvite(invite) }
+            }
             if let p = provider {
                 AccountDetails(p: p, payLink: payLink)
             } else {
+                RowDivider()
                 Text(L("account_no_provider")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                    .padding(.horizontal, 14).padding(.vertical, 12)
             }
-            Flow(spacing: 8) {
-                if let renew { Button(L("account_renew")) { openURL(renew) }.actionStyle(prominent: true).tint(Palette.primary) }
-                // Support is not a purchase: every build shows the provider's support page (support-url).
-                if let s = provider?.supportURL { Button(L("account_support")) { openURL(s) }.actionStyle(prominent: false).tint(Palette.primary) }
-                if payLink, let invite = provider?.inviteURL {
-                    let days = provider?.inviteDays ?? 0
-                    Button { onInvite(invite) } label: {
-                        Label(days > 0 ? L("account_invite_bonus", days) : L("account_invite"), systemImage: "qrcode")
-                    }
-                    .actionStyle(prominent: false).tint(Palette.primary)
-                }
-                // The rarely needed ones wait behind "More".
-                if (!source.isEmpty && !key) || site != nil {
-                    Menu(L("account_more")) {
-                        if !source.isEmpty && !key { Button(L("key_show")) { Task { key = await KeyCard.unlock() } } }
-                        if let site { Button(L("account_site")) { openURL(site) } }
-                    }
-                    .tint(Palette.primary)
-                }
+            if !source.isEmpty && !key {
+                RowDivider()
+                LinkRow(symbol: "key", title: L("key_show")) { Task { key = await KeyCard.unlock() } }
             }
-            .fv(.label)
-            if !source.isEmpty && key { KeyCard(key: source) { key = false } }
+            if let site {
+                RowDivider()
+                LinkRow(symbol: "safari", title: L("account_site"), chevron: false) { openURL(site) }
+            }
+            if !source.isEmpty && key { KeyCard(key: source) { key = false }.padding(14) }
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .panel()
         .task { payLink = await PayLink.allowed() }
@@ -113,49 +127,54 @@ struct InviteSheet: View {
     }
 }
 
-private struct AccountDetails: View {
+/// The provider's notice, coloured as it asks, with its button where the rules allow it.
+private struct Notice: View {
     let p: Provider
     let payLink: Bool
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        if PayLink.showsNotice(p, payLink: payLink) {
-            let (bg, fg): (Color, Color) =
-                switch p.infoColor {
-                case "red": (Palette.errorContainer, Palette.onErrorContainer)
-                case "green": (Palette.successContainer, Palette.onSuccessContainer)
-                default: (Palette.primaryContainer, Palette.onPrimaryContainer)
-                }
-            VStack(alignment: .leading, spacing: 8) {
-                Text(p.infoText).fv(.bodySmall).foregroundStyle(fg)
-                if payLink, let url = p.infoButtonURL, !p.infoButtonText.isEmpty {
-                    Button(p.infoButtonText) { openURL(url) }.actionStyle(prominent: false).tint(fg).fv(.label)
-                }
+        let (bg, fg): (Color, Color) =
+            switch p.infoColor {
+            case "red": (Palette.errorContainer, Palette.onErrorContainer)
+            case "green": (Palette.successContainer, Palette.onSuccessContainer)
+            default: (Palette.primaryContainer, Palette.onPrimaryContainer)
             }
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(bg, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        VStack(alignment: .leading, spacing: 8) {
+            Text(p.infoText).fv(.bodySmall).foregroundStyle(fg)
+            if payLink, let url = p.infoButtonURL, !p.infoButtonText.isEmpty {
+                Button(p.infoButtonText) { openURL(url) }.actionStyle(prominent: false).tint(fg).fv(.label)
+            }
         }
-        if !p.code.isEmpty { CodeRow(code: p.code) }
-        if p.month != nil || p.white != nil {
-            if let m = p.month {
-                AllowanceRow(
-                    title: L("account_month"), a: m, note: m.spent ? L("account_month_spent") : m.cap > 0 ? L("account_month_reset") : nil)
-            }
-            if let w = p.white { AllowanceRow(title: L("account_white"), a: w, note: w.spent ? L("account_white_spent") : nil) }
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                let traffic = p.total > 0 ? L("account_traffic_of", Fmt.bytes(p.used), Fmt.bytes(p.total)) : L("account_traffic_unlimited", Fmt.bytes(p.used))
-                Text(L("account_traffic_line", traffic)).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                if p.total > 0 {
-                    let f = min(max(Double(p.used) / Double(p.total), 0), 1)
-                    Meter(fraction: f, color: f >= 0.9 ? Palette.error : Palette.primary)
-                }
-            }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(bg, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+    }
+}
+
+/// What is left: the month's traffic (or the plan's), then the mobile reserve, each a row with its bar.
+private struct AccountDetails: View {
+    let p: Provider
+    let payLink: Bool
+
+    var body: some View {
+        if let m = p.month {
+            RowDivider()
+            LeftRow(
+                symbol: "chart.bar", title: L("account_left"), a: m,
+                note: m.spent ? L("account_month_spent") : m.cap > 0 ? L("account_month_reset") : nil)
+        } else if p.white == nil || p.total > 0 || p.used > 0 {
+            RowDivider()
+            LeftRow(symbol: "chart.bar", title: L("account_left"), a: Provider.Allowance(used: p.used, cap: p.total, spent: false), note: nil)
+        }
+        if let w = p.white {
+            RowDivider()
+            LeftRow(symbol: "antenna.radiowaves.left.and.right", title: L("account_white"), a: w, note: w.spent ? L("account_white_spent") : nil)
         }
         // The provider's note can be a payment pitch ("pay on our site"): it goes with the renewal button. A provider
         // that sends the code and the month's count has said in them what the note says.
         if payLink && p.month == nil && p.code.isEmpty && !p.announce.isEmpty {
-            Text(p.announce).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            RowDivider()
+            Text(p.announce).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant).padding(.horizontal, 14).padding(.vertical, 12)
         }
     }
 }
@@ -166,87 +185,67 @@ private struct CodeRow: View {
     @State private var copied = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(L("account_code")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                Text(code).fv(.metric).foregroundStyle(Palette.onSurface).lineLimit(1).minimumScaleFactor(0.7).textSelection(.enabled)
+                Text(L("code_title")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                Text(code).fv(.metric).foregroundStyle(Palette.onSurface).lineLimit(1).minimumScaleFactor(0.6).textSelection(.enabled)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(copied ? L("account_code_copied") : L("key_copy")) {
+            Button {
                 // Local only and gone after a while: no Handoff to other devices.
                 UIPasteboard.general.setItems(
                     [[UIPasteboard.typeAutomatic: code]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
                 copied = true
+            } label: {
+                Label(copied ? L("account_code_copied") : L("key_copy"), systemImage: copied ? "checkmark" : "doc.on.doc")
             }
-            .tint(Palette.primary).fv(.label)
+            .actionStyle(prominent: !copied).tint(Palette.primary).fv(.label)
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Palette.outlineVariant, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .sensoryFeedback(.success, trigger: copied) { _, new in new }
     }
 }
 
-/// Used of a cap with its bar; with no cap, just what was used.
-private struct AllowanceRow: View {
+/// What is left of a cap, with its bar; with no cap, what was used.
+private struct LeftRow: View {
+    let symbol: String
     let title: String
     let a: Provider.Allowance
     let note: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(title).fv(.bodySmall).foregroundStyle(Palette.onSurface)
-                Spacer(minLength: 8)
-                Text(a.cap > 0 ? L("account_traffic_of", Fmt.bytes(a.used), Fmt.bytes(a.cap)) : Fmt.bytes(a.used))
-                    .fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+        let left = max(a.cap - a.used, 0)
+        HStack(alignment: .top, spacing: 12) {
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: symbol).symbolFont(14, .regular).foregroundStyle(Palette.onSurfaceVariant).frame(width: 22).padding(.top, 2)
             }
-            if a.cap > 0 {
-                let f = min(max(Double(a.used) / Double(a.cap), 0), 1)
-                Meter(fraction: a.spent ? 1 : f, color: a.spent || f >= 0.9 ? Palette.error : Palette.primary)
+            VStack(alignment: .leading, spacing: 6) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(title).fv(.body).foregroundStyle(Palette.onSurface)
+                        Spacer(minLength: 8)
+                        figure(left)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).fv(.body).foregroundStyle(Palette.onSurface)
+                        figure(left)
+                    }
+                }
+                if a.cap > 0 {
+                    let f = min(max(Double(left) / Double(a.cap), 0), 1)
+                    Meter(fraction: a.spent ? 0 : f, color: a.spent || f <= 0.1 ? Palette.error : Palette.primary)
+                }
+                if let note { Text(note).fv(.caption).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant) }
             }
-            if let note { Text(note).fv(.bodySmall).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant) }
         }
-    }
-}
-
-/// Buttons in rows: as many as fit, then the next row.
-private struct Flow: Layout {
-    var spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = rows(subviews, width: proposal.width ?? .infinity)
-        let width = rows.map { r in r.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(r.count - 1, 0)) }.max() ?? 0
-        let height = rows.map { $0.map(\.height).max() ?? 0 }.reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
-        return CGSize(width: width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var i = 0
-        var y = bounds.minY
-        for row in rows(subviews, width: bounds.width) {
-            var x = bounds.minX
-            let h = row.map(\.height).max() ?? 0
-            for size in row {
-                subviews[i].place(at: CGPoint(x: x, y: y + (h - size.height) / 2), proposal: ProposedViewSize(size))
-                x += size.width + spacing
-                i += 1
-            }
-            y += h + spacing
-        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
     }
 
-    private func rows(_ subviews: Subviews, width: CGFloat) -> [[CGSize]] {
-        var rows: [[CGSize]] = [[]]
-        var x: CGFloat = 0
-        for v in subviews {
-            let size = v.sizeThatFits(.unspecified)
-            if x > 0 && x + size.width > width {
-                rows.append([])
-                x = 0
-            }
-            rows[rows.count - 1].append(size)
-            x += size.width + spacing
-        }
-        return rows.filter { !$0.isEmpty }
+    private func figure(_ left: Int64) -> some View {
+        Text(a.cap > 0 ? L("account_left_of", Fmt.bytes(left), Fmt.bytes(a.cap)) : L("account_traffic_unlimited", Fmt.bytes(a.used)))
+            .fv(.metricSmall).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant).lineLimit(1)
     }
 }
 

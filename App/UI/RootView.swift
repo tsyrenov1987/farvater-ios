@@ -13,7 +13,22 @@ private var reachForced: Bool {
     #endif
 }
 
-/// -tabs YES shows the tabs without a code, for screenshots of their layout on the simulator.
+/// -sampleaccount YES puts a made-up account under the compass (code DEMO-0000), for screenshots of its rows.
+private var sampleAccount: Provider? {
+    #if DEBUG
+    guard UserDefaults.standard.bool(forKey: "sampleaccount") else { return nil }
+    let gb: Int64 = 1 << 30
+    return Provider(json: """
+        {"title":"Demo","expire":\(Int64(Date().timeIntervalSince1970) + 23 * 86_400),"support_url":"https://example.com",
+        "invite_url":"https://example.com","invite_days":7,"code":"DEMO-0000",
+        "month":{"used":\(38 * gb),"cap":\(100 * gb),"spent":false},"white":{"used":\(3 * gb),"cap":\(10 * gb),"spent":false}}
+        """)
+    #else
+    return nil
+    #endif
+}
+
+/// -tabs YES shows the main screen without a code, for screenshots of its layout on the simulator.
 private var tabsForced: Bool {
     #if DEBUG
     return UserDefaults.standard.bool(forKey: "tabs")
@@ -22,7 +37,7 @@ private var tabsForced: Bool {
     #endif
 }
 
-private enum Pushed: Hashable { case log, paths }
+private enum Pushed: Hashable { case log, paths, sites }
 
 private enum Sheet: Identifiable {
     /// `code`: the text the sign-in sheet starts with.
@@ -50,14 +65,8 @@ struct RootView: View {
     @Environment(RulesStore.self) private var rules
     @Environment(DirectStore.self) private var direct
     @Environment(\.scenePhase) private var scenePhase
-    #if DEBUG
-        // -tab 1|2 opens Sites or Account at launch, for store screenshots on the simulator.
-        @State private var tab = UserDefaults.standard.integer(forKey: "tab")
-    #else
-        @State private var tab = 0
-    #endif
     @State private var sheet: Sheet?
-    /// The log or the paths, opened from the connection tab.
+    /// The log, the paths or the sites, opened from the one screen.
     @State private var pushed: [Pushed] = []
     /// When the provider's details were last fetched for the subscription card.
     @State private var providerAt = Date.distantPast
@@ -69,53 +78,44 @@ struct RootView: View {
                 WelcomeScreen(onCode: { sheet = .code("") }, onSubscribe: { sheet = .subscribe }, onHow: { sheet = .how })
                     .background(Palette.surface.ignoresSafeArea())
             } else {
-                TabView(selection: $tab) {
-                    NavigationStack(path: $pushed) {
-                        StatusScreen(
-                            state: tunnel.state, status: tunnel.status, progress: tunnel.progress, catalogue: catalogue,
-                            nowMs: nowMs, onConnect: connect, onStop: tunnel.disconnect,
-                            onCatalogue: { sheet = .code(catalogue.code ?? "") },
-                            onAll: { pushed = [.log] }
-                        ) {
-                            RowPanel {
-                                LinkRow(symbol: "receipt", title: L("tab_log")) { pushed = [.log] }
-                                RowDivider()
-                                LinkRow(symbol: "arrow.triangle.branch", title: L("tab_paths"),
-                                        detail: tunnel.state.live ? pathsAndRails(tunnel.status) : nil) { pushed = [.paths] }
-                            }
+                NavigationStack(path: $pushed) {
+                    HomeScreen(
+                        state: tunnel.state, status: tunnel.status, progress: tunnel.progress, nowMs: nowMs,
+                        onConnect: connect, onStop: tunnel.disconnect,
+                        onPaths: { pushed = [.paths] }, onSites: { pushed = [.sites] }, onLog: { pushed = [.log] }
+                    ) {
+                        if let sample = sampleAccount {
+                            AccountCard(source: "", provider: sample, title: "Demo", code: nil, onInvite: { sheet = .invite($0) })
+                        } else if catalogue.present {
+                            AccountCard(
+                                source: catalogue.source ?? "", provider: Provider(json: catalogue.entries.first?.provider ?? ""),
+                                title: catalogue.entries.first?.title ?? "", code: catalogue.code, onInvite: { sheet = .invite($0) })
+                        } else {
+                            RowPanel { LinkRow(symbol: "key", title: L("code_title")) { sheet = .code("") } }
                         }
-                        .background(Palette.surface.ignoresSafeArea())
-                        .toolbar(.hidden, for: .navigationBar)
-                        .navigationDestination(for: Pushed.self) { p in
-                            switch p {
-                            case .log:
-                                JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }
-                                    .background(Palette.surface.ignoresSafeArea())
-                            case .paths:
-                                PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
-                                    .background(Palette.surface.ignoresSafeArea())
-                            }
+                    } more: {
+                        AppLinks(
+                            coreVersion: tunnel.coreVersion,
+                            onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
+                            onTraffic: { sheet = .traffic }, onRules: { sheet = .rules }, onHow: { sheet = .how },
+                            onLicenses: { sheet = .licenses })
+                    }
+                    .background(Palette.surface.ignoresSafeArea())
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationDestination(for: Pushed.self) { p in
+                        switch p {
+                        case .log:
+                            JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }
+                                .background(Palette.surface.ignoresSafeArea())
+                        case .paths:
+                            PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
+                                .background(Palette.surface.ignoresSafeArea())
+                        case .sites:
+                            SitesScreen(on: tunnel.state.isOn || reachForced, applyDirect: cataloguesChanged) { sheet = .rules }
+                                .background(Palette.surface.ignoresSafeArea())
                         }
                     }
-                    .tag(0)
-                    .tabItem { Label(L("tab_connection"), systemImage: "dot.radiowaves.up.forward") }
-
-                    SitesScreen(on: tunnel.state.isOn || reachForced, applyDirect: cataloguesChanged) { sheet = .rules }
-                        .background(Palette.surface.ignoresSafeArea())
-                        .tag(1)
-                        .tabItem { Label(L("tab_sites"), systemImage: "globe") }
-
-                    AccountScreen(
-                        coreVersion: tunnel.coreVersion,
-                        onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
-                        onTraffic: { sheet = .traffic }, onHow: { sheet = .how }, onLicenses: { sheet = .licenses },
-                        onInvite: { sheet = .invite($0) }
-                    )
-                    .background(Palette.surface.ignoresSafeArea())
-                    .tag(2)
-                    .tabItem { Label(L("tab_account"), systemImage: "person.crop.circle") }
                 }
-                .minimizingTabBar()
             }
         }
         .tint(Palette.primary)
@@ -170,11 +170,11 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -tab N, -push log|paths and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
-                tab = UserDefaults.standard.integer(forKey: "tab")
+                // -push log|paths|sites and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
                 switch UserDefaults.standard.string(forKey: "push") {
                 case "log": pushed = [.log]
                 case "paths": pushed = [.paths]
+                case "sites": pushed = [.sites]
                 default: break
                 }
                 switch UserDefaults.standard.string(forKey: "sheet") {
