@@ -346,7 +346,29 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         lock.withLock { routed = true }
         startWatchdog()
         journalRouted()
+        #if DEBUG
+            watchForSweep()
+        #endif
     }
+
+    #if DEBUG
+        /// Debug builds only: a file `sweep` put in Documents (devicectl copy to) runs Core.sweepRails once.
+        private func watchForSweep() {
+            guard let flag = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+                .appendingPathComponent("sweep")
+            else { return }
+            Task.detached { [weak self] in
+                while let self, !self.isStopping {
+                    if FileManager.default.fileExists(atPath: flag.path) {
+                        try? FileManager.default.removeItem(at: flag)
+                        DebugLog.write(["ev": "sweep_start"])
+                        await Core.sweepRails { DebugLog.write($0) }
+                    }
+                    try? await Task.sleep(nanoseconds: 10_000_000_000)
+                }
+            }
+        }
+    #endif
 
     private static func networkSettings() -> NEPacketTunnelNetworkSettings {
         let s = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")

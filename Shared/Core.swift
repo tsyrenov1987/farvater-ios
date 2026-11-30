@@ -631,3 +631,76 @@ private final class Book: @unchecked Sendable {
         }
     }
 }
+
+#if DEBUG
+    /// Debug builds only: up to two paths of every kind carry a page, 2 MB down and 1 MB up outside the tunnel, each
+    /// path on its own fresh route, one line per path into the debug log. Run when the file `sweep` is put in the
+    /// extension's Documents.
+    extension Core {
+        static func sweepRails(_ log: @escaping ([String: Any]) -> Void) async {
+            guard let listing = lock.withLock({ run?.listing }) else { return }
+            var picked: [String: Int] = [:]
+            for card in listing.cards {
+                var kind = card.rail
+                if card.link.contains("mode=split") { kind += "-split" }
+                if card.white { kind += "-white" }
+                guard picked[kind, default: 0] < 2, let route = card.route() else { continue }
+                picked[kind, default: 0] += 1
+                var line: [String: Any] = ["ev": "sweep", "kind": kind, "id": card.id]
+                do {
+                    let page = try await exchange(route, "GET / HTTP/1.1\r\nHost: example.com\r\n", host: "example.com", limit: 15)
+                    line["page"] = page.head
+                    line["first_ms"] = Int(page.first * 1000)
+                    var began = Date()
+                    let down = try await exchange(route, "GET /__down?bytes=2000000 HTTP/1.1\r\nHost: speed.cloudflare.com\r\n",
+                                                  host: "speed.cloudflare.com", limit: 40)
+                    line["down_b"] = down.bytes
+                    line["down_mbit"] = Double(Int(Double(down.bytes) * 80 / Date().timeIntervalSince(began) / 1e6)) / 10
+                    began = Date()
+                    let up = try await exchange(route, "POST /__up HTTP/1.1\r\nHost: speed.cloudflare.com\r\nContent-Length: 1000000\r\n",
+                                                host: "speed.cloudflare.com", body: Data(count: 1_000_000), limit: 40)
+                    line["up"] = up.head
+                    line["up_mbit"] = Double(Int(8e7 / Date().timeIntervalSince(began) / 1e6)) / 10
+                    route.renew()
+                    line["after"] = try await exchange(route, "GET / HTTP/1.1\r\nHost: example.com\r\n", host: "example.com", limit: 15).head
+                } catch {
+                    line["fail"] = "\(error)".prefix(120).description
+                }
+                log(line)
+            }
+            log(["ev": "sweep_done", "kinds": picked])
+        }
+
+        private static func exchange(_ route: Engine.Route, _ head: String, host: String, body: Data = Data(), limit: TimeInterval)
+            async throws -> (head: String, bytes: Int, first: TimeInterval)
+        {
+            let began = Date()
+            return try await withThrowingTaskGroup(of: (String, Int, TimeInterval).self) { g in
+                g.addTask {
+                    let s = try await route.stream(to: "\(host):80")
+                    defer { s.close() }
+                    try await s.write(Data((head + "User-Agent: curl/8\r\nConnection: close\r\n\r\n").utf8))
+                    var rest = body[...]
+                    while !rest.isEmpty {
+                        try await s.write(Data(rest.prefix(65536)))
+                        rest = rest.dropFirst(65536)
+                    }
+                    var got = 0, top = "", first: TimeInterval = 0
+                    while true {
+                        let d = try await s.read(max: 65536)
+                        if d.isEmpty { break }
+                        if got == 0 { first = Date().timeIntervalSince(began); top = String(decoding: d.prefix(15), as: UTF8.self) }
+                        got += d.count
+                    }
+                    return (top, got, first)
+                }
+                g.addTask {
+                    try await Task.sleep(nanoseconds: UInt64(limit * 1e9))
+                    throw EngineError.transport("timed out after \(Int(limit)) s")
+                }
+                defer { g.cancelAll() }
+                return try await g.next()!
+            }
+        }
+    }
+#endif
