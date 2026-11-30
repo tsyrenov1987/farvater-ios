@@ -3309,23 +3309,6 @@
         }
       }
     },
-    "sample_receipt": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sample receipt"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пример квитанции"
-          }
-        }
-      }
-    },
     "state_failed": {
       "extractionState": "manual",
       "localizations": {
@@ -4142,87 +4125,19 @@
         }
       }
     },
-    "welcome_privacy": {
+    "welcome_short": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater One collects no personal data: no account, no analytics. Receipts stay on this iPhone. Each time you connect, a 256 KB test file is downloaded through your path to prove delivery."
+            "value": "One button. The app finds the best path itself."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Аккаунт не нужен, аналитики в приложении нет. Квитанции остаются на этом iPhone. При каждом подключении приложение скачивает через VPN тестовый файл на 256 КБ, чтобы проверить связь."
-          }
-        }
-      }
-    },
-    "welcome_step_1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter an access code or subscribe."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Введите код доступа или оформите подписку."
-          }
-        }
-      }
-    },
-    "welcome_step_2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Farvater One tries the paths and measures delivery: bytes, time, first byte."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Приложение пробует пути сети и смотрит, какой лучше доставляет данные."
-          }
-        }
-      }
-    },
-    "welcome_step_3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every delivery leaves a receipt. The best path leads; the rest stand by."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На каждое соединение пишется квитанция. Трафик идёт по лучшему пути, остальные ждут в резерве."
-          }
-        }
-      }
-    },
-    "welcome_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“Connected” means data arrived"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Подключено» горит, только когда интернет правда работает"
+            "value": "Одна кнопка. Лучший путь приложение найдёт само."
           }
         }
       }

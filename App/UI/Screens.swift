@@ -65,39 +65,26 @@ struct PathsScreen: View {
     }
 }
 
-/// First run: what "connected" means here, a sample receipt, the steps, and the two ways in: an access code, or
-/// the subscription.
+/// First run: the compass, one line and the two ways in, an access code or the subscription. The details live
+/// behind "How it works" and the privacy policy.
 struct WelcomeScreen: View {
     let onCode: () -> Void
     let onSubscribe: () -> Void
     let onHow: () -> Void
 
     var body: some View {
-        // The two ways in stay on screen; what they lead to scrolls above them.
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(spacing: 24) {
                 HStack(spacing: 8) {
                     Mark().frame(width: 28, height: 28)
                     Text(verbatim: "FARVATER ONE").fv(.stateLabel).foregroundStyle(Palette.onSurface)
                     Spacer(minLength: 0)
                 }
-                .padding(.bottom, 10)
-                .overlay(alignment: .bottom) { Rectangle().fill(Palette.onSurface).frame(height: 2) }
-                Text(L("welcome_title")).fv(.display).foregroundStyle(Palette.onSurface)
-                    .fixedSize(horizontal: false, vertical: true)
-                Ticket(head: L("sample_receipt"), bytes: 262_144, ms: 1_400, firstByteMs: 905, rail: "kilvater", host: "github.com")
-                // The buttons below say how to start; the numbered lines say what happens next.
-                VStack(alignment: .leading, spacing: 0) {
-                    step("01", L("welcome_step_2"))
-                    RowDivider()
-                    step("02", L("welcome_step_3"))
-                }
-                .overlay(alignment: .top) { RowDivider() }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(welcomePrivacy).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                    Link(destination: privacyURL) { arrowLabel(L("privacy"), "arrow.up.right") }
-                }
-                Button(action: onHow) { arrowLabel(L("how_it_works"), "arrow.right") }
+                // The hub here leads to the code: there is nothing to connect to yet.
+                Compass(state: .off, status: .empty, nowMs: 0, onConnect: onCode, onStop: {}, onPaths: {})
+                    .frame(maxWidth: 300).padding(.top, 8)
+                Text(L("welcome_short")).fv(.headline).foregroundStyle(Palette.onSurface)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 16)
         }
@@ -120,27 +107,18 @@ struct WelcomeScreen: View {
                     Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .actionStyle(prominent: false)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 24) { links }
+                    VStack(spacing: 0) { links }
+                }
             }
             .bottomBar()
         }
     }
 
-    private func step(_ number: String, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(verbatim: number).fv(.metricMedium).foregroundStyle(Palette.primary)
-            Text(text).fv(.body).foregroundStyle(Palette.onSurface).frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.vertical, 14)
-    }
-
-    private func arrowLabel(_ title: String, _ symbol: String) -> some View {
-        HStack(spacing: 6) {
-            Text(title).fv(.label)
-            Image(systemName: symbol).symbolFont(12, .semibold)
-        }
-        .foregroundStyle(Palette.primary)
-        .frame(minHeight: 44)
+    @ViewBuilder private var links: some View {
+        Button(L("how_it_works"), action: onHow).fv(.label).foregroundStyle(Palette.primary).frame(minHeight: 44)
+        Link(L("privacy"), destination: privacyURL).fv(.label).foregroundStyle(Palette.primary).frame(minHeight: 44)
     }
 }
 

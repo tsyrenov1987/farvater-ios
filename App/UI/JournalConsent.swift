@@ -67,9 +67,6 @@ import SwiftUI
         }
     }
 
-    /// The welcome screen's privacy line names the journal where there can be one.
-    var welcomePrivacy: String { J("welcome") }
-
     /// The journal's words, in the app's language. They live here and not in Localizable.xcstrings, so the App Store
     /// build, which has no journal, carries no word of it either.
     func J(_ key: String) -> String {
@@ -80,29 +77,25 @@ import SwiftUI
         "title": "Connection journal for Orden",
         "what": "So that Orden’s support can see how your connection works, Farvater One can send Orden a technical journal: when the tunnel came up or failed to, which path (Orden server and protocol) carried traffic and how many bytes went through each, when a path was blocked and how, the network type (Wi-Fi or mobile) and, if the tunnel crashed, where in its code. The journal is tied to your Orden subscription code.",
         "never": "Never sent: the sites and addresses you open, the contents of your traffic, which Wi-Fi you are on, your contacts or location.",
-        "where": "The journal goes only to Orden, a service of the same owner as Farvater One. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer in Account at any time.",
+        "where": "The journal goes only to Orden, a service of the same owner as Farvater One. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer on the main screen at any time.",
         "allow": "Allow",
         "deny": "Don’t send",
         "row_on": "Journal for Orden: on",
         "row_off": "Journal for Orden: off",
-        "welcome": "No account, no analytics: receipts stay on this iPhone. Only with an Orden subscription, and only if you allow it, a connection journal goes to Orden. Each time you connect, a 256 KB test file is downloaded through your path to prove delivery.",
     ]
 
     private let journalRu = [
         "title": "Журнал подключения для Orden",
         "what": "Чтобы поддержка Orden могла разобраться, если связь плохая, Farvater One может отправлять ей технический журнал. В нём: когда VPN включился или не смог, какой путь (сервер Orden и протокол) вёз трафик и сколько через него прошло, когда и как путь блокировали, тип сети (Wi-Fi или мобильная), а если туннель упал, то в каком месте кода. Журнал привязан к коду вашей подписки Orden.",
         "never": "Что в журнал не попадает никогда: сайты и адреса, которые вы открываете, содержимое трафика, имя вашей сети Wi-Fi, контакты и местоположение.",
-        "where": "Журнал получает только Orden, у него тот же владелец, что и у Farvater One. Журнал никому не продаётся и не передаётся, хранится 30 дней. Если откажетесь, всё будет работать так же. Передумать можно в любой момент в «Аккаунте».",
+        "where": "Журнал получает только Orden, у него тот же владелец, что и у Farvater One. Журнал никому не продаётся и не передаётся, хранится 30 дней. Если откажетесь, всё будет работать так же. Передумать можно в любой момент на главном экране.",
         "allow": "Разрешить",
         "deny": "Не отправлять",
         "row_on": "Журнал для Orden: включён",
         "row_off": "Журнал для Orden: выключен",
-        "welcome": "Аккаунт не нужен, аналитики в приложении нет. Квитанции остаются на этом iPhone. Журнал подключения уходит в Orden, только если у вас подписка Orden и вы это разрешили. При каждом подключении приложение скачивает через VPN тестовый файл на 256 КБ, чтобы проверить связь.",
     ]
 #else
     extension View {
         func journalConsent(sources: [String]) -> some View { self }
     }
-
-    var welcomePrivacy: String { L("welcome_privacy") }
 #endif

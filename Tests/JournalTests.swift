@@ -280,7 +280,7 @@ struct JournalTests {
     }
 
     @Test func everyJournalWordIsThere() {
-        for key in ["title", "what", "never", "where", "allow", "deny", "row_on", "row_off", "welcome"] { #expect(J(key) != key) }
+        for key in ["title", "what", "never", "where", "allow", "deny", "row_on", "row_off"] { #expect(J(key) != key) }
     }
 }
 #endif
