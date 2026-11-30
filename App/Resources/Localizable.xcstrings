@@ -1743,23 +1743,6 @@
         }
       }
     },
-    "how_core": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The core is open source: github.com/tsyrenov1987/farvater-core"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ядро открыто: github.com/tsyrenov1987/farvater-core"
-          }
-        }
-      }
-    },
     "how_it_works": {
       "extractionState": "manual",
       "localizations": {

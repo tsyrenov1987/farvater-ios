@@ -94,14 +94,13 @@ struct ImportSheet: View {
     }
 }
 
-/// The idea in four sentences, and where the core's source lives.
+/// The idea in four sentences.
 struct HowItWorksSheet: View {
     var body: some View {
         SheetPage(title: L("how_it_works")) {
             ForEach(["how_1", "how_2", "how_3", "how_4"], id: \.self) {
                 Text(L($0)).fv(.bodySmall).foregroundStyle(Palette.onSurface)
             }
-            Text(L("how_core")).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant).textSelection(.enabled)
         }
         .presentationDetents([.medium, .large])
     }
