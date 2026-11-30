@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Asks each service for a small page while the tunnel carries the phone's traffic and says what came back.
 /// `on`: the tunnel is up; without it there is nothing to ask through.
-struct ReachSheet: View {
+struct ReachSection: View {
     let on: Bool
     @State private var results: [String: Reach.Result] = [:]
     @State private var typed: [Reach.Service] = []
@@ -12,7 +12,7 @@ struct ReachSheet: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        SheetPage(title: L("reach_title")) {
+        VStack(alignment: .leading, spacing: 16) {
             Text(L(on ? "reach_intro" : "reach_off")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             if on {
                 VStack(alignment: .leading, spacing: 12) {
@@ -38,9 +38,8 @@ struct ReachSheet: View {
                 Button(L("reach_again")) { round += 1 }.fv(.label).tint(Palette.primary)
             }
         }
-        .presentationDetents([.large])
         // All at once: each is its own request, and one slow site must not hold the others.
-        .task(id: round) {
+        .task(id: "\(on)-\(round)") {
             guard on else { return }
             results = [:]
             let session = URLSession(configuration: .ephemeral)

@@ -9,7 +9,7 @@ import SwiftUI
 
         /// nil until the person answered.
         private(set) var answer: Bool?
-        /// The question asked again from Catalogues.
+        /// The question asked again from Account.
         var asking = false
 
         private init() {
@@ -40,7 +40,7 @@ import SwiftUI
             modifier(JournalQuestion(auto: true, sources: sources))
         }
 
-        /// The same question, asked again when `JournalConsent.asking` (Catalogues).
+        /// The same question, asked again when `JournalConsent.asking` (Account).
         func journalConsentAgain() -> some View {
             modifier(JournalQuestion(auto: false, sources: []))
         }
@@ -80,7 +80,7 @@ import SwiftUI
         "title": "Connection journal for Orden",
         "what": "So that Orden’s support can see how your connection works, Farvater One can send Orden a technical journal: when the tunnel came up or failed to, which path (Orden server and protocol) carried traffic and how many bytes went through each, when a path was blocked and how, the network type (Wi-Fi or mobile) and, if the tunnel crashed, where in its code. The journal is tied to your Orden subscription code.",
         "never": "Never sent: the sites and addresses you open, the contents of your traffic, which Wi-Fi you are on, your contacts or location.",
-        "where": "The journal goes only to Orden, a service of the same owner as Farvater One. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer in Catalogues at any time.",
+        "where": "The journal goes only to Orden, a service of the same owner as Farvater One. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer in Account at any time.",
         "allow": "Allow",
         "deny": "Don’t send",
         "row_on": "Journal for Orden: on",
@@ -92,7 +92,7 @@ import SwiftUI
         "title": "Журнал подключения для Orden",
         "what": "Чтобы поддержка Orden видела, как работает ваше подключение, Farvater One может отправлять в Orden технический журнал: когда туннель поднялся или не смог, какой путь (сервер Orden и протокол) вёл трафик и сколько байт прошло через каждый, когда путь блокировался и как, тип сети (Wi-Fi или мобильная), а если туннель упал, то в каком месте его кода. Журнал привязан к коду вашей подписки Orden.",
         "never": "Никогда не отправляются: сайты и адреса, которые вы открываете, содержимое трафика, к какой Wi-Fi-сети вы подключены, ваши контакты и местоположение.",
-        "where": "Журнал уходит только в Orden — сервис того же владельца, что и Farvater One. Он не продаётся и никому не передаётся, хранится 30 дней. Отказ ничего не ограничивает. Изменить решение можно в «Каталогах» в любой момент.",
+        "where": "Журнал уходит только в Orden — сервис того же владельца, что и Farvater One. Он не продаётся и никому не передаётся, хранится 30 дней. Отказ ничего не ограничивает. Изменить решение можно в «Аккаунте» в любой момент.",
         "allow": "Разрешить",
         "deny": "Не отправлять",
         "row_on": "Журнал для Orden: включён",

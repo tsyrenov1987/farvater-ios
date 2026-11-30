@@ -30,15 +30,15 @@ struct AccountCard: View {
                 Text(L("account_no_provider")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             }
             Flow(spacing: 8) {
-                if let renew { Button(L("account_renew")) { openURL(renew) }.buttonStyle(.borderedProminent).tint(Palette.primary) }
+                if let renew { Button(L("account_renew")) { openURL(renew) }.actionStyle(prominent: true).tint(Palette.primary) }
                 // Support is not a purchase: every build shows the provider's support page (support-url).
-                if let s = provider?.supportURL { Button(L("account_support")) { openURL(s) }.buttonStyle(.bordered).tint(Palette.primary) }
+                if let s = provider?.supportURL { Button(L("account_support")) { openURL(s) }.actionStyle(prominent: false).tint(Palette.primary) }
                 if payLink, let invite = provider?.inviteURL {
                     let days = provider?.inviteDays ?? 0
                     Button { onInvite(invite) } label: {
                         Label(days > 0 ? L("account_invite_bonus", days) : L("account_invite"), systemImage: "qrcode")
                     }
-                    .buttonStyle(.bordered).tint(Palette.primary)
+                    .actionStyle(prominent: false).tint(Palette.primary)
                 }
                 // The rarely needed ones wait behind "More".
                 if (!source.isEmpty && !key) || site != nil {
@@ -129,7 +129,7 @@ private struct AccountDetails: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(p.infoText).fv(.bodySmall).foregroundStyle(fg)
                 if payLink, let url = p.infoButtonURL, !p.infoButtonText.isEmpty {
-                    Button(p.infoButtonText) { openURL(url) }.buttonStyle(.bordered).tint(fg).fv(.label)
+                    Button(p.infoButtonText) { openURL(url) }.actionStyle(prominent: false).tint(fg).fv(.label)
                 }
             }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -266,7 +266,7 @@ private struct InviteCard: View {
             ShareLink(item: link, message: Text(L("account_share_text", link.absoluteString))) {
                 Text(L("account_share")).frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent).tint(Palette.primary).fv(.label)
+            .actionStyle(prominent: true).tint(Palette.primary).fv(.label)
         }
         .padding(16)
         .background(Palette.surfaceContainer, in: RoundedRectangle(cornerRadius: Radius.xl - 8, style: .continuous))
@@ -303,7 +303,7 @@ private struct KeyCard: View {
                         options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
                     copied = true
                 }
-                .buttonStyle(.bordered).tint(Palette.primary)
+                .actionStyle(prominent: false).tint(Palette.primary)
                 Button(L("key_hide"), action: onHide).tint(Palette.primary)
             }
             .fv(.label)

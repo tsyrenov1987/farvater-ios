@@ -13,9 +13,20 @@ private var reachForced: Bool {
     #endif
 }
 
+/// -tabs YES shows the tabs without a code, for screenshots of their layout on the simulator.
+private var tabsForced: Bool {
+    #if DEBUG
+    return UserDefaults.standard.bool(forKey: "tabs")
+    #else
+    return false
+    #endif
+}
+
+private enum Pushed: Hashable { case log, paths }
+
 private enum Sheet: Identifiable {
     /// `code`: the text the sign-in sheet starts with.
-    case code(String), subscribe, how, licenses, rules, direct, reach, traffic
+    case code(String), subscribe, how, licenses, rules, traffic
     /// The invite link whose QR code is open.
     case invite(URL)
 
@@ -26,8 +37,6 @@ private enum Sheet: Identifiable {
         case .how: return "how"
         case .licenses: return "licenses"
         case .rules: return "rules"
-        case .direct: return "direct"
-        case .reach: return "reach"
         case .traffic: return "traffic"
         case .invite: return "invite"
         }
@@ -40,53 +49,73 @@ struct RootView: View {
     @Environment(SubscriptionStore.self) private var subscription
     @Environment(RulesStore.self) private var rules
     @Environment(DirectStore.self) private var direct
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
-        // -tab 1|2 opens the journal or the paths at launch, for store screenshots on the simulator.
+        // -tab 1|2 opens Sites or Account at launch, for store screenshots on the simulator.
         @State private var tab = UserDefaults.standard.integer(forKey: "tab")
     #else
         @State private var tab = 0
     #endif
     @State private var sheet: Sheet?
+    /// The log or the paths, opened from the connection tab.
+    @State private var pushed: [Pushed] = []
     /// When the provider's details were last fetched for the subscription card.
     @State private var providerAt = Date.distantPast
 
     var body: some View {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         Group {
-            if !catalogue.present && tunnel.state == .off {
+            if !catalogue.present && tunnel.state == .off && !tabsForced {
                 WelcomeScreen(onCode: { sheet = .code("") }, onSubscribe: { sheet = .subscribe }, onHow: { sheet = .how })
                     .background(Palette.surface.ignoresSafeArea())
             } else {
                 TabView(selection: $tab) {
-                    StatusScreen(
-                        state: tunnel.state, status: tunnel.status, progress: tunnel.progress, catalogue: catalogue, nowMs: nowMs,
-                        onConnect: connect, onStop: tunnel.disconnect,
-                        onCatalogue: { sheet = .code(catalogue.code ?? "") },
-                        onAll: { tab = 1 }
-                    ) {
-                        menu
-                    } account: {
-                        AccountCard(
-                            source: catalogue.source ?? "", provider: Provider(json: catalogue.entries.first?.provider ?? ""),
-                            title: catalogue.entries.first?.title ?? ""
-                        ) { sheet = .invite($0) }
+                    NavigationStack(path: $pushed) {
+                        StatusScreen(
+                            state: tunnel.state, status: tunnel.status, progress: tunnel.progress, catalogue: catalogue,
+                            nowMs: nowMs, onConnect: connect, onStop: tunnel.disconnect,
+                            onCatalogue: { sheet = .code(catalogue.code ?? "") },
+                            onAll: { pushed = [.log] }
+                        ) {
+                            RowPanel {
+                                LinkRow(symbol: "receipt", title: L("tab_log")) { pushed = [.log] }
+                                RowDivider()
+                                LinkRow(symbol: "arrow.triangle.branch", title: L("tab_paths"),
+                                        detail: tunnel.state.live ? pathsAndRails(tunnel.status) : nil) { pushed = [.paths] }
+                            }
+                        }
+                        .background(Palette.surface.ignoresSafeArea())
+                        .toolbar(.hidden, for: .navigationBar)
+                        .navigationDestination(for: Pushed.self) { p in
+                            switch p {
+                            case .log:
+                                JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }
+                                    .background(Palette.surface.ignoresSafeArea())
+                            case .paths:
+                                PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
+                                    .background(Palette.surface.ignoresSafeArea())
+                            }
+                        }
                     }
-                    .background(Palette.surface.ignoresSafeArea())
                     .tag(0)
-                    .tabItem { Label(L("tab_status"), systemImage: "chart.xyaxis.line") }
+                    .tabItem { Label(L("tab_connection"), systemImage: "dot.radiowaves.up.forward") }
 
-                    JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }
+                    SitesScreen(on: tunnel.state.isOn || reachForced, applyDirect: cataloguesChanged) { sheet = .rules }
                         .background(Palette.surface.ignoresSafeArea())
                         .tag(1)
-                        .tabItem { Label(L("tab_log"), systemImage: "receipt") }
+                        .tabItem { Label(L("tab_sites"), systemImage: "globe") }
 
-                    PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
-                        .background(Palette.surface.ignoresSafeArea())
-                        .tag(2)
-                        .tabItem { Label(L("tab_paths"), systemImage: "arrow.triangle.branch") }
+                    AccountScreen(
+                        coreVersion: tunnel.coreVersion,
+                        onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
+                        onTraffic: { sheet = .traffic }, onHow: { sheet = .how }, onLicenses: { sheet = .licenses },
+                        onInvite: { sheet = .invite($0) }
+                    )
+                    .background(Palette.surface.ignoresSafeArea())
+                    .tag(2)
+                    .tabItem { Label(L("tab_account"), systemImage: "person.crop.circle") }
                 }
+                .minimizingTabBar()
             }
         }
         .tint(Palette.primary)
@@ -100,8 +129,6 @@ struct RootView: View {
             case .how: HowItWorksSheet()
             case .licenses: LicensesSheet()
             case .rules: RulesSheet { Task { await tunnel.setOnDemand(rules.rules) } }
-            case .direct: DirectSheet(apply: cataloguesChanged)
-            case .reach: ReachSheet(on: tunnel.state.isOn || reachForced)
             case .traffic: TrafficSheet(refresh: tunnel.noteTraffic)
             case .invite(let link): InviteSheet(link: link)
             }
@@ -143,16 +170,19 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -tab N and -sheet code|subscribe|how|licenses|rules|direct|reach|traffic open a screen for screenshots.
+                // -tab N, -push log|paths and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
                 tab = UserDefaults.standard.integer(forKey: "tab")
+                switch UserDefaults.standard.string(forKey: "push") {
+                case "log": pushed = [.log]
+                case "paths": pushed = [.paths]
+                default: break
+                }
                 switch UserDefaults.standard.string(forKey: "sheet") {
                 case "code": sheet = .code(catalogue.code ?? "")
                 case "subscribe": sheet = .subscribe
                 case "how": sheet = .how
                 case "licenses": sheet = .licenses
                 case "rules": sheet = .rules
-                case "direct": sheet = .direct
-                case "reach": sheet = .reach
                 case "traffic": sheet = .traffic
                 default: break
                 }
@@ -193,26 +223,6 @@ struct RootView: View {
         } else {
             Task { await tunnel.setCatalogues(catalogue.entries, direct: direct.names) }
         }
-    }
-
-    private var menu: some View {
-        Menu {
-            Button { sheet = .code(catalogue.code ?? "") } label: { Label(L("code_title"), systemImage: "key") }
-            Button { sheet = .subscribe } label: { Label(L("sub_title"), systemImage: "creditcard") }
-            Button { sheet = .how } label: { Label(L("how_it_works"), systemImage: "info.circle") }
-            Button { sheet = .rules } label: { Label(L("rules"), systemImage: "dot.radiowaves.left.and.right") }
-            Button { sheet = .direct } label: { Label(L("direct"), systemImage: "arrow.uturn.right") }
-            Button { sheet = .reach } label: { Label(L("reach_title"), systemImage: "checklist") }
-            Button { sheet = .traffic } label: { Label(L("traffic_title"), systemImage: "chart.bar") }
-            Button { sheet = .licenses } label: { Label(L("licenses"), systemImage: "doc.text") }
-            Divider()
-            Button(L("privacy")) { openURL(privacyURL) }
-            Text(L("version", Bundle.main.shortVersion, tunnel.coreVersion.isEmpty ? CoreBridge.version : tunnel.coreVersion))
-        } label: {
-            Image(systemName: "ellipsis").font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Palette.onSurfaceVariant).frame(width: 44, height: 44).contentShape(Rectangle())
-        }
-        .accessibilityLabel(L("menu"))
     }
 
     /// The journal export is free: receipts live in the running tunnel, so it works while connected.

@@ -30,7 +30,7 @@ struct ConnectFor: View {
     }
 }
 
-struct StatusScreen<MenuContent: View, AccountContent: View>: View {
+struct StatusScreen<Links: View>: View {
     let state: TunnelState
     let status: CoreStatus
     let progress: Progress
@@ -40,9 +40,8 @@ struct StatusScreen<MenuContent: View, AccountContent: View>: View {
     let onStop: () -> Void
     let onCatalogue: () -> Void
     let onAll: () -> Void
-    @ViewBuilder let menu: MenuContent
-    /// The subscription's card, under the connect button: what is left of it is worth a glance before connecting.
-    @ViewBuilder let account: AccountContent
+    /// Under the connect button: the way to the whole log and to every path.
+    @ViewBuilder let links: Links
     @State private var fairway = Fairway()
     @State private var open = false
 
@@ -53,12 +52,11 @@ struct StatusScreen<MenuContent: View, AccountContent: View>: View {
                     Text(verbatim: "Farvater One").fv(.appTitle).foregroundStyle(Palette.onSurface)
                     Spacer(minLength: 0)
                     CatalogueChip(paths: catalogue.paths, action: onCatalogue)
-                    menu
                 }
                 .frame(minHeight: 56)
                 StatusHero(state: state, progress: progress, fairway: fairway, onOpen: { open = true })
                 ConnectFor(state: state, onConnect: onConnect, onStop: onStop)
-                account
+                links
                 if state.live, !status.paths.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHead(title: L("leading_path")) {
@@ -248,7 +246,7 @@ struct WelcomeScreen: View {
                     VStack(alignment: .leading, spacing: 24) {
                         Mark().frame(width: 64, height: 64)
                         Text(L("welcome_title")).fv(.headline).foregroundStyle(Palette.onSurface)
-                        Ticket(head: L("sample_receipt"), bytes: 262_144, ms: 1_400, firstByteMs: 905, rail: "reality", host: "github.com")
+                        Ticket(head: L("sample_receipt"), bytes: 262_144, ms: 1_400, firstByteMs: 905, rail: "kilvater", host: "github.com")
                         VStack(alignment: .leading, spacing: 16) {
                             step("key", L("welcome_step_1"))
                             step("chart.xyaxis.line", L("welcome_step_2"))
@@ -265,12 +263,12 @@ struct WelcomeScreen: View {
                             Label(L("enter_code"), systemImage: "key").fv(.connectLabel)
                                 .frame(maxWidth: .infinity, minHeight: 56)
                         }
-                        .buttonStyle(.borderedProminent).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
+                        .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
                         .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
                         Button(action: onSubscribe) {
                             Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 56)
                         }
-                        .buttonStyle(.bordered).tint(Palette.primary)
+                        .actionStyle(prominent: false).tint(Palette.primary)
                         .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
                         Button(L("how_it_works"), action: onHow).fv(.label).tint(Palette.primary)
                     }

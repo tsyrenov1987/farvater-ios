@@ -58,7 +58,7 @@ struct CodeSheet: View {
             } label: {
                 Text(L("code_sign_in")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(.borderedProminent).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
+            .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
             .disabled(source.isEmpty || checking)
         }
         .padding(24)
@@ -162,7 +162,7 @@ struct SubscribeSheet: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 56)
                 }
-                .buttonStyle(.borderedProminent).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
+                .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
                 .disabled(store.busy)
             }
             if store.busy { ProgressView() }
@@ -295,7 +295,7 @@ struct RulesSheet: View {
 
 /// The sites the core reaches around the tunnel. Taken in one go when the sheet closes: a running tunnel takes
 /// them by reconnecting, and a reconnect per tap would cut the person off again and again.
-struct DirectSheet: View {
+struct DirectSection: View {
     let apply: () -> Void
     @Environment(DirectStore.self) private var direct
     @State private var name = ""
@@ -304,7 +304,7 @@ struct DirectSheet: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        SheetPage(title: L("direct")) {
+        VStack(alignment: .leading, spacing: 16) {
             Text(L("direct_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
             Text(L("direct_ru")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             VStack(alignment: .leading, spacing: 8) {
@@ -352,8 +352,8 @@ struct DirectSheet: View {
             Text(L("direct_ios")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             Text(L("direct_apply")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
         }
-        .presentationDetents([.large])
-        .onAppear { if opened == nil { opened = direct.names } }
+        // A running tunnel takes the changed sites once, when the tab is left, not after each one.
+        .onAppear { opened = direct.names }
         .onDisappear { if let opened, opened != direct.names { apply() } }
     }
 }

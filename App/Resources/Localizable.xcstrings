@@ -895,13 +895,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Changes apply when you close this screen: a running tunnel reconnects."
+            "value": "Changes apply when you switch to another tab: a running tunnel reconnects."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Изменения применятся, когда закроете экран: включённый туннель переподключится."
+            "value": "Изменения применятся, когда перейдёте на другую вкладку: включённый туннель переподключится."
           }
         }
       }
@@ -3413,6 +3413,23 @@
         }
       }
     },
+    "sub_active": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активна"
+          }
+        }
+      }
+    },
     "sub_code_kept": {
       "extractionState": "manual",
       "localizations": {
@@ -3719,6 +3736,40 @@
         }
       }
     },
+    "tab_account": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт"
+          }
+        }
+      }
+    },
+    "tab_connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключение"
+          }
+        }
+      }
+    },
     "tab_log": {
       "extractionState": "manual",
       "localizations": {
@@ -3749,6 +3800,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пути"
+          }
+        }
+      }
+    },
+    "tab_sites": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сайты"
           }
         }
       }
