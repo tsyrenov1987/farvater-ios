@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// The core's key for the network the phone is on (farvater-core DESIGN §9): the core keeps what it learned per
+/// The core's key for the network the phone is on: the core keeps what it learned per
 /// network and resumes it when the phone comes back. A Wi-Fi is told apart by its gateways, hashed, so neither
 /// its name nor its addresses go further than this; mobile and wired are one network each.
 enum NetworkKey {

@@ -599,7 +599,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     /// The extension's memory for the journal's summaries (`JournalEvents.sum`'s `mem`), in KiB.
     /// Since the last summary: `pm`, the footprint's peak in each minute (MiB), and the core's parts now (`heap`,
-    /// `stacks`, `gr` goroutines, `valve` times it collected at the edge), so a peak can be told apart.
+    /// `stacks`, `gr` tasks, `valve` times it collected at the edge), so a peak can be told apart.
     private func memSnapshot() -> [String: Any] {
         // Called under the journal's lock: no memhi from here, it would take that lock again.
         sampleFootprint(journal: false)
@@ -620,7 +620,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// The core's memory report (`Core.memoryJSON`) as the journal's `mem` keys, in KiB.
     private static func goParts(_ go: JSONObject) -> [String: Any] {
         ["go": go.int("total") / 1024, "heap": go.int("heap") / 1024, "stacks": go.int("stacks") / 1024,
-         "gr": go.int("goroutines"), "valve": go.int("valve")]
+         "gr": go.int("tasks"), "valve": go.int("valve")]
     }
 
     /// The network the core files its evidence under: paths behave differently on each Wi-Fi and on mobile.

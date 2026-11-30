@@ -238,7 +238,7 @@ enum Core {
     /// The process's memory, under the names the Go core gave its report; `total` is the footprint.
     static func memoryJSON() -> String {
         let flows = lock.withLock { run }?.stack.map { $0.counts.tcp + $0.counts.udp } ?? 0
-        return json(["total": footprint(), "heap": 0, "stacks": 0, "goroutines": 0, "valve": 0, "shed": 0, "active": flows, "held": 0])
+        return json(["total": footprint(), "heap": 0, "stacks": 0, "tasks": 0, "valve": 0, "shed": 0, "active": flows, "held": 0])
     }
 
     /// The process's physical footprint, the number iOS kills an extension by.

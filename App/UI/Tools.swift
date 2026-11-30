@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Asks each service for a small page while the tunnel carries the phone's traffic and says what came back.
+/// Asks each site the person added for a small page while the tunnel carries the phone's traffic and says what came back.
 /// `on`: the tunnel is up; without it there is nothing to ask through.
 struct ReachSection: View {
     let on: Bool
     @State private var results: [String: Reach.Result] = [:]
-    @State private var typed: [Reach.Service] = []
+    @State private var typed: [Reach.Service] = Reach.saved.map(Reach.service)
     @State private var round = 0
     @State private var input = ""
     @State private var bad = false
@@ -16,7 +16,7 @@ struct ReachSection: View {
             Text(L(on ? "reach_intro" : "reach_off")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             if on {
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(Reach.services + typed) { ReachRow(name: $0.name, result: results[$0.id]) }
+                    ForEach(typed) { ReachRow(name: $0.name, result: results[$0.id]) }
                 }
                 HStack(spacing: 8) {
                     TextField(L("reach_hint"), text: $input)
@@ -35,7 +35,7 @@ struct ReachSection: View {
                     Button(L("reach_check"), action: add).fv(.label).tint(Palette.primary)
                 }
                 if bad { Text(L("reach_bad")).fv(.caption).foregroundStyle(Palette.error) }
-                Button(L("reach_again")) { round += 1 }.fv(.label).tint(Palette.primary)
+                if !typed.isEmpty { Button(L("reach_again")) { round += 1 }.fv(.label).tint(Palette.primary) }
             }
         }
         // All at once: each is its own request, and one slow site must not hold the others.
@@ -45,7 +45,7 @@ struct ReachSection: View {
             let session = URLSession(configuration: .ephemeral)
             defer { session.invalidateAndCancel() }
             await withTaskGroup(of: (String, Reach.Result).self) { group in
-                for s in Reach.services + typed { group.addTask { (s.id, await Reach.ask(s, session: session)) } }
+                for s in typed { group.addTask { (s.id, await Reach.ask(s, session: session)) } }
                 for await (id, r) in group { results[id] = r }
             }
         }
@@ -57,7 +57,8 @@ struct ReachSection: View {
             return
         }
         if !typed.contains(where: { $0.url == url }) {
-            typed.append(Reach.Service(id: url, name: URLComponents(string: url)?.host ?? url, url: url))
+            typed.append(Reach.service(url))
+            Reach.saved = typed.map(\.url)
         }
         input = ""
         round += 1

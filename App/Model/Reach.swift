@@ -1,6 +1,6 @@
 import Foundation
 
-/// "Does this service answer through the VPN": one small page per service, asked by the app while the tunnel
+/// "Does this site answer through the VPN": one small page per site the person adds, asked by the app while the tunnel
 /// carries the phone's traffic. An answer says the site is reachable from the exit; it says nothing about signing in.
 enum Reach {
     /// `accepted`: codes besides 2xx that mean the service answered as it should (an API asking for a key).
@@ -31,20 +31,13 @@ enum Reach {
     /// One answer is waited for this long; the slowest service decides how long the whole list takes.
     static let timeout: TimeInterval = 10
 
-    /// Small pages only: a robots.txt or an API's refusal weighs a few kilobytes, a home page hundreds.
-    static let services = [
-        Service(id: "youtube", name: "YouTube", url: "https://www.youtube.com/generate_204"),
-        Service(id: "instagram", name: "Instagram", url: "https://www.instagram.com/robots.txt"),
-        Service(id: "whatsapp", name: "WhatsApp", url: "https://web.whatsapp.com/robots.txt"),
-        Service(id: "telegram", name: "Telegram", url: "https://telegram.org/"),
-        // Without a key both APIs say 401 where they serve, and 403 where they do not serve the country.
-        Service(id: "chatgpt", name: "ChatGPT", url: "https://api.openai.com/v1/models", accepted: [401]),
-        Service(id: "claude", name: "Claude", url: "https://api.anthropic.com/v1/models", accepted: [401]),
-        Service(id: "tiktok", name: "TikTok", url: "https://www.tiktok.com/robots.txt"),
-        Service(id: "x", name: "X", url: "https://x.com/robots.txt"),
-        Service(id: "facebook", name: "Facebook", url: "https://www.facebook.com/robots.txt"),
-        Service(id: "discord", name: "Discord", url: "https://discord.com/api/v10/gateway"),
-    ]
+    /// The sites the person asked about, kept between launches.
+    static var saved: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "reach.sites") ?? [] }
+        set { UserDefaults.standard.set(Array(newValue.suffix(12)), forKey: "reach.sites") }
+    }
+
+    static func service(_ url: String) -> Service { Service(id: url, name: URLComponents(string: url)?.host ?? url, url: url) }
 
     /// `code`: the HTTP status, 0 when nothing came back.
     static func judge(accepted: Set<Int>, code: Int) -> Verdict {

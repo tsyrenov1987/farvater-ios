@@ -1,9 +1,7 @@
 import Foundation
 import StoreKit
 
-/// What a subscription's provider says about the account, in the response headers Happ, Hiddify, v2RayTun and
-/// Karing read too (the core parses them, see catalogue.Provider): any provider that fills them shows its account
-/// here.
+/// What Orden says about the account, in the catalogue's response headers (the engine parses them).
 struct Provider: Equatable {
     var title = ""
     var used: Int64 = 0

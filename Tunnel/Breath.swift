@@ -91,7 +91,7 @@ final class Breath {
         let o: [String: Any] = [
             "t": Self.nowMs, "age": age, "n": n, "phase": s.phase, "loop": s.loop, "core": Core.running,
             "routed": s.routed, "pr": pr, "fp": fp, "peak": peak, "go": go.int("total") / 1024,
-            "heap": go.int("heap") / 1024, "stacks": go.int("stacks") / 1024, "gr": go.int("goroutines"),
+            "heap": go.int("heap") / 1024, "stacks": go.int("stacks") / 1024, "gr": go.int("tasks"),
             "valve": go.int("valve"), "active": go.int("active"), "held": go.int("held") / 1024,
             "shed": go.int("shed"), "build": Self.build,
         ]

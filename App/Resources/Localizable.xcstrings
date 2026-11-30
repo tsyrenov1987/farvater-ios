@@ -2839,13 +2839,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater One asks each site for a small page through the VPN. An answer means the site opens from here; it does not test signing in or video."
+            "value": "Add a site and Farvater One asks it for a small page through the VPN. An answer means the site opens from here; it does not test signing in or video. Your list is kept."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Приложение запрашивает у каждого сайта маленькую страницу через VPN. Если сайт ответил, отсюда он открывается. Вход в аккаунт и видео так не проверить."
+            "value": "Добавьте сайт, и приложение запросит у него маленькую страницу через VPN. Если сайт ответил, отсюда он открывается. Вход в аккаунт и видео так не проверить. Список сохраняется."
           }
         }
       }
@@ -2907,13 +2907,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Service check"
+            "value": "Site check"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проверка сервисов"
+            "value": "Проверка сайтов"
           }
         }
       }
