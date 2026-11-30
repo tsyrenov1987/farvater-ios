@@ -13,7 +13,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater запрашивает Face ID, прежде чем показать ваш ключ доступа."
+            "value": "Face ID нужен, чтобы показать ваш ключ доступа."
           }
         }
       }

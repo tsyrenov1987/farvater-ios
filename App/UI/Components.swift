@@ -18,10 +18,10 @@ struct RailTag: View {
     let rail: String
 
     var body: some View {
-        Text(railNames[rail] ?? rail).fv(.railTag).lineLimit(1)
-            .foregroundStyle(Palette.onSecondaryContainer)
-            .padding(.horizontal, 6).padding(.vertical, 3)
-            .background(Palette.secondaryContainer, in: RoundedRectangle(cornerRadius: Radius.xs))
+        Text((railNames[rail] ?? rail).uppercased()).fv(.railTag).lineLimit(1)
+            .foregroundStyle(Palette.onSurfaceVariant)
+            .padding(.horizontal, 5).padding(.vertical, 2)
+            .overlay(RoundedRectangle(cornerRadius: Radius.xs).strokeBorder(Palette.outline, lineWidth: 1))
     }
 }
 
@@ -92,59 +92,110 @@ struct StateChip: View {
     }
 }
 
-/// The main action. Its shape says what is happening: a can at rest and when on, a pill while it works.
+/// The main action is a bar along the bottom of the screen. While delivery is being proven the bar itself is the
+/// meter: it fills as the test file arrives, so the button and the progress are one thing.
 struct ConnectButton: View {
     let conn: Conn
     let label: String
+    /// The share of the test file received, while connecting; nil when not known.
+    var fraction: Double?
     let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var sweep = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                if conn == .working {
-                    ProgressView().controlSize(.large).tint(fg)
+                Text(label).fv(.connectLabel).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                if conn == .working, let fraction {
+                    Text(verbatim: "\(Int((fraction * 100).rounded())) %").fv(.metricMedium).contentTransition(.numericText())
                 } else {
-                    Image(systemName: "power").symbolFont(24, conn == .on ? .bold : .semibold)
+                    Image(systemName: conn == .off || conn == .failed ? "arrow.right" : "stop.fill").symbolFont(conn == .on ? 14 : 18, .semibold)
                 }
-                Text(label).fv(.connectLabel)
             }
-            .frame(maxWidth: .infinity, minHeight: 72)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .foregroundStyle(fg)
+            .background { track }
+            .overlay {
+                if conn != .off {
+                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).strokeBorder(edge, lineWidth: 1)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         }
-        .buttonStyle(CanStyle(conn: conn, bg: bg, fg: fg))
+        .buttonStyle(PressStyle())
         .accessibilityLabel(label)
+        .accessibilityValue(conn == .working ? Text(fraction.map { "\(Int(($0 * 100).rounded())) %" } ?? "") : Text(""))
+        .onAppear(perform: startSweep)
+        .onChange(of: conn) { startSweep() }
+        .animation(.smooth(duration: 0.35), value: conn)
     }
 
-    private var bg: Color {
+    /// The bar's fill: solid ink at rest, a track filling with ink while connecting, an outline when on.
+    private var track: some View {
+        GeometryReader { geo in
+            let shape = RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+            ZStack(alignment: .leading) {
+                shape.fill(base)
+                if conn == .working {
+                    if let fraction {
+                        Rectangle().fill(Palette.primary.opacity(0.35))
+                            .frame(width: geo.size.width * min(max(fraction, 0), 1))
+                            .animation(.spring(duration: 0.3), value: fraction)
+                    } else {
+                        // Unknown size: a band of ink sweeps along the bar.
+                        Rectangle().fill(Palette.primary.opacity(0.3)).frame(width: geo.size.width * 0.3)
+                            .offset(x: sweep ? geo.size.width : -geo.size.width * 0.3)
+                    }
+                }
+            }
+            .clipShape(shape)
+        }
+    }
+
+    private func startSweep() {
+        guard conn == .working, !reduced else {
+            sweep = false
+            return
+        }
+        sweep = false
+        withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { sweep = true }
+    }
+
+    private var base: Color {
         switch conn {
         case .off: return Palette.primary
+        case .working: return Palette.surfaceContainerHigh
+        case .on: return Palette.surfaceContainerLow
         case .failed: return Palette.errorContainer
-        default: return Palette.primaryContainer
         }
     }
 
     private var fg: Color {
         switch conn {
         case .off: return Palette.onPrimary
+        case .working: return Palette.onSurface
+        case .on: return Palette.primary
         case .failed: return Palette.onErrorContainer
-        default: return Palette.onPrimaryContainer
+        }
+    }
+
+    private var edge: Color {
+        switch conn {
+        case .failed: return Palette.error.opacity(0.6)
+        default: return Palette.primary.opacity(0.55)
         }
     }
 }
 
-private struct CanStyle: ButtonStyle {
-    let conn: Conn
-    let bg: Color
-    let fg: Color
-
+private struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        let corner: CGFloat = configuration.isPressed ? 12 : conn == .working ? 36 : 22
         configuration.label
-            .foregroundStyle(fg)
-            .background(bg, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
-            .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(.spring(duration: 0.35, bounce: 0.35), value: configuration.isPressed)
-            .animation(.spring(duration: 0.5, bounce: 0.2), value: conn)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -168,36 +219,40 @@ struct Hero<Content: View>: View {
             case .failed: Palette.error
             case .off: Palette.onSurfaceVariant
             }
+        // No card: the state is a headline set straight on the page, and the chart is a plate inside crop marks.
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Group {
-                        if sea == .failed {
-                            RoundedRectangle(cornerRadius: 2).fill(tone)
-                        } else {
-                            Circle().fill(sea == .off ? Palette.outline : tone)
-                        }
+            HStack(spacing: 8) {
+                Group {
+                    if sea == .failed {
+                        Image(systemName: "xmark").symbolFont(9, .black).foregroundStyle(tone)
+                    } else {
+                        Rectangle().fill(sea == .off ? Palette.outline : tone)
                     }
-                    .frame(width: 8, height: 8)
-                    .opacity(pulse ? 0.35 : 1)
-                    Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).lineLimit(1)
-                    Spacer(minLength: 0)
-                    if let rail { RailTag(rail: rail) }
                 }
-                .frame(minHeight: 20)
-                VStack(alignment: .leading, spacing: 6) { content }
-                    .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+                .frame(width: 8, height: 8)
+                .opacity(pulse ? 0.3 : 1)
+                Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).lineLimit(1)
+                Rectangle().fill(Palette.outlineVariant).frame(height: 1).frame(minWidth: 12)
+                if let rail { RailTag(rail: rail) }
             }
-            .padding(.horizontal, 20).padding(.top, 20)
-            if let fairway {
-                LiveChart(fairway: fairway, sea: sea, onOpen: onOpen).aspectRatio(1.7, contentMode: .fit).padding(.top, 4)
-            } else {
-                Chart(sea: sea).padding(.top, 12)
+            .frame(minHeight: 20)
+            VStack(alignment: .leading, spacing: 8) { content }
+                .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+                .padding(.top, 14)
+            Group {
+                if let fairway {
+                    LiveChart(fairway: fairway, sea: sea, onOpen: onOpen).aspectRatio(1.7, contentMode: .fit)
+                } else {
+                    Chart(sea: sea).padding(.vertical, 8)
+                }
             }
+            .background(Palette.surfaceContainerLow)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.xs))
+            .padding(7)
+            .overlay(CropMarks(length: 14).stroke(Palette.outline, lineWidth: 1))
+            .padding(.top, 16)
         }
         .animation(reduced ? nil : .smooth, value: fairway == nil)
-        .background(Palette.surfaceContainerLow, in: RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
         .onAppear(perform: startPulse)
         .onChange(of: sea) { startPulse() }
         .accessibilityElement(children: .combine)
@@ -237,12 +292,15 @@ struct SectionHead<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack {
-            Text(title).fv(.title).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
+        // A ledger's section: the name set small in capitals, a rule running on to the edge.
+        HStack(spacing: 10) {
+            Text(title.uppercased()).fv(.stateLabel).foregroundStyle(Palette.primary).accessibilityAddTraits(.isHeader)
+                .fixedSize(horizontal: false, vertical: true)
+            Rectangle().fill(Palette.outlineVariant).frame(height: 1).frame(minWidth: 16)
             trailing
         }
         .frame(minHeight: 32)
+        .padding(.top, 8)
     }
 }
 
@@ -257,17 +315,18 @@ struct ScreenHead<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).fv(.headline).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)
-                if let caption, !caption.isEmpty {
-                    Text(caption).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).fv(.display).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                trailing
             }
-            Spacer(minLength: 8)
-            trailing
+            Rectangle().fill(Palette.onSurface).frame(height: 2)
+            if let caption, !caption.isEmpty {
+                Text(caption).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant)
+            }
         }
-        .padding(.top, 12)
+        .padding(.top, 16)
     }
 }
 
@@ -345,8 +404,8 @@ struct ReceiptList: View {
                 ReceiptRow(receipt: r, rail: status.railOf(r.path), time: withTime ? Fmt.clock(r.atMs) : nil)
             }
         }
-        .padding(.horizontal, 16)
-        .background(Palette.surfaceContainer, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        .padding(.horizontal, 14)
+        .panel()
     }
 }
 
@@ -372,11 +431,12 @@ struct PathCard: View {
                 color: mood == .leading ? Palette.success : mood == .scouting ? Palette.tertiary : mood == .benched ? Palette.error : Palette.primary)
             Text(line(share)).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant)
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
-        .background(
-            mood == .leading ? Palette.surfaceContainerHigh : Palette.surfaceContainer,
-            in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-        )
+        .padding(.leading, 18).padding(.trailing, 14).padding(.vertical, 14)
+        .panel()
+        // The leading path is marked in the margin, like a ticked line in a ledger.
+        .overlay(alignment: .leading) {
+            if mood == .leading { Rectangle().fill(Palette.success).frame(width: 3).padding(.vertical, 10) }
+        }
         .accessibilityElement(children: .combine)
     }
 
@@ -414,13 +474,20 @@ struct Ticket: View {
             }
             Text(L("first_byte_metric", host, Fmt.millis(firstByteMs))).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant)
         }
-        .padding(16)
+        .padding(.horizontal, 20).padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.surfaceContainer, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .strokeBorder(Palette.outlineVariant, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-        )
+        .background(Palette.surfaceContainerLow, in: TicketShape(at: 0.3))
+        .overlay(TicketShape(at: 0.3).stroke(Palette.outline, lineWidth: 1))
+        // The tear line between the stub and the body.
+        .overlay {
+            GeometryReader { g in
+                Path { p in
+                    p.move(to: CGPoint(x: 12, y: g.size.height * 0.3))
+                    p.addLine(to: CGPoint(x: g.size.width - 12, y: g.size.height * 0.3))
+                }
+                .stroke(Palette.outlineVariant, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }
@@ -433,13 +500,13 @@ struct CatalogueChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: paths > 0 ? "link" : "key").symbolFont(14, .semibold)
-                Text(paths > 0 ? L("paths_count", paths) : L("code_title")).fv(.label).lineLimit(1)
+                Text((paths > 0 ? L("paths_count", paths) : L("code_title")).uppercased()).fv(.chipLabel).lineLimit(1)
+                Image(systemName: "arrow.up.right").symbolFont(11, .semibold)
             }
-            .foregroundStyle(Palette.onSurface)
-            .padding(.leading, 10).padding(.trailing, 14).frame(minHeight: 36)
-            .overlay(Capsule().strokeBorder(Palette.outline, lineWidth: 1))
-            .contentShape(Capsule())
+            .foregroundStyle(Palette.primary)
+            .padding(.horizontal, 10).frame(minHeight: 44)
+            .overlay(RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Palette.outline, lineWidth: 1).frame(height: 30))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

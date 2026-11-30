@@ -12,6 +12,7 @@ func pathsAndRails(_ status: CoreStatus) -> String {
 /// The connect button for the tunnel's state: connect or try again, otherwise stop.
 struct ConnectFor: View {
     let state: TunnelState
+    var progress: Progress?
     let onConnect: () -> Void
     let onStop: () -> Void
 
@@ -26,7 +27,11 @@ struct ConnectFor: View {
             case .on: L("disconnect")
             case .failed: state == .silent ? L("disconnect") : L("retry")
             }
-        ConnectButton(conn: conn, label: label, action: stops ? onStop : onConnect)
+        let fraction: Double? =
+            if conn == .working, let progress, progress.total > 0 {
+                min(max(Double(progress.bytes) / Double(progress.total), 0), 1)
+            } else { nil }
+        ConnectButton(conn: conn, label: label, fraction: fraction, action: stops ? onStop : onConnect)
     }
 }
 
@@ -48,19 +53,21 @@ struct StatusScreen<Links: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
+                // The masthead: the name set like a ledger's running head, the catalogue at the right.
                 HStack(spacing: 8) {
-                    Text(verbatim: "Farvater One").fv(.appTitle).foregroundStyle(Palette.onSurface)
+                    Mark().frame(width: 22, height: 22)
+                    Text(verbatim: "FARVATER ONE").fv(.stateLabel).foregroundStyle(Palette.onSurface)
                     Spacer(minLength: 0)
                     CatalogueChip(paths: catalogue.paths, action: onCatalogue)
                 }
-                .frame(minHeight: 56)
+                .frame(minHeight: 52)
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.onSurface).frame(height: 2) }
                 StatusHero(state: state, progress: progress, fairway: fairway, onOpen: { open = true })
-                ConnectFor(state: state, onConnect: onConnect, onStop: onStop)
                 links
                 if state.live, !status.paths.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHead(title: L("leading_path")) {
-                            Text(pathsAndRails(status)).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
+                            Text(pathsAndRails(status)).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant)
                         }
                         PathCard(status: status, path: status.paths.first(where: \.leader) ?? status.ranked[0], nowMs: nowMs)
                     }
@@ -69,10 +76,11 @@ struct StatusScreen<Links: View>: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHead(title: L("latest_receipts")) {
                             Button(action: onAll) {
-                                HStack(spacing: 2) {
-                                    Text(L("all")).fv(.label)
-                                    Image(systemName: "chevron.right").symbolFont(12, .semibold)
+                                HStack(spacing: 4) {
+                                    Text(L("all").uppercased()).fv(.chipLabel)
+                                    Image(systemName: "arrow.right").symbolFont(11, .semibold)
                                 }
+                                .frame(minHeight: 44)
                             }
                             .tint(Palette.primary)
                         }
@@ -80,7 +88,11 @@ struct StatusScreen<Links: View>: View {
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.bottom, 24)
+            .padding(.horizontal, 20).padding(.bottom, 24)
+        }
+        // The main action stays under the thumb, above the tab bar, whatever the screen scrolls to.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ConnectFor(state: state, progress: progress, onConnect: onConnect, onStop: onStop).bottomBar()
         }
         .onChange(of: status, initial: true) { if state.live { fairway.feed(status) } }
         .onChange(of: state.live) {
@@ -110,7 +122,9 @@ private struct StatusHero: View {
     var body: some View {
         switch state {
         case .off:
-            Hero(sea: .off, label: L("state_off")) {
+            // The state itself is the headline; the small label above only names what it is about.
+            Hero(sea: .off, label: "VPN") {
+                Text(L("state_off")).fv(.display).foregroundStyle(Palette.onSurface)
                 Text(L("state_off_hint")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
             }
         case .loading:
@@ -166,13 +180,6 @@ private struct ProofCounter: View {
                 Text(L("counter_of", Fmt.bytes(progress.total))).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
             }
         }
-        if progress.total > 0 {
-            ProgressView(value: min(max(Double(progress.bytes) / Double(progress.total), 0), 1))
-                .tint(Palette.primary).padding(.top, 4)
-                .animation(.spring(duration: 0.3), value: progress.bytes)
-        } else {
-            ProgressView().progressViewStyle(.linear).tint(Palette.primary).padding(.top, 4)
-        }
     }
 }
 
@@ -200,7 +207,7 @@ struct JournalScreen<Trailing: View>: View {
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.bottom, 24)
+            .padding(.horizontal, 20).padding(.bottom, 24)
         }
     }
 }
@@ -226,13 +233,13 @@ struct PathsScreen: View {
                     ForEach(status.ranked) { PathCard(status: status, path: $0, nowMs: nowMs) }
                 }
             }
-            .padding(.horizontal, 16).padding(.bottom, 24)
+            .padding(.horizontal, 20).padding(.bottom, 24)
             .animation(.spring(duration: 0.4), value: status.ranked.map(\.id))
         }
     }
 }
 
-/// First run: what "connected" means here, a sample receipt, three steps, and the two ways in: an access code, or
+/// First run: what "connected" means here, a sample receipt, the steps, and the two ways in: an access code, or
 /// the subscription.
 struct WelcomeScreen: View {
     let onCode: () -> Void
@@ -243,56 +250,86 @@ struct WelcomeScreen: View {
         // The two ways in stay on screen; what they lead to scrolls above them.
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Mark().frame(width: 64, height: 64)
-                Text(L("welcome_title")).fv(.headline).foregroundStyle(Palette.onSurface)
-                Ticket(head: L("sample_receipt"), bytes: 262_144, ms: 1_400, firstByteMs: 905, rail: "kilvater", host: "github.com")
-                // The buttons below say how to start; the steps say what happens next.
-                VStack(alignment: .leading, spacing: 16) {
-                    step("chart.xyaxis.line", L("welcome_step_2"))
-                    step("receipt", L("welcome_step_3"))
+                HStack(spacing: 8) {
+                    Mark().frame(width: 28, height: 28)
+                    Text(verbatim: "FARVATER ONE").fv(.stateLabel).foregroundStyle(Palette.onSurface)
+                    Spacer(minLength: 0)
                 }
+                .padding(.bottom, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.onSurface).frame(height: 2) }
+                Text(L("welcome_title")).fv(.display).foregroundStyle(Palette.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                Ticket(head: L("sample_receipt"), bytes: 262_144, ms: 1_400, firstByteMs: 905, rail: "kilvater", host: "github.com")
+                // The buttons below say how to start; the numbered lines say what happens next.
+                VStack(alignment: .leading, spacing: 0) {
+                    step("01", L("welcome_step_2"))
+                    RowDivider()
+                    step("02", L("welcome_step_3"))
+                }
+                .overlay(alignment: .top) { RowDivider() }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(welcomePrivacy).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                    Link(L("privacy"), destination: privacyURL).fv(.label).tint(Palette.primary)
+                    Link(destination: privacyURL) { arrowLabel(L("privacy"), "arrow.up.right") }
                 }
-                Button(L("how_it_works"), action: onHow).fv(.label).tint(Palette.primary)
+                Button(action: onHow) { arrowLabel(L("how_it_works"), "arrow.right") }
             }
-            .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 16)
+            .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 16)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
                 Button(action: onCode) {
-                    Label(L("enter_code"), systemImage: "key").fv(.connectLabel)
-                        .frame(maxWidth: .infinity, minHeight: 56)
+                    HStack {
+                        Text(L("enter_code")).fv(.connectLabel)
+                        Spacer(minLength: 8)
+                        Image(systemName: "arrow.right").symbolFont(18, .semibold)
+                    }
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity, minHeight: 60)
+                    .foregroundStyle(Palette.onPrimary)
+                    .background(Palette.primary, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                    .contentShape(Rectangle())
                 }
-                .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
-                .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .buttonStyle(.plain)
                 Button(action: onSubscribe) {
-                    Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 56)
+                    Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
                 }
-                .actionStyle(prominent: false).tint(Palette.primary)
-                .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .actionStyle(prominent: false)
             }
-            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
-            // Solid under the glass button, fading out above it, so scrolled text never shows through.
-            .background(alignment: .top) {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [Palette.surface.opacity(0), Palette.surface], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 24)
-                    Palette.surface
-                }
-                .padding(.top, -24).ignoresSafeArea(edges: .bottom)
-            }
+            .bottomBar()
         }
     }
 
-    private func step(_ symbol: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).symbolFont(18, .semibold)
-                .foregroundStyle(Palette.onSecondaryContainer)
-                .frame(width: 40, height: 40)
-                .background(Palette.secondaryContainer, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+    private func step(_ number: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(verbatim: number).fv(.metricMedium).foregroundStyle(Palette.primary)
             Text(text).fv(.body).foregroundStyle(Palette.onSurface).frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.vertical, 14)
+    }
+
+    private func arrowLabel(_ title: String, _ symbol: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title).fv(.label)
+            Image(systemName: symbol).symbolFont(12, .semibold)
+        }
+        .foregroundStyle(Palette.primary)
+        .frame(minHeight: 44)
+    }
+}
+
+extension View {
+    /// Sets an action along the bottom edge: on the page's own paper, with a short fade above so scrolled text
+    /// never shows through it.
+    func bottomBar() -> some View {
+        padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 8)
+            .background(alignment: .top) {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [Palette.surface.opacity(0), Palette.surface], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 20)
+                    Palette.surface
+                }
+                .padding(.top, -20).ignoresSafeArea(edges: .bottom)
+            }
     }
 }

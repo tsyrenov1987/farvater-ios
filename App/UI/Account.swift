@@ -54,7 +54,7 @@ struct AccountCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.surfaceContainer, in: RoundedRectangle(cornerRadius: Radius.xl - 8, style: .continuous))
+        .panel()
         .task { payLink = await PayLink.allowed() }
         // Hidden again whenever the app leaves the screen.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in key = false }
@@ -96,10 +96,10 @@ private struct Term: View {
                 : days > 30
                     ? (L("account_until_short", Date(timeIntervalSince1970: TimeInterval(expire)).formatted(date: .numeric, time: .omitted)), false)
                     : (L("account_days_left", days), days <= 3)
-        Text(text).fv(.label).lineLimit(1).fixedSize()
-            .foregroundStyle(urgent ? Palette.onErrorContainer : Palette.onSecondaryContainer)
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(urgent ? Palette.errorContainer : Palette.secondaryContainer, in: Capsule())
+        Text(text.uppercased()).fv(.chipLabel).lineLimit(1).fixedSize()
+            .foregroundStyle(urgent ? Palette.error : Palette.primary)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .overlay(RoundedRectangle(cornerRadius: Radius.xs).strokeBorder(urgent ? Palette.error : Palette.outline, lineWidth: 1))
     }
 }
 
@@ -181,7 +181,7 @@ private struct CodeRow: View {
             .tint(Palette.primary).fv(.label)
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(Palette.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Palette.outlineVariant, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
     }
 }
 
@@ -269,7 +269,7 @@ private struct InviteCard: View {
             .actionStyle(prominent: true).tint(Palette.primary).fv(.label)
         }
         .padding(16)
-        .background(Palette.surfaceContainer, in: RoundedRectangle(cornerRadius: Radius.xl - 8, style: .continuous))
+        .panel()
     }
 
     /// One pixel per module; the image view scales it up without smoothing.
@@ -310,7 +310,7 @@ private struct KeyCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(Palette.outlineVariant, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
     }
 
     /// The device's own lock: biometrics with the passcode as the fallback. A device with no passcode has no

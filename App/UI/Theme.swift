@@ -23,8 +23,8 @@ enum FvStyle {
 
     fileprivate var spec: (mono: Bool, size: CGFloat, weight: CGFloat, line: CGFloat, tracking: CGFloat, relative: UIFont.TextStyle) {
         switch self {
-        case .stateLabel: return (false, 13, 650, 16, 0.08, .footnote)
-        case .display: return (false, 36, 700, 40, -0.02, .largeTitle)
+        case .stateLabel: return (true, 11, 600, 14, 0.08, .caption1)
+        case .display: return (false, 40, 700, 42, -0.03, .largeTitle)
         case .headline: return (false, 26, 650, 32, -0.01, .title1)
         case .title: return (false, 20, 600, 26, 0, .title3)
         case .body: return (false, 16, 400, 24, 0, .body)
@@ -35,10 +35,10 @@ enum FvStyle {
         case .metric: return (true, 13, 500, 18, 0, .footnote)
         case .metricSmall: return (true, 11, 500, 14, 0.02, .caption2)
         case .appTitle: return (false, 22, 700, 28, -0.02, .title2)
-        case .railTag: return (false, 11, 600, 14, 0.02, .caption2)
+        case .railTag: return (true, 10, 500, 14, 0.04, .caption2)
         case .connectLabel: return (false, 18, 600, 24, 0.01, .headline)
         case .metricMedium: return (true, 16, 500, 20, 0, .callout)
-        case .chipLabel: return (false, 12, 600, 16, 0.01, .caption1)
+        case .chipLabel: return (true, 11, 500, 14, 0.04, .caption1)
         }
     }
 
@@ -90,13 +90,13 @@ extension View {
     func fv(_ style: FvStyle) -> some View { modifier(FvText(style: style)) }
 }
 
-/// Corner radii of the design code.
+/// Corner radii of the design code: the ledger has nearly square corners.
 enum Radius {
-    static let xs: CGFloat = 4
-    static let sm: CGFloat = 8
-    static let md: CGFloat = 12
-    static let lg: CGFloat = 16
-    static let xl: CGFloat = 28
+    static let xs: CGFloat = 2
+    static let sm: CGFloat = 3
+    static let md: CGFloat = 4
+    static let lg: CGFloat = 6
+    static let xl: CGFloat = 8
 }
 
 /// An SF Symbol at a design size that grows with Dynamic Type, like the text beside it.

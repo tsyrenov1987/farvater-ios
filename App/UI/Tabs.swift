@@ -17,7 +17,7 @@ struct SitesScreen: View {
                 ReachSection(on: on).padding(16).panel()
                 RowPanel { LinkRow(symbol: "dot.radiowaves.left.and.right", title: L("rules"), action: onRules) }
             }
-            .padding(.horizontal, 16).padding(.bottom, 24)
+            .padding(.horizontal, 20).padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -74,7 +74,7 @@ struct AccountScreen: View {
                 Text(L("version", Bundle.main.shortVersion, coreVersion.isEmpty ? CoreBridge.version : coreVersion))
                     .fv(.caption).foregroundStyle(Palette.onSurfaceVariant).padding(.horizontal, 4)
             }
-            .padding(.horizontal, 16).padding(.bottom, 24)
+            .padding(.horizontal, 20).padding(.bottom, 24)
         }
         #if ORDEN_CODE
             .journalConsentAgain()
