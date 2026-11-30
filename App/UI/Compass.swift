@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// The rose of paths: one ray for each path the switchboard runs, its length the share it delivered, the leader on
-/// top in green. The middle is the connect button. Before the tunnel is up the rose is an empty dashed dial.
+/// The rose of paths: one ray for each path the switchboard runs, its length the share it delivered, the leader in
+/// green. The middle is the connect button. Before the tunnel is up the rose is an empty dashed dial. Each path keeps
+/// its place on the dial; rays ease to their new length and colour, a new leader gets a pulse, and beads run along the
+/// paths that carried bytes since the last update. With Reduce Motion the rays only change colour and length.
 struct Compass: View {
     let state: TunnelState
     let status: CoreStatus
@@ -12,16 +14,27 @@ struct Compass: View {
     /// A tap on the rose itself: every path.
     let onPaths: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var motion = RoseMotion()
 
     var body: some View {
         let live = state.live && !status.paths.isEmpty
+        let now = Date().timeIntervalSinceReferenceDate
+        let _ = motion.sync(status, live: live, nowMs: nowMs, now: now)
+        let off = state.conn == .off || state.conn == .failed
+        let still = reduced
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let hub = side * 0.17
             ZStack {
                 Button(action: onPaths) {
                     ZStack {
-                        Canvas { ctx, size in drawDial(ctx, size: size, hub: hub, live: live) }
+                        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still || !motion.busy(now))) { t in
+                            Canvas { ctx, size in
+                                let at = still ? .infinity : t.date.timeIntervalSinceReferenceDate
+                                Dial.draw(ctx, size: size, off: off)
+                                motion.draw(ctx, size: size, hub: hub, at: at, still: still)
+                            }
+                        }
                         if state.conn == .working && !reduced { Sweep(hub: hub) }
                     }
                     .contentShape(Circle())
@@ -37,14 +50,16 @@ struct Compass: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)
-        .animation(reduced ? nil : .smooth(duration: 0.5), value: status.paths.map(\.delivMean))
     }
+}
 
-    /// Rings, the bearing ticks and, once the paths are known, one ray each.
-    private func drawDial(_ ctx: GraphicsContext, size: CGSize, hub: CGFloat, live: Bool) {
+/// Rings, the bearing ticks and the north mark.
+private enum Dial {
+    static func radius(_ size: CGSize) -> CGFloat { min(size.width, size.height) / 2 - 18 }
+
+    static func draw(_ ctx: GraphicsContext, size: CGSize, off: Bool) {
         let c = CGPoint(x: size.width / 2, y: size.height / 2)
-        let r = min(size.width, size.height) / 2 - 18
-        let off = state.conn == .off || state.conn == .failed
+        let r = radius(size)
         for k in [0.45, 0.72, 1.0] {
             let rr = r * k
             let ring = Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: rr * 2, height: rr * 2))
@@ -56,45 +71,202 @@ struct Compass: View {
         for i in 0..<24 {
             let a = Double(i) * .pi / 12 - .pi / 2
             let long = i % 6 == 0
-            let p0 = point(c, r: r, a: a)
-            let p1 = point(c, r: r - (long ? 9 : 4), a: a)
             var tick = Path()
-            tick.move(to: p0)
-            tick.addLine(to: p1)
+            tick.move(to: point(c, r: r, a: a))
+            tick.addLine(to: point(c, r: r - (long ? 9 : 4), a: a))
             ctx.stroke(tick, with: .color(long ? Palette.onSurfaceVariant : Palette.outline), lineWidth: long ? 1.5 : 1)
         }
         let north = Text(verbatim: "N").font(Font(FvStyle.chipLabel.font(.large))).foregroundColor(Palette.onSurfaceVariant)
         ctx.draw(north, at: CGPoint(x: c.x, y: c.y - r - 4), anchor: .bottom)
-        guard live else { return }
-        let paths = Array(status.ranked.prefix(36))
-        let best = max(paths.map(\.delivMean).max() ?? 0, 0.0001)
-        let inner = hub + 8
-        for (i, p) in paths.enumerated() {
-            let a = Double(i) / Double(paths.count) * 2 * .pi - .pi / 2
+    }
+
+    static func point(_ c: CGPoint, r: CGFloat, a: Double) -> CGPoint {
+        CGPoint(x: c.x + r * CGFloat(cos(a)), y: c.y + r * CGFloat(sin(a)))
+    }
+}
+
+/// How one ray is drawn.
+struct RayLook: Equatable {
+    var color: Color
+    var width: CGFloat
+    var dashed = false
+    var benched = false
+    var leading = false
+}
+
+/// The rays between status updates: which place on the dial each shown path holds, the length and look it eases from
+/// and to, the pulse along a new leader and when each path last carried bytes. Times are seconds since the reference
+/// date; `.infinity` draws every ray at its target.
+@MainActor final class RoseMotion {
+    struct Ray {
+        var slot: Int
+        var fromLen: Double
+        var toLen: Double
+        var from: RayLook
+        var to: RayLook
+        var t0: Double
+        var leaving = false
+        var bytes: Int64
+        var flowAt = -Double.infinity
+
+        func progress(_ now: Double) -> Double { min(max((now - t0) / RoseMotion.ease, 0), 1) }
+        func len(_ now: Double) -> Double {
+            let k = progress(now)
+            return fromLen + (toLen - fromLen) * (1 - pow(1 - k, 3))
+        }
+    }
+
+    static let ease = 0.5
+    static let pulseTime = 0.9
+    /// Beads run this long after a path's bytes last grew: a little over the two seconds between updates.
+    static let flowTime = 2.6
+    /// The most rays the dial holds; the rest of the paths are on the paths screen.
+    static let most = 36
+
+    private(set) var rays: [String: Ray] = [:]
+    private(set) var capacity = 0
+    private(set) var pulse: (id: String, t0: Double)?
+    private var last: CoreStatus?
+    private var lastLive = false
+    private var leader = ""
+
+    /// Takes a new status: places entering paths in free places, lets the paths that left shrink away, retargets the
+    /// rest from where they are now. Repeats of the same status change nothing.
+    func sync(_ status: CoreStatus, live: Bool, nowMs: Int64, now: Double) {
+        guard status != last || live != lastLive else { return }
+        last = status
+        lastLive = live
+        guard live else {
+            rays = [:]
+            capacity = 0
+            leader = ""
+            pulse = nil
+            return
+        }
+        let ranked = status.ranked
+        let cap = min(Self.most, ranked.count)
+        if cap != capacity {
+            // A catalogue with a different number of paths: lay the places out again, keeping their order.
+            let kept = rays.filter { !$0.value.leaving }.sorted { $0.value.slot < $1.value.slot }
+            rays = [:]
+            for (i, (id, r)) in kept.prefix(cap).enumerated() { rays[id] = Ray(slot: i, fromLen: r.toLen, toLen: r.toLen, from: r.to, to: r.to, t0: now, bytes: r.bytes) }
+            capacity = cap
+        }
+        let shown = Array(ranked.prefix(cap))
+        let ids = Set(shown.map(\.id))
+        rays = rays.filter { !($0.value.leaving && $0.value.progress(now) >= 1) }
+        for (id, r) in rays where !ids.contains(id) && !r.leaving {
+            rays[id] = Ray(slot: r.slot, fromLen: r.len(now), toLen: 0, from: r.to, to: r.to, t0: now, leaving: true, bytes: r.bytes)
+        }
+        let best = max(shown.map(\.delivMean).max() ?? 0, 0.0001)
+        for p in shown {
             let mood = status.mood(p, nowMs: nowMs)
-            let share = p.receipts > 0 ? max(p.delivMean / best, 0.14) : 0.1
-            let len = mood == .benched ? 0.16 : share
-            let p0 = point(c, r: inner, a: a)
-            let p1 = point(c, r: inner + (r - 6 - inner) * len, a: a)
-            var ray = Path()
-            ray.move(to: p0)
-            ray.addLine(to: p1)
-            let (color, width, dash): (Color, CGFloat, [CGFloat]) =
-                switch mood {
-                case .leading: (Palette.success, 4, [])
-                case .scouting: (Palette.tertiary, 2, [])
-                case .reserve: (Palette.primary.opacity(p.receipts > 0 ? 0.8 : 0.4), 2, [])
-                case .benched: (Palette.error, 2, [2, 3])
+            let look = Self.look(mood, carried: p.receipts > 0)
+            let len = mood == .benched ? 0.16 : p.receipts > 0 ? max(p.delivMean / best, 0.14) : 0.1
+            let bytes = p.upBytes + p.downBytes
+            if var r = rays[p.id] {
+                if r.toLen != len || r.to != look || r.leaving {
+                    // Back from the bench, or back on the dial: the ray grows again from the middle.
+                    let regrow = (r.to.benched && !look.benched) || r.leaving
+                    r.fromLen = regrow ? 0 : r.len(now)
+                    r.from = r.to
+                    r.toLen = len
+                    r.to = look
+                    r.t0 = now
+                    r.leaving = false
                 }
-            ctx.stroke(ray, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, dash: dash))
-            if mood == .leading {
-                ctx.fill(Path(ellipseIn: CGRect(x: p1.x - 5, y: p1.y - 5, width: 10, height: 10)), with: .color(Palette.success))
+                if bytes > r.bytes { r.flowAt = now }
+                r.bytes = bytes
+                rays[p.id] = r
+            } else {
+                let used = Set(rays.values.map(\.slot))
+                var slot = (0..<cap).first { !used.contains($0) }
+                if slot == nil, let gone = rays.first(where: { $0.value.leaving }) {
+                    slot = gone.value.slot
+                    rays[gone.key] = nil
+                }
+                guard let slot else { continue }
+                rays[p.id] = Ray(slot: slot, fromLen: 0, toLen: len, from: look, to: look, t0: now, bytes: bytes)
+            }
+        }
+        let lead = shown.first(where: \.leader)?.id ?? ""
+        if lead != leader {
+            leader = lead
+            pulse = lead.isEmpty ? nil : (lead, now)
+        }
+    }
+
+    /// Whether anything moves at `now`: a ray easing, a pulse, or beads on a path that carried bytes.
+    func busy(_ now: Double) -> Bool {
+        if let pulse, now - pulse.t0 < Self.pulseTime { return true }
+        return rays.values.contains { $0.progress(now) < 1 || now - $0.flowAt < Self.flowTime }
+    }
+
+    func draw(_ ctx: GraphicsContext, size: CGSize, hub: CGFloat, at now: Double, still: Bool) {
+        guard capacity > 0 else { return }
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        let r = Dial.radius(size)
+        let inner = hub + 8
+        let reach = r - 6 - inner
+        func angle(_ slot: Int) -> Double { Double(slot) / Double(capacity) * 2 * .pi - .pi / 2 }
+        func at(_ slot: Int, _ f: Double) -> CGPoint { Dial.point(c, r: inner + reach * f, a: angle(slot)) }
+        for ray in rays.values {
+            let len = ray.len(now)
+            guard len > 0.01 else { continue }
+            var path = Path()
+            path.move(to: at(ray.slot, 0))
+            path.addLine(to: at(ray.slot, len))
+            let k = ray.progress(now)
+            for (look, alpha) in k < 1 ? [(ray.from, 1 - k), (ray.to, k)] : [(ray.to, 1.0)] {
+                ctx.stroke(
+                    path, with: .color(look.color.opacity(alpha)),
+                    style: StrokeStyle(lineWidth: look.width, lineCap: .round, dash: look.dashed ? [2, 3] : []))
+            }
+            let tip = at(ray.slot, len)
+            if ray.to.leading {
+                ctx.fill(Path(ellipseIn: CGRect(x: tip.x - 5, y: tip.y - 5, width: 10, height: 10)), with: .color(Palette.success.opacity(k)))
+            }
+            // Beads outward along a path that is carrying bytes.
+            if !still, !ray.to.benched, now - ray.flowAt < Self.flowTime, len > 0.2 {
+                let fade = 1 - max(0, (now - ray.flowAt) - (Self.flowTime - 0.6)) / 0.6
+                for j in 0..<2 {
+                    let f = (now * 0.8 + Double(j) * 0.5 + Double(ray.slot) * 0.137).truncatingRemainder(dividingBy: 1) * len
+                    let b = at(ray.slot, f)
+                    ctx.fill(
+                        Path(ellipseIn: CGRect(x: b.x - 2.5, y: b.y - 2.5, width: 5, height: 5)),
+                        with: .color(Palette.onSurface.opacity(0.85 * fade)))
+                }
+            }
+        }
+        // A new leader: a green wave runs out from the hub along its ray, then its tip flashes.
+        if !still, let pulse, let ray = rays[pulse.id] {
+            let k = (now - pulse.t0) / Self.pulseTime
+            if k >= 0 && k < 1 {
+                let len = ray.len(now)
+                let head = min(k / 0.7, 1) * len
+                var wave = Path()
+                wave.move(to: at(ray.slot, max(head - 0.25, 0)))
+                wave.addLine(to: at(ray.slot, head))
+                ctx.stroke(wave, with: .color(Palette.success.opacity(0.9 * (1 - k * 0.6))), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                if k > 0.6 {
+                    let f = (k - 0.6) / 0.4
+                    let tip = at(ray.slot, len)
+                    let rr = 6 + 14 * f
+                    ctx.stroke(
+                        Path(ellipseIn: CGRect(x: tip.x - rr, y: tip.y - rr, width: rr * 2, height: rr * 2)),
+                        with: .color(Palette.success.opacity(1 - f)), lineWidth: 2)
+                }
             }
         }
     }
 
-    private func point(_ c: CGPoint, r: CGFloat, a: Double) -> CGPoint {
-        CGPoint(x: c.x + r * CGFloat(cos(a)), y: c.y + r * CGFloat(sin(a)))
+    static func look(_ mood: Mood, carried: Bool) -> RayLook {
+        switch mood {
+        case .leading: RayLook(color: Palette.success, width: 4, leading: true)
+        case .scouting: RayLook(color: Palette.tertiary, width: 2)
+        case .reserve: RayLook(color: Palette.primary.opacity(carried ? 0.8 : 0.4), width: 2)
+        case .benched: RayLook(color: Palette.error, width: 2, dashed: true, benched: true)
+        }
     }
 }
 

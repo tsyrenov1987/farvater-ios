@@ -37,6 +37,40 @@ private var tabsForced: Bool {
     #endif
 }
 
+#if DEBUG
+/// -rosedemo YES: a made-up switchboard on the compass, for the simulator. Every two seconds the shares drift, every
+/// eight the lead passes on, one path in turn sits on the bench, and the leader and two others carry bytes.
+private enum RoseDemo {
+    static var on: Bool { UserDefaults.standard.bool(forKey: "rosedemo") }
+
+    static func status(_ date: Date) -> CoreStatus {
+        let step = Int(date.timeIntervalSinceReferenceDate / 2)
+        let rails = ["kilvater", "xhttp", "reality", "hy2", "vkturn", "cdn"]
+        let n = 14
+        let lead = (step / 4) % 4
+        let bench = 6 + (step / 3) % 6
+        var paths: [PathState] = []
+        for i in 0..<n {
+            var p = PathState()
+            p.id = "demo-\(i)"
+            p.rail = rails[i % rails.count]
+            p.leader = i == lead
+            p.receipts = i < 11 ? 5 + i : 0
+            p.delivMean = p.receipts > 0 ? 0.3 + 0.6 * abs(sin(Double(step + i * 3) * 0.7)) + (p.leader ? 0.4 : 0) : 0
+            p.tripped = i == bench ? "reset" : ""
+            let carrying = p.leader || i == (lead + 1) % 4 || i == 5
+            p.downBytes = carrying ? Int64(step) * 40_000 : 1_000
+            paths.append(p)
+        }
+        var s = CoreStatus()
+        s.leader = "demo-\(lead)"
+        s.paths = paths
+        s.flows = 6
+        return s
+    }
+}
+#endif
+
 private enum Pushed: Hashable { case log, paths, sites }
 
 private enum Sheet: Identifiable {
@@ -79,28 +113,7 @@ struct RootView: View {
                     .background(Palette.surface.ignoresSafeArea())
             } else {
                 NavigationStack(path: $pushed) {
-                    HomeScreen(
-                        state: tunnel.state, status: tunnel.status, progress: tunnel.progress, nowMs: nowMs,
-                        onConnect: connect, onStop: tunnel.disconnect,
-                        onPaths: { pushed = [.paths] }, onSites: { pushed = [.sites] }, onLog: { pushed = [.log] }
-                    ) {
-                        if let sample = sampleAccount {
-                            AccountCard(source: "", provider: sample, title: "Demo", code: nil, onInvite: { sheet = .invite($0) })
-                        } else if catalogue.present {
-                            AccountCard(
-                                source: catalogue.source ?? "", provider: Provider(json: catalogue.entries.first?.provider ?? ""),
-                                title: catalogue.entries.first?.title ?? "", code: catalogue.code, onInvite: { sheet = .invite($0) })
-                        } else {
-                            RowPanel { LinkRow(symbol: "key", title: L("code_title")) { sheet = .code("") } }
-                        }
-                    } more: {
-                        AppLinks(
-                            coreVersion: tunnel.coreVersion,
-                            onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
-                            onTraffic: { sheet = .traffic }, onRules: { sheet = .rules }, onHow: { sheet = .how },
-                            onLicenses: { sheet = .licenses })
-                    }
-                    .background(Palette.surface.ignoresSafeArea())
+                    home(nowMs: nowMs)
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: Pushed.self) { p in
                         switch p {
@@ -188,6 +201,45 @@ struct RootView: View {
                 }
             }
         #endif
+    }
+
+    @ViewBuilder private func home(nowMs: Int64) -> some View {
+        #if DEBUG
+            if RoseDemo.on {
+                TimelineView(.periodic(from: .now, by: 2)) { t in
+            homeScreen(state: .on(proof: Proof(ok: true), sinceMs: nowMs, fromSaved: false), status: RoseDemo.status(t.date), nowMs: nowMs)
+                }
+            } else {
+                homeScreen(state: tunnel.state, status: tunnel.status, nowMs: nowMs)
+            }
+        #else
+            homeScreen(state: tunnel.state, status: tunnel.status, nowMs: nowMs)
+        #endif
+    }
+
+    private func homeScreen(state: TunnelState, status: CoreStatus, nowMs: Int64) -> some View {
+        HomeScreen(
+                state: state, status: status, progress: tunnel.progress, nowMs: nowMs,
+                onConnect: connect, onStop: tunnel.disconnect,
+                onPaths: { pushed = [.paths] }, onSites: { pushed = [.sites] }, onLog: { pushed = [.log] }
+            ) {
+                if let sample = sampleAccount {
+                    AccountCard(source: "", provider: sample, title: "Demo", code: nil, onInvite: { sheet = .invite($0) })
+                } else if catalogue.present {
+                    AccountCard(
+                        source: catalogue.source ?? "", provider: Provider(json: catalogue.entries.first?.provider ?? ""),
+                        title: catalogue.entries.first?.title ?? "", code: catalogue.code, onInvite: { sheet = .invite($0) })
+                } else {
+                    RowPanel { LinkRow(symbol: "key", title: L("code_title")) { sheet = .code("") } }
+                }
+            } more: {
+                AppLinks(
+                    coreVersion: tunnel.coreVersion,
+                    onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
+                    onTraffic: { sheet = .traffic }, onRules: { sheet = .rules }, onHow: { sheet = .how },
+                    onLicenses: { sheet = .licenses })
+            }
+            .background(Palette.surface.ignoresSafeArea())
     }
 
     private func connect() {
