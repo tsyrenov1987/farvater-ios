@@ -37,18 +37,22 @@ struct LinkRow: View {
     var detail: String?
     var chevron = true
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.primary)
-                    .frame(width: 28)
+                // At accessibility sizes the title needs the room: long words would break mid-word.
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: symbol).symbolFont(16, .semibold).foregroundStyle(Palette.primary)
+                        .frame(width: 28)
+                }
                 Text(title).fv(.body).foregroundStyle(Palette.onSurface).frame(maxWidth: .infinity, alignment: .leading)
                 if let detail, !detail.isEmpty {
                     Text(detail).fv(.caption).foregroundStyle(Palette.onSurfaceVariant).lineLimit(1)
                 }
                 if chevron {
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.outline)
+                    Image(systemName: "chevron.right").symbolFont(12, .semibold).foregroundStyle(Palette.outline)
                 }
             }
             .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
@@ -68,5 +72,7 @@ struct RowPanel<Content: View>: View {
 
 /// The hairline between two rows, from under the title on.
 struct RowDivider: View {
-    var body: some View { Divider().overlay(Palette.outlineVariant).padding(.leading, 56) }
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View { Divider().overlay(Palette.outlineVariant).padding(.leading, typeSize.isAccessibilitySize ? 16 : 56) }
 }

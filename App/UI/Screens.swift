@@ -71,7 +71,7 @@ struct StatusScreen<Links: View>: View {
                             Button(action: onAll) {
                                 HStack(spacing: 2) {
                                     Text(L("all")).fv(.label)
-                                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                                    Image(systemName: "chevron.right").symbolFont(12, .semibold)
                                 }
                             }
                             .tint(Palette.primary)
@@ -240,48 +240,55 @@ struct WelcomeScreen: View {
     let onHow: () -> Void
 
     var body: some View {
-        GeometryReader { geo in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 24) {
-                        Mark().frame(width: 64, height: 64)
-                        Text(L("welcome_title")).fv(.headline).foregroundStyle(Palette.onSurface)
-                        Ticket(head: L("sample_receipt"), bytes: 262_144, ms: 1_400, firstByteMs: 905, rail: "kilvater", host: "github.com")
-                        VStack(alignment: .leading, spacing: 16) {
-                            step("key", L("welcome_step_1"))
-                            step("chart.xyaxis.line", L("welcome_step_2"))
-                            step("receipt", L("welcome_step_3"))
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(welcomePrivacy).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                            Link(L("privacy"), destination: privacyURL).fv(.label).tint(Palette.primary)
-                        }
-                    }
-                    Spacer(minLength: 24)
-                    VStack(spacing: 8) {
-                        Button(action: onCode) {
-                            Label(L("enter_code"), systemImage: "key").fv(.connectLabel)
-                                .frame(maxWidth: .infinity, minHeight: 56)
-                        }
-                        .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-                        Button(action: onSubscribe) {
-                            Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 56)
-                        }
-                        .actionStyle(prominent: false).tint(Palette.primary)
-                        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-                        Button(L("how_it_works"), action: onHow).fv(.label).tint(Palette.primary)
-                    }
+        // The two ways in stay on screen; what they lead to scrolls above them.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Mark().frame(width: 64, height: 64)
+                Text(L("welcome_title")).fv(.headline).foregroundStyle(Palette.onSurface)
+                Ticket(head: L("sample_receipt"), bytes: 262_144, ms: 1_400, firstByteMs: 905, rail: "kilvater", host: "github.com")
+                // The buttons below say how to start; the steps say what happens next.
+                VStack(alignment: .leading, spacing: 16) {
+                    step("chart.xyaxis.line", L("welcome_step_2"))
+                    step("receipt", L("welcome_step_3"))
                 }
-                .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 32)
-                .frame(minHeight: geo.size.height, alignment: .top)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(welcomePrivacy).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                    Link(L("privacy"), destination: privacyURL).fv(.label).tint(Palette.primary)
+                }
+                Button(L("how_it_works"), action: onHow).fv(.label).tint(Palette.primary)
+            }
+            .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 16)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 8) {
+                Button(action: onCode) {
+                    Label(L("enter_code"), systemImage: "key").fv(.connectLabel)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                }
+                .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
+                .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                Button(action: onSubscribe) {
+                    Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 56)
+                }
+                .actionStyle(prominent: false).tint(Palette.primary)
+                .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+            }
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
+            // Solid under the glass button, fading out above it, so scrolled text never shows through.
+            .background(alignment: .top) {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [Palette.surface.opacity(0), Palette.surface], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 24)
+                    Palette.surface
+                }
+                .padding(.top, -24).ignoresSafeArea(edges: .bottom)
             }
         }
     }
 
     private func step(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+            Image(systemName: symbol).symbolFont(18, .semibold)
                 .foregroundStyle(Palette.onSecondaryContainer)
                 .frame(width: 40, height: 40)
                 .background(Palette.secondaryContainer, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))

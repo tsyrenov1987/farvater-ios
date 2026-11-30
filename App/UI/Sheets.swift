@@ -121,7 +121,7 @@ struct LicensesSheet: View {
     var body: some View {
         SheetPage(title: L("licenses")) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                Text(block).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.onSurface)
+                Text(block).font(.caption2.monospaced()).foregroundStyle(Palette.onSurface)
             }
         }
     }
@@ -204,7 +204,7 @@ struct SubscribeSheet: View {
 
     private func feature(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.primary).frame(width: 24)
+            Image(systemName: symbol).symbolFont(16, .semibold).foregroundStyle(Palette.primary).frame(width: 24)
             Text(text).fv(.bodySmall).foregroundStyle(Palette.onSurface)
         }
     }

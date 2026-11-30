@@ -98,3 +98,17 @@ enum Radius {
     static let lg: CGFloat = 16
     static let xl: CGFloat = 28
 }
+
+/// An SF Symbol at a design size that grows with Dynamic Type, like the text beside it.
+private struct ScaledSymbol: ViewModifier {
+    @ScaledMetric var size: CGFloat
+    let weight: Font.Weight
+
+    func body(content: Content) -> some View { content.font(.system(size: size, weight: weight)) }
+}
+
+extension View {
+    func symbolFont(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> some View {
+        modifier(ScaledSymbol(size: size, weight: weight))
+    }
+}

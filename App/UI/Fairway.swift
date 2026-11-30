@@ -528,7 +528,7 @@ struct FairwayScreen: View {
                 Text(L("fairway")).fv(.title).foregroundStyle(Palette.onSurface)
                 Spacer(minLength: 0)
                 Button(action: onClose) {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44)
+                    Image(systemName: "xmark").symbolFont(17, .semibold).frame(width: 44, height: 44)
                 }
                 .tint(Palette.onSurfaceVariant)
                 .accessibilityLabel(L("close"))

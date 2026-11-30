@@ -55,7 +55,7 @@ struct Countdown: View {
             if left > 0 {
                 HStack(spacing: 2) {
                     Text("·")
-                    Image(systemName: "timer").font(.system(size: 10, weight: .semibold))
+                    Image(systemName: "timer").symbolFont(10, .semibold)
                     Text(L("unit_sec", Int((Double(left) / 1000).rounded(.up))))
                 }
                 .fv(.metricSmall).foregroundStyle(color)
@@ -104,7 +104,7 @@ struct ConnectButton: View {
                 if conn == .working {
                     ProgressView().controlSize(.large).tint(fg)
                 } else {
-                    Image(systemName: "power").font(.system(size: 24, weight: conn == .on ? .bold : .semibold))
+                    Image(systemName: "power").symbolFont(24, conn == .on ? .bold : .semibold)
                 }
                 Text(label).fv(.connectLabel)
             }
@@ -433,8 +433,8 @@ struct CatalogueChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: "link").font(.system(size: 14, weight: .semibold))
-                Text(paths > 0 ? L("paths_count", paths) : L("catalogue")).fv(.label).lineLimit(1)
+                Image(systemName: paths > 0 ? "link" : "key").symbolFont(14, .semibold)
+                Text(paths > 0 ? L("paths_count", paths) : L("code_title")).fv(.label).lineLimit(1)
             }
             .foregroundStyle(Palette.onSurface)
             .padding(.leading, 10).padding(.trailing, 14).frame(minHeight: 36)
