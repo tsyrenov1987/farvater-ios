@@ -14,18 +14,17 @@ private var reachForced: Bool {
 }
 
 private enum Sheet: Identifiable {
-    /// `importing`: the catalogue to replace (nil: a new one) and the text the sheet starts with.
-    case importing(Int?, String), catalogues, how, licenses, pro, rules, direct, reach, traffic
+    /// `code`: the text the sign-in sheet starts with.
+    case code(String), subscribe, how, licenses, rules, direct, reach, traffic
     /// The invite link whose QR code is open.
     case invite(URL)
 
     var id: String {
         switch self {
-        case .importing: return "import"
-        case .catalogues: return "catalogues"
+        case .code: return "code"
+        case .subscribe: return "subscribe"
         case .how: return "how"
         case .licenses: return "licenses"
-        case .pro: return "pro"
         case .rules: return "rules"
         case .direct: return "direct"
         case .reach: return "reach"
@@ -38,7 +37,7 @@ private enum Sheet: Identifiable {
 struct RootView: View {
     @Environment(TunnelController.self) private var tunnel
     @Environment(CatalogueStore.self) private var catalogue
-    @Environment(ProStore.self) private var pro
+    @Environment(SubscriptionStore.self) private var subscription
     @Environment(RulesStore.self) private var rules
     @Environment(DirectStore.self) private var direct
     @Environment(\.openURL) private var openURL
@@ -57,14 +56,14 @@ struct RootView: View {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         Group {
             if !catalogue.present && tunnel.state == .off {
-                WelcomeScreen(onAdd: { sheet = .importing(nil, "") }, onHow: { sheet = .how })
+                WelcomeScreen(onCode: { sheet = .code("") }, onSubscribe: { sheet = .subscribe }, onHow: { sheet = .how })
                     .background(Palette.surface.ignoresSafeArea())
             } else {
                 TabView(selection: $tab) {
                     StatusScreen(
                         state: tunnel.state, status: tunnel.status, progress: tunnel.progress, catalogue: catalogue, nowMs: nowMs,
                         onConnect: connect, onStop: tunnel.disconnect,
-                        onCatalogue: { sheet = .catalogues },
+                        onCatalogue: { sheet = .code(catalogue.code ?? "") },
                         onAll: { tab = 1 }
                     ) {
                         menu
@@ -94,23 +93,13 @@ struct RootView: View {
         .journalConsent(sources: catalogue.entries.map(\.source))
         .sheet(item: $sheet) { s in
             switch s {
-            case .importing(let index, let initial):
-                ImportSheet(initial: initial) { source, fetched in
-                    catalogue.save(index, source: source, fetched: fetched)
-                    cataloguesChanged()
-                }
-            case .catalogues:
-                CataloguesSheet(
-                    onEdit: { sheet = .importing($0, catalogue.entries[$0].source) },
-                    onAdd: { sheet = pro.isPro ? .importing(nil, "") : .pro },
-                    onRemove: {
-                        catalogue.remove(at: $0)
-                        cataloguesChanged()
-                    })
+            case .code(let initial):
+                CodeSheet(initial: initial) { source, fetched in signedIn(source, fetched) }
+            case .subscribe:
+                SubscribeSheet { sheet = .code("") }
             case .how: HowItWorksSheet()
             case .licenses: LicensesSheet()
-            case .pro: ProSheet()
-            case .rules: RulesSheet { Task { await tunnel.setOnDemand(pro.isPro ? rules.rules : []) } }
+            case .rules: RulesSheet { Task { await tunnel.setOnDemand(rules.rules) } }
             case .direct: DirectSheet(apply: cataloguesChanged)
             case .reach: ReachSheet(on: tunnel.state.isOn || reachForced)
             case .traffic: TrafficSheet(refresh: tunnel.noteTraffic)
@@ -119,18 +108,24 @@ struct RootView: View {
         }
         // The card's details as of now: days and traffic change while the catalogue stays the same.
         .onChange(of: scenePhase, initial: true) { if scenePhase == .active { refreshProvider() } }
-        // The widget, without Pro, leads here.
+        // The widget, before a code is entered, leads here.
         .onOpenURL { url in
-            if url.scheme == "farvater" && url.host == "pro" { sheet = .pro }
+            if url.scheme == "farvater" && url.host == "account" && !catalogue.present { sheet = .code("") }
         }
-        // Without Pro (never bought, or refunded) iOS stops following the auto-connect rules, and the tunnel
-        // takes the main catalogue only.
-        .onChange(of: pro.lapsed, initial: true) { _, lapsed in
-            guard lapsed else { return }
-            Task {
-                await tunnel.setOnDemand([])
-                await tunnel.setCatalogues(catalogue.inUse(pro: false), direct: direct.names)
+        // A bought plan comes back from Orden's server as a code: the app signs in with it like with one typed in.
+        .task {
+            subscription.currentCode = { [catalogue] in catalogue.code }
+            subscription.onCode = { code in
+                let f = await CoreBridge.importCatalogue(code)
+                guard f.ok, f.paths > 0 else { return false }
+                signedIn(f.source, f)
+                if case .subscribe = sheet { sheet = nil }
+                return true
             }
+        }
+        .onChange(of: catalogue.present, initial: true) {
+            WidgetShared.access = catalogue.present
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetShared.kind)
         }
         // A tap of confirmation when delivery is proven, a reject when connecting fails; nothing in between.
         .sensoryFeedback(trigger: tunnel.state) { old, new in
@@ -148,14 +143,13 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -tab N and -sheet import|catalogues|how|licenses|pro|rules|direct|reach|traffic open a screen for screenshots.
+                // -tab N and -sheet code|subscribe|how|licenses|rules|direct|reach|traffic open a screen for screenshots.
                 tab = UserDefaults.standard.integer(forKey: "tab")
                 switch UserDefaults.standard.string(forKey: "sheet") {
-                case "import": sheet = .importing(0, catalogue.source ?? "")
-                case "catalogues": sheet = .catalogues
+                case "code": sheet = .code(catalogue.code ?? "")
+                case "subscribe": sheet = .subscribe
                 case "how": sheet = .how
                 case "licenses": sheet = .licenses
-                case "pro": sheet = .pro
                 case "rules": sheet = .rules
                 case "direct": sheet = .direct
                 case "reach": sheet = .reach
@@ -168,13 +162,17 @@ struct RootView: View {
 
     private func connect() {
         guard catalogue.present else {
-            sheet = .importing(nil, "")
+            sheet = .code("")
             return
         }
-        Task {
-            await pro.ready()
-            await tunnel.connect(catalogues: catalogue.inUse(pro: pro.isPro), direct: direct.names, rules: pro.isPro ? rules.rules : [])
-        }
+        Task { await tunnel.connect(catalogues: catalogue.entries, direct: direct.names, rules: rules.rules) }
+    }
+
+    /// A code entered or bought was taken: it replaces the one before, and a running tunnel restarts with it.
+    private func signedIn(_ source: String, _ fetched: Fetched) {
+        catalogue.save(source: source, fetched: fetched)
+        providerAt = Date()
+        cataloguesChanged()
     }
 
     /// The provider's details for the subscription card, fetched again at most every 15 minutes the app is in use.
@@ -193,19 +191,19 @@ struct RootView: View {
         if tunnel.state.live || tunnel.state.working {
             connect()
         } else {
-            Task { await tunnel.setCatalogues(catalogue.inUse(pro: pro.isPro), direct: direct.names) }
+            Task { await tunnel.setCatalogues(catalogue.entries, direct: direct.names) }
         }
     }
 
     private var menu: some View {
         Menu {
-            Button { sheet = .catalogues } label: { Label(L("catalogues"), systemImage: "link") }
+            Button { sheet = .code(catalogue.code ?? "") } label: { Label(L("code_title"), systemImage: "key") }
+            Button { sheet = .subscribe } label: { Label(L("sub_title"), systemImage: "creditcard") }
             Button { sheet = .how } label: { Label(L("how_it_works"), systemImage: "info.circle") }
-            Button { sheet = pro.isPro ? .rules : .pro } label: { Label(L("rules"), systemImage: "dot.radiowaves.left.and.right") }
+            Button { sheet = .rules } label: { Label(L("rules"), systemImage: "dot.radiowaves.left.and.right") }
             Button { sheet = .direct } label: { Label(L("direct"), systemImage: "arrow.uturn.right") }
             Button { sheet = .reach } label: { Label(L("reach_title"), systemImage: "checklist") }
             Button { sheet = .traffic } label: { Label(L("traffic_title"), systemImage: "chart.bar") }
-            Button { sheet = .pro } label: { Label(L("pro"), systemImage: "sparkles") }
             Button { sheet = .licenses } label: { Label(L("licenses"), systemImage: "doc.text") }
             Divider()
             Button(L("privacy")) { openURL(privacyURL) }
@@ -253,7 +251,7 @@ extension Bundle {
 struct FarvaterApp: App {
     @State private var tunnel = TunnelController()
     @State private var catalogue = CatalogueStore()
-    @State private var pro = ProStore()
+    @State private var subscription = SubscriptionStore()
     @State private var rules = RulesStore()
     @State private var direct = DirectStore()
 
@@ -262,7 +260,7 @@ struct FarvaterApp: App {
             RootView()
                 .environment(tunnel)
                 .environment(catalogue)
-                .environment(pro)
+                .environment(subscription)
                 .environment(rules)
                 .environment(direct)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)

@@ -234,9 +234,11 @@ struct PathsScreen: View {
     }
 }
 
-/// First run: what "connected" means here, a sample receipt, three steps, and the way in.
+/// First run: what "connected" means here, a sample receipt, three steps, and the two ways in: an access code, or
+/// the subscription.
 struct WelcomeScreen: View {
-    let onAdd: () -> Void
+    let onCode: () -> Void
+    let onSubscribe: () -> Void
     let onHow: () -> Void
 
     var body: some View {
@@ -248,7 +250,7 @@ struct WelcomeScreen: View {
                         Text(L("welcome_title")).fv(.headline).foregroundStyle(Palette.onSurface)
                         Ticket(head: L("sample_receipt"), bytes: 262_144, ms: 1_400, firstByteMs: 905, rail: "reality", host: "github.com")
                         VStack(alignment: .leading, spacing: 16) {
-                            step("link", L("welcome_step_1"))
+                            step("key", L("welcome_step_1"))
                             step("chart.xyaxis.line", L("welcome_step_2"))
                             step("receipt", L("welcome_step_3"))
                         }
@@ -259,11 +261,16 @@ struct WelcomeScreen: View {
                     }
                     Spacer(minLength: 24)
                     VStack(spacing: 8) {
-                        Button(action: onAdd) {
-                            Label(L("add_catalogue"), systemImage: "plus").fv(.connectLabel)
+                        Button(action: onCode) {
+                            Label(L("enter_code"), systemImage: "key").fv(.connectLabel)
                                 .frame(maxWidth: .infinity, minHeight: 56)
                         }
                         .buttonStyle(.borderedProminent).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
+                        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                        Button(action: onSubscribe) {
+                            Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 56)
+                        }
+                        .buttonStyle(.bordered).tint(Palette.primary)
                         .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
                         Button(L("how_it_works"), action: onHow).fv(.label).tint(Palette.primary)
                     }

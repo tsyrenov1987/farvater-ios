@@ -24,6 +24,11 @@ enum AccessCode {
 
     /// The subscription link of the code in `input`, or nil when it has none.
     static func link(_ input: String) -> String? {
+        code(input).map { subscription + $0.dropFirst("ORDEN-".count) }
+    }
+
+    /// The code in `input` as Orden writes it, "ORDEN-XXXXX-XXXXX"; nil when it has none.
+    static func code(_ input: String) -> String? {
         var scalars = String.UnicodeScalarView()
         for u in input.uppercased().unicodeScalars where !invisible.contains(u) {
             scalars.append(dashes.contains(u) ? "-" : twins[u] ?? u)
@@ -34,7 +39,7 @@ enum AccessCode {
         let alone = #/^(?:ORDEN[-_ ]*)?(?!ORDEN)([0-9A-Z]{5})[-_ ]*([0-9A-Z]{5})$/#
         let inside = #/(?:^|[^0-9A-Z])ORDEN[-_ ]?([0-9A-Z]{5})[-_ ]?([0-9A-Z]{5})(?![0-9A-Z])/#
         guard let m = s.wholeMatch(of: alone)?.output ?? s.firstMatch(of: inside)?.output else { return nil }
-        return subscription + m.1 + "-" + m.2
+        return "ORDEN-" + m.1 + "-" + m.2
     }
 }
 #endif

@@ -188,7 +188,7 @@ struct CatalogueStoreTests {
         defer { try? FileManager.default.removeItem(at: file) }
         let a = CatalogueStore(file: file)
         #expect(!a.present)
-        a.save(nil, source: "https://example.com/c", fetched: Fetched(ok: true, text: "vless://x", paths: 3, title: "T"))
+        a.save(source: "https://example.com/c", fetched: Fetched(ok: true, text: "vless://x", paths: 3, title: "T"))
         let b = CatalogueStore(file: file)
         #expect(b.entries.count == 1 && b.source == "https://example.com/c" && b.entries[0].saved == "vless://x" && b.paths == 3)
         let before = b.updatedMs
@@ -208,20 +208,31 @@ struct CatalogueStoreTests {
         #expect(c.entries == [CatalogueEntry(source: "https://example.com/c", saved: "vless://x", title: "T", paths: 3, updatedMs: 7)])
     }
 
-    @Test func moreCataloguesOnlyWithPro() {
+    @Test func aNewCodeReplacesTheOneBefore() {
         let file = tempFile()
         defer { try? FileManager.default.removeItem(at: file) }
         let c = CatalogueStore(file: file)
         let f = Fetched(ok: true, text: "t", paths: 2, title: "")
-        c.save(nil, source: "https://a.example/s", fetched: f)
-        c.save(nil, source: "https://b.example/s", fetched: f)
-        c.save(nil, source: "https://a.example/s", fetched: f)  // entered again: replaces itself
-        #expect(c.entries.map(\.source) == ["https://a.example/s", "https://b.example/s"] && c.paths == 4)
-        #expect(c.inUse(pro: true).count == 2 && c.inUse(pro: false).map(\.source) == ["https://a.example/s"])
-        c.save(0, source: "https://b.example/s", fetched: f)  // the main one becomes b: one copy of b stays
-        #expect(c.entries.map(\.source) == ["https://b.example/s"])
-        c.remove(at: 0)  // the last one can't go
+        c.save(source: "https://joinorden.com/hsub/ORDEN-AAAAA-11111", fetched: f)
+        c.save(source: "https://joinorden.com/hsub/ORDEN-BBBBB-22222", fetched: f)
+        #expect(c.entries.map(\.source) == ["https://joinorden.com/hsub/ORDEN-BBBBB-22222"] && c.paths == 2)
+        #expect(c.code == "ORDEN-BBBBB-22222")
         #expect(CatalogueStore(file: file).entries.count == 1)
+    }
+
+    @Test func theProviderSaysWhichCodeItIs() {
+        let file = tempFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let c = CatalogueStore(file: file)
+        c.save(source: "https://joinorden.com/hsub/ORDEN-AAAAA-11111", fetched: Fetched(ok: true, text: "t", paths: 1, provider: #"{"code":"ORDEN-CCCCC-33333"}"#))
+        #expect(c.code == "ORDEN-CCCCC-33333")
+    }
+
+    @Test func anOlderBuildsListKeepsItsMainCatalogueOnly() throws {
+        let file = tempFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"{"catalogues":[{"source":"https://a.example/s"},{"source":"https://b.example/s"}]}"#.utf8).write(to: file)
+        #expect(CatalogueStore(file: file).entries.map(\.source) == ["https://a.example/s"])
     }
 
     @Test func theTunnelReadsBothConfigurations() {
@@ -295,13 +306,19 @@ struct DirectStoreTests {
     }
 }
 
-/// Connecting reads Pro: before the first check of the purchases it would read "no Pro".
-@MainActor
-struct ProStoreTests {
-    @Test func readyMeansThePurchasesWereRead() async {
-        let p = ProStore()
-        await p.ready()
-        #expect(p.checked)
+/// What Orden's server answers to a redeemed transaction.
+struct SubscriptionStoreTests {
+    @Test func theCodeComesOnlyWithASuccessfulAnswer() {
+        let ok = Data(#"{"ok":true,"code":"ORDEN-AAAAA-11111","exp":1,"granted":true}"#.utf8)
+        #expect(SubscriptionStore.redeemed(status: 200, body: ok) == "ORDEN-AAAAA-11111")
+        #expect(SubscriptionStore.redeemed(status: 403, body: ok) == nil)
+        #expect(SubscriptionStore.redeemed(status: 200, body: Data(#"{"ok":false,"code":"ORDEN-AAAAA-11111"}"#.utf8)) == nil)
+        #expect(SubscriptionStore.redeemed(status: 200, body: Data(#"{"ok":true,"code":"x"}"#.utf8)) == nil)
+        #expect(SubscriptionStore.redeemed(status: 400, body: Data(#"{"error":"receipt"}"#.utf8)) == nil)
+    }
+
+    @Test func receiptsGoToOrdensDoorsFirst() {
+        #expect(SubscriptionStore.redeemURLs.count == 3 && SubscriptionStore.redeemURLs.allSatisfy { $0.hasSuffix("/apple/redeem") })
     }
 }
 
@@ -309,18 +326,18 @@ struct WidgetTimelineTests {
     private let now = Date(timeIntervalSince1970: 1_000_000)
     private var nowMs: Int64 { Int64(now.timeIntervalSince1970 * 1000) }
 
-    @Test func withoutProOrTunnelNothingIsScheduled() {
+    @Test func withoutACodeOrTunnelNothingIsScheduled() {
         let on = WidgetShared.Tunnel(phase: "on", sinceMs: nowMs, checkedMs: nowMs)
-        let locked = WidgetShared.timeline(pro: false, tunnel: on, now: now)
+        let locked = WidgetShared.timeline(access: false, tunnel: on, now: now)
         #expect(locked.entries.map(\.shown) == [.locked] && locked.reload == nil)
-        let off = WidgetShared.timeline(pro: true, tunnel: WidgetShared.Tunnel(phase: "off", checkedMs: nowMs), now: now)
+        let off = WidgetShared.timeline(access: true, tunnel: WidgetShared.Tunnel(phase: "off", checkedMs: nowMs), now: now)
         #expect(off.entries.map(\.shown) == [.off] && off.reload == nil)
-        #expect(WidgetShared.timeline(pro: true, tunnel: nil, now: now).entries.map(\.shown) == [.off])
+        #expect(WidgetShared.timeline(access: true, tunnel: nil, now: now).entries.map(\.shown) == [.off])
     }
 
     @Test func connectedOnlyWhileTheHeartbeatIsFresh() {
         let checked = nowMs - 60_000
-        let t = WidgetShared.timeline(pro: true, tunnel: WidgetShared.Tunnel(phase: "on", sinceMs: 5, checkedMs: checked), now: now)
+        let t = WidgetShared.timeline(access: true, tunnel: WidgetShared.Tunnel(phase: "on", sinceMs: 5, checkedMs: checked), now: now)
         let staleAt = now - 60 + WidgetShared.freshFor
         #expect(t.entries.map(\.shown) == [.on(sinceMs: 5, checkedMs: checked), .stale(checkedMs: checked)])
         #expect(t.entries.map(\.at) == [now, staleAt] && t.reload == staleAt)
@@ -329,7 +346,7 @@ struct WidgetTimelineTests {
     @Test func aSilentTunnelIsNeverShownConnected() {
         let checked = nowMs - Int64(WidgetShared.freshFor * 1000) - 1
         for phase in ["on", "proving", "loading"] {
-            let t = WidgetShared.timeline(pro: true, tunnel: WidgetShared.Tunnel(phase: phase, sinceMs: 5, checkedMs: checked), now: now)
+            let t = WidgetShared.timeline(access: true, tunnel: WidgetShared.Tunnel(phase: phase, sinceMs: 5, checkedMs: checked), now: now)
             #expect(t.entries.map(\.shown) == [.stale(checkedMs: checked)])
             #expect(t.reload == now + WidgetShared.freshFor)
         }

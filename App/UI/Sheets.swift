@@ -1,9 +1,11 @@
 import NetworkExtension
+import StoreKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Paste a catalogue link, share links, or a catalogue; check it, then save.
-struct ImportSheet: View {
+/// Sign in with Orden's access code: typed, pasted, or inside a message from the bot. The code is checked with Orden's
+/// server and taken at once when it works.
+struct CodeSheet: View {
     let initial: String
     let onSave: (String, Fetched) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -16,24 +18,21 @@ struct ImportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L("catalogue")).fv(.title).foregroundStyle(Palette.onSurface)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("import_hint")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
-                TextEditor(text: $input)
+            Text(L("code_title")).fv(.title).foregroundStyle(Palette.onSurface)
+            Text(L("code_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            HStack(spacing: 8) {
+                TextField("ORDEN-XXXXX-XXXXX", text: $input)
                     .fv(.metric).foregroundStyle(Palette.onSurface)
-                    .scrollContentBackground(.hidden)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .frame(minHeight: 54, maxHeight: 160)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    .submitLabel(.go).onSubmit { Task { await check() } }
                     .focused($focused)
                     .onChange(of: input) { result = nil }
-                HStack {
-                    Spacer()
-                    PasteButton(payloadType: String.self) { strings in
-                        guard let text = strings.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
-                        input = text
-                    }
-                    .buttonBorderShape(.capsule).labelStyle(.titleAndIcon).tint(Palette.secondaryContainer)
+                PasteButton(payloadType: String.self) { strings in
+                    guard let text = strings.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
+                    input = text
+                    Task { await check() }
                 }
+                .buttonBorderShape(.capsule).labelStyle(.iconOnly).tint(Palette.secondaryContainer)
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
             .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
@@ -41,41 +40,26 @@ struct ImportSheet: View {
                 RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
                     .strokeBorder(focused ? Palette.primary : Palette.outline, lineWidth: focused ? 2 : 1)
             )
-            .onTapGesture { focused = true }
 
             Group {
                 if checking {
-                    Text(L("import_checking")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                } else if let r = result, r.ok {
-                    HStack(spacing: 8) {
-                        Marker(ok: true)
-                        Text([r.title, L("paths_count", r.paths)].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .fv(.bodySmall).foregroundStyle(Palette.onSurface)
-                    }
-                } else if let r = result {
+                    Text(L("code_checking")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                } else if let r = result, !r.ok || r.paths == 0 {
                     HStack(alignment: .top, spacing: 8) {
                         Marker(ok: false).padding(.top, 5)
-                        Text(CatalogueProblem(error: r.error).map { L("import_failed", $0.reason) } ?? L("reason_other"))
-                            .fv(.bodySmall).foregroundStyle(Palette.error)
+                        Text(Self.problem(r)).fv(.bodySmall).foregroundStyle(Palette.error)
                     }
                 }
             }
             .frame(minHeight: 20)
 
-            HStack(spacing: 8) {
-                Spacer()
-                Button(L("import_check")) { Task { await check() } }
-                    .fv(.label).tint(Palette.primary)
-                    .disabled(source.isEmpty || checking)
-                Button {
-                    if let r = result { onSave(r.source, r) }
-                    dismiss()
-                } label: {
-                    Text(L("import_save")).fv(.label).padding(.horizontal, 8)
-                }
-                .buttonStyle(.borderedProminent).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
-                .disabled(!(result?.ok ?? false) || (result?.paths ?? 0) == 0)
+            Button {
+                Task { await check() }
+            } label: {
+                Text(L("code_sign_in")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
             }
+            .buttonStyle(.borderedProminent).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
+            .disabled(source.isEmpty || checking)
         }
         .padding(24)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -83,14 +67,34 @@ struct ImportSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Palette.surfaceContainerHigh)
-        .onAppear { input = initial }
+        .onAppear {
+            input = initial
+            focused = initial.isEmpty
+        }
     }
 
     private func check() async {
+        guard !source.isEmpty, !checking else { return }
         checking = true
-        let s = source
-        result = await CoreBridge.importCatalogue(s)
+        let r = await CoreBridge.importCatalogue(source)
         checking = false
+        if r.ok && r.paths > 0 {
+            onSave(r.source, r)
+            dismiss()
+        } else {
+            result = r
+        }
+    }
+
+    /// Why the code was not taken, in plain words: no code in what was entered, Orden refused it (unknown or ended),
+    /// or the network.
+    static func problem(_ r: Fetched) -> String {
+        if r.error == CoreBridge.notACode { return L("code_invalid") }
+        #if ORDEN_CODE
+            if OrdenMirror.refused("https://joinorden.com/hsub/", r.error) { return L("code_refused") }
+        #endif
+        if r.ok { return L("reason_no_paths") }
+        return CatalogueProblem(error: r.error).map { L("import_failed", $0.reason) } ?? L("reason_other")
     }
 }
 
@@ -123,50 +127,79 @@ struct LicensesSheet: View {
     }
 }
 
-/// Farvater Pro: a thank-you to the studio, what it unlocks, the price from the App Store, buy and restore.
-struct ProSheet: View {
-    @Environment(ProStore.self) private var store
-    #if DEBUG
-        // -proPrice "$4.99" draws the buy button without the App Store: the review screenshot of the purchase.
-        private let price = UserDefaults.standard.string(forKey: "proPrice")
-    #else
-        private let price: String? = nil
-    #endif
+/// Apple's standard licence agreement, which the subscription is sold under.
+let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+
+/// Farvater One's subscription: what it gives, the plans with their price and period from the App Store, buy,
+/// restore, the terms. A bought plan signs the app in with the code Orden's server opens for it.
+struct SubscribeSheet: View {
+    let onCode: () -> Void
+    @Environment(SubscriptionStore.self) private var store
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        SheetPage(title: L("pro")) {
-            Text(L("pro_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
+        SheetPage(title: L("sub_title")) {
+            Text(L("sub_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
             VStack(alignment: .leading, spacing: 12) {
-                feature("square.stack.3d.up", L("pro_catalogues"))
-                feature("dot.radiowaves.left.and.right", L("pro_rules"))
-                feature("wand.and.rays", L("pro_shortcuts"))
-                feature("square.grid.2x2", L("pro_widget"))
+                feature("checkmark.seal", L("sub_feature_proof"))
+                feature("point.3.connected.trianglepath.dotted", L("sub_feature_paths"))
+                feature("receipt", L("sub_feature_receipts"))
             }
-            Text(L("pro_free")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-            if store.isPro {
-                HStack(spacing: 8) {
-                    Marker(ok: true)
-                    Text(L("pro_owned")).fv(.bodySmall).foregroundStyle(Palette.onSurface)
+            if store.products.isEmpty {
+                if store.unavailable {
+                    Text(L("sub_unavailable")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                } else {
+                    ProgressView()
                 }
-            } else if let price = store.product?.displayPrice ?? self.price {
+            }
+            ForEach(store.products, id: \.id) { product in
                 Button {
-                    Task { await store.buy() }
+                    Task { await store.buy(product) }
                 } label: {
-                    Text(L("pro_buy", price)).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
+                    VStack(spacing: 2) {
+                        Text(Self.plan(product)).fv(.connectLabel)
+                        Text(Self.price(product)).fv(.caption)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 56)
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
                 .disabled(store.busy)
-            } else if store.unavailable {
-                Text(L("pro_unavailable")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-            } else {
-                ProgressView()
             }
-            if !store.isPro {
-                Button(L("pro_restore")) { Task { await store.restore() } }.fv(.label).tint(Palette.primary).disabled(store.busy)
+            if store.busy { ProgressView() }
+            if let problem = store.problem {
+                HStack(alignment: .top, spacing: 8) {
+                    Marker(ok: false).padding(.top, 5)
+                    Text(L(problem == .pending ? "sub_pending" : "sub_server")).fv(.bodySmall).foregroundStyle(Palette.error)
+                }
             }
+            if let code = store.lastCode {
+                Text(L("sub_code_kept", code)).fv(.bodySmall).foregroundStyle(Palette.onSurface).textSelection(.enabled)
+            }
+            Text(L("sub_renewal")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
+            HStack(spacing: 16) {
+                Button(L("sub_restore")) { Task { await store.restore() } }.disabled(store.busy)
+                Button(L("sub_have_code"), action: onCode)
+            }
+            .fv(.label).tint(Palette.primary)
+            HStack(spacing: 16) {
+                Button(L("sub_terms")) { openURL(termsURL) }
+                Button(L("privacy")) { openURL(privacyURL) }
+            }
+            .fv(.caption).tint(Palette.onSurfaceVariant)
         }
-        .presentationDetents([.medium, .large])
-        .task { if store.product == nil { await store.loadProduct() } }
+        .presentationDetents([.large])
+        .task { if store.products.isEmpty { await store.loadProducts() } }
+    }
+
+    /// "1 month" / "1 year", from the App Store's period.
+    static func plan(_ p: Product) -> String {
+        guard let period = p.subscription?.subscriptionPeriod else { return p.displayName }
+        return period.unit == .year ? L("sub_plan_year") : L("sub_plan_month")
+    }
+
+    /// "249,00 ₽ a month", in the storefront's currency.
+    static func price(_ p: Product) -> String {
+        p.subscription?.subscriptionPeriod.unit == .year ? L("sub_price_year", p.displayPrice) : L("sub_price_month", p.displayPrice)
     }
 
     private func feature(_ symbol: String, _ text: String) -> some View {
@@ -177,76 +210,7 @@ struct ProSheet: View {
     }
 }
 
-/// The catalogues the core picks paths from: the main one, and with Farvater Pro more beside it.
-struct CataloguesSheet: View {
-    let onEdit: (Int) -> Void
-    let onAdd: () -> Void
-    let onRemove: (Int) -> Void
-    @Environment(CatalogueStore.self) private var catalogue
-    @Environment(ProStore.self) private var pro
-
-    var body: some View {
-        SheetPage(title: L("catalogues")) {
-            Text(L("catalogues_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
-            ForEach(Array(catalogue.entries.enumerated()), id: \.offset) { i, entry in
-                row(i, entry)
-            }
-            Button(action: onAdd) { Label(L("catalogues_add"), systemImage: "plus") }.fv(.label).tint(Palette.primary)
-            if !pro.isPro {
-                Text(L("catalogues_pro")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
-            }
-            #if ORDEN_CODE
-                if JournalConsent.applies(catalogue.entries.map(\.source)) {
-                    Button { JournalConsent.shared.asking = true } label: {
-                        Label(J(JournalConsent.shared.answer == true ? "row_on" : "row_off"), systemImage: "list.bullet.clipboard")
-                    }
-                    .fv(.label).tint(Palette.primary)
-                }
-            #endif
-        }
-        #if ORDEN_CODE
-            .journalConsentAgain()
-        #endif
-        .presentationDetents([.large])
-    }
-
-    private func row(_ i: Int, _ entry: CatalogueEntry) -> some View {
-        HStack(spacing: 8) {
-            Button { onEdit(i) } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Self.name(entry)).fv(.label).foregroundStyle(Palette.onSurface).lineLimit(1)
-                    Text(detail(i, entry)).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            if catalogue.entries.count > 1 {
-                Button { onRemove(i) } label: { Image(systemName: "minus.circle") }
-                    .tint(Palette.error)
-                    .accessibilityLabel(L("catalogues_remove"))
-            }
-        }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-    }
-
-    private func detail(_ i: Int, _ entry: CatalogueEntry) -> String {
-        if i > 0 && !pro.isPro { return L("catalogues_unused") }
-        var parts = [L("paths_count", entry.paths)]
-        if entry.updatedMs > 0 { parts.append(L("catalogues_updated", Fmt.clock(entry.updatedMs))) }
-        return parts.joined(separator: " · ")
-    }
-
-    /// The catalogue's own title; a plain subscription has none, so its address's host.
-    private static func name(_ entry: CatalogueEntry) -> String {
-        if !entry.title.isEmpty { return entry.title }
-        if entry.source.isURL, let host = URL(string: entry.source)?.host { return host }
-        return L("catalogue_pasted")
-    }
-}
-
-/// Farvater Pro's auto-connect rules. Every change goes into the VPN configuration at once (`apply`).
+/// The auto-connect rules. Every change goes into the VPN configuration at once (`apply`).
 struct RulesSheet: View {
     let apply: () -> Void
     @Environment(RulesStore.self) private var rules

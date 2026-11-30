@@ -45,7 +45,7 @@ struct StatusProvider: TimelineProvider {
     }
 
     private func entries() -> (entries: [StatusEntry], reload: Date?) {
-        let t = WidgetShared.timeline(pro: WidgetShared.pro, tunnel: WidgetShared.tunnel, now: .now)
+        let t = WidgetShared.timeline(access: WidgetShared.access, tunnel: WidgetShared.tunnel, now: .now)
         return (t.entries.map { StatusEntry(date: $0.at, shown: $0.shown) }, t.reload)
     }
 }

@@ -15,22 +15,29 @@ struct CatalogueEntry: Equatable {
     var provider = ""
 }
 
-/// The person's catalogues: the first is the main one, the others come with Farvater Pro and the core picks
-/// paths from all of them at once. Kept in the app's container, excluded from backups (links are secrets).
+/// The person's catalogue: the one Orden's access code stands for (Farvater One takes no other). Kept as a list of
+/// one, the shape the tunnel takes. Kept in the app's container, excluded from backups (links are secrets).
 @MainActor
 @Observable
 final class CatalogueStore {
     private(set) var entries: [CatalogueEntry] = []
 
     var present: Bool { !entries.isEmpty }
-    /// The main catalogue's source.
+    /// The catalogue's source: Orden's subscription link of the code.
     var source: String? { entries.first?.source }
     var paths: Int { entries.reduce(0) { $0 + $1.paths } }
-    /// When the stalest catalogue was last updated.
+    /// When the catalogue was last updated.
     var updatedMs: Int64 { entries.map(\.updatedMs).filter { $0 > 0 }.min() ?? 0 }
-
-    /// What the tunnel takes: every catalogue with Pro, the main one without.
-    func inUse(pro: Bool) -> [CatalogueEntry] { pro ? entries : Array(entries.prefix(1)) }
+    /// The access code in use, "ORDEN-XXXXX-XXXXX": what the provider said, or else the one in the link.
+    var code: String? {
+        guard let e = entries.first else { return nil }
+        if let c = Provider(json: e.provider)?.code, !c.isEmpty { return c }
+        #if ORDEN_CODE
+            return AccessCode.code(e.source)
+        #else
+            return nil
+        #endif
+    }
 
     private let file: URL?
 
@@ -38,33 +45,20 @@ final class CatalogueStore {
         self.file = file
         guard let file, let data = try? Data(contentsOf: file) else { return }
         let o = JSONObject(data: data)
-        // Version 0.1.0 (1) kept a single catalogue at the top level.
+        // Version 0.1.0 (1) kept a single catalogue at the top level; builds before Farvater One kept several, of
+        // which the first was the main one.
         let list = o.raw["catalogues"] == nil ? [o] : o.objects("catalogues")
-        entries = list.filter { !$0.string("source").isEmpty }.map {
+        entries = list.filter { !$0.string("source").isEmpty }.prefix(1).map {
             CatalogueEntry(
                 source: $0.string("source"), saved: $0.string("saved"), title: $0.string("title"), paths: Int($0.int("paths")),
                 updatedMs: $0.int("updated_ms"), provider: $0.string("provider"))
         }
     }
 
-    /// Replaces the catalogue at `index`, or adds one (nil); the same source entered again replaces itself.
-    func save(_ index: Int?, source: String, fetched: Fetched) {
-        let entry = CatalogueEntry(source: source, saved: fetched.text, title: fetched.title, paths: fetched.paths, updatedMs: Self.nowMs,
-            provider: fetched.provider)
-        if let i = index.flatMap({ entries.indices.contains($0) ? $0 : nil }) ?? entries.firstIndex(where: { $0.source == source }) {
-            entries[i] = entry
-            // The same source elsewhere in the list: one copy is enough.
-            entries = entries.enumerated().filter { $0.offset == i || $0.element.source != source }.map(\.element)
-        } else {
-            entries.append(entry)
-        }
-        write()
-    }
-
-    /// The last one can't go: it is replaced instead.
-    func remove(at index: Int) {
-        guard entries.count > 1, entries.indices.contains(index) else { return }
-        entries.remove(at: index)
+    /// Takes the catalogue of a code entered or bought, in place of the one before.
+    func save(source: String, fetched: Fetched) {
+        entries = [CatalogueEntry(source: source, saved: fetched.text, title: fetched.title, paths: fetched.paths, updatedMs: Self.nowMs,
+            provider: fetched.provider)]
         write()
     }
 
@@ -107,13 +101,17 @@ final class CatalogueStore {
 
 /// The core's catalogue checks, run in the app for the import sheet (off the main thread: they block).
 enum CoreBridge {
-    /// What was pasted where a catalogue goes: an access code (TestFlight builds) stands for its subscription link, and the core finds
-    /// the link in anything else (bare, in another app's import link, in a message), or takes the catalogue text.
+    /// The error of an input that holds no access code.
+    static let notACode = "not an access code"
+
+    /// Farvater One signs in with Orden's access code only: the code, or a message or link that carries it, stands for
+    /// its subscription link. Anything else (another provider's link, a catalogue's text) is refused, and so is the
+    /// saved link of an older build that is no Orden link.
     static func importCatalogue(_ input: String) async -> Fetched {
         CoreDevice.set()
         #if ORDEN_CODE
         // Orden's mirrors in order, and when all of them are cut, the doors of Orden's signed list (SignedDoors).
-        let link = AccessCode.link(input) ?? input
+        guard let link = AccessCode.link(input) else { return Fetched(error: notACode) }
         return await Task.detached {
             var f = OrdenMirror.walk(link, ok: { (f: Fetched) in f.ok }, stop: { OrdenMirror.refused(link, $0.error) }, doors: SignedDoors.fetch) {
                 Fetched(JSONObject(json: Core.importCatalogue($0)))

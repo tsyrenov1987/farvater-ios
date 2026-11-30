@@ -1,7 +1,7 @@
 import AppIntents
 import NetworkExtension
 
-/// Farvater Pro's actions for Shortcuts. They drive the VPN configuration the app saved at its last Connect
+/// Farvater One's actions for Shortcuts. They drive the VPN configuration the app saved at its last Connect
 /// (the catalogue and the auto-connect rules), so one Connect in the app comes first.
 struct ConnectIntent: AppIntent {
     static let title: LocalizedStringResource = "intent_connect"
@@ -73,21 +73,15 @@ struct FarvaterShortcuts: AppShortcutsProvider {
 }
 
 private enum Shortcut {
-    /// The configuration the app saved, for someone who holds Pro.
+    /// The configuration the app saved when it first connected.
     static func manager() async throws -> NETunnelProviderManager {
-        guard await ProStore.owned() else { throw ShortcutError.needsPro }
         guard let m = try await NETunnelProviderManager.loadAllFromPreferences().first else { throw ShortcutError.notSetUp }
         return m
     }
 }
 
 private enum ShortcutError: Error, CustomLocalizedStringResourceConvertible {
-    case needsPro, notSetUp
+    case notSetUp
 
-    var localizedStringResource: LocalizedStringResource {
-        switch self {
-        case .needsPro: return "intent_needs_pro"
-        case .notSetUp: return "intent_not_set_up"
-        }
-    }
+    var localizedStringResource: LocalizedStringResource { "intent_not_set_up" }
 }

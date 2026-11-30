@@ -164,4 +164,12 @@ struct AccessCodeTests {
         ])
     }
 }
+
+/// Farvater One takes Orden's access code only: another provider's link or a catalogue's text never reaches the core.
+struct CodeOnlyTests {
+    @Test(arguments: ["https://example.com/sub", "vless://uuid@host:443#x", "hello"])
+    func anythingButACodeIsRefused(_ input: String) async {
+        #expect(await CoreBridge.importCatalogue(input).error == CoreBridge.notACode)
+    }
+}
 #endif

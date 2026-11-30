@@ -37,12 +37,9 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/Farvater.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         OTHER_LDFLAGS: -lresolv
-      # Orden's access code (AccessCode.swift) is for TestFlight builds only: the App Store build carries no
-      # provider of its own (App Review notes, "no links to providers"). Debug keeps it for the tests; a TestFlight
-      # archive that wants it adds SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) ORDEN_CODE' on the command line.
-      configs:
-        Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
+        # Farvater One is Orden's own app: the access code (AccessCode.swift), Orden's mirrors and journal are in
+        # every build, the App Store one too.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
     dependencies:
       - target: FarvaterTunnel
       - target: FarvaterWidget
@@ -62,10 +59,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Tunnel/FarvaterTunnel.entitlements
         SWIFT_OBJC_BRIDGING_HEADER: Tunnel/TunnelSupport.h
         OTHER_LDFLAGS: -lresolv
-      # Like the app: Orden's mirror and journal in Debug and in TestFlight archives only.
-      configs:
-        Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
     dependencies:
       - package: FarvaterEngine
         product: Engine
@@ -96,9 +90,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.farvater.tests
         GENERATE_INFOPLIST_FILE: YES
-      configs:
-        Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ORDEN_CODE"
     dependencies:
       - target: Farvater
 schemes:

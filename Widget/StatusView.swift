@@ -15,7 +15,7 @@ struct StatusView: View {
             ForEach(details, id: \.self) { Text($0).fv(.caption).foregroundStyle(Palette.onSurfaceVariant).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .widgetURL(shown == .locked ? URL(string: "farvater://pro") : nil)
+        .widgetURL(shown == .locked ? URL(string: "farvater://account") : nil)
     }
 
     private var tone: Color {

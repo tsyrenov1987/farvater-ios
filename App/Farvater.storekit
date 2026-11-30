@@ -1,38 +1,75 @@
 {
-  "identifier" : "4D3C7B2A",
-  "nonRenewingSubscriptions" : [
-
-  ],
-  "products" : [
+  "identifier": "4D3C7B2A",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false
+  },
+  "subscriptionGroups": [
     {
-      "displayPrice" : "4.99",
-      "familyShareable" : false,
-      "internalID" : "6820000001",
-      "localizations" : [
+      "id": "22642859",
+      "localizations": [],
+      "name": "Farvater One",
+      "subscriptions": [
         {
-          "description" : "Export receipts and support the open core",
-          "displayName" : "Farvater Pro",
-          "locale" : "en_US"
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "29.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6840832548",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Access to the Orden network",
+              "displayName": "Farvater One, year",
+              "locale": "en_US"
+            },
+            {
+              "description": "Доступ к сети Orden",
+              "displayName": "Farvater One, год",
+              "locale": "ru"
+            }
+          ],
+          "productID": "app.farvater.one.year",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Farvater One, year",
+          "subscriptionGroupID": "22642859",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
         },
         {
-          "description" : "Экспорт квитанций и поддержка открытого ядра",
-          "displayName" : "Farvater Pro",
-          "locale" : "ru"
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "6840832490",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Access to the Orden network",
+              "displayName": "Farvater One, month",
+              "locale": "en_US"
+            },
+            {
+              "description": "Доступ к сети Orden",
+              "displayName": "Farvater One, месяц",
+              "locale": "ru"
+            }
+          ],
+          "productID": "app.farvater.one.month",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Farvater One, month",
+          "subscriptionGroupID": "22642859",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
         }
-      ],
-      "productID" : "app.farvater.pro",
-      "referenceName" : "Farvater Pro",
-      "type" : "NonConsumable"
+      ]
     }
   ],
-  "settings" : {
-    "_failTransactionsEnabled" : false
-  },
-  "subscriptionGroups" : [
-
-  ],
-  "version" : {
-    "major" : 4,
-    "minor" : 0
+  "version": {
+    "major": 4,
+    "minor": 0
   }
 }

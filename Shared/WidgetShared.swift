@@ -1,8 +1,8 @@
 import Foundation
 import Security
 
-/// What the Home Screen widget shows: the tunnel writes its phase and a heartbeat, the app whether Pro is
-/// owned, the widget only reads. The widget says "Connected" only while the heartbeat is fresh: a tunnel that
+/// What the Home Screen widget shows: the tunnel writes its phase and a heartbeat, the app whether it holds an
+/// access code, the widget only reads. The widget says "Connected" only while the heartbeat is fresh: a tunnel that
 /// died without saying so must not stay "Connected" on the Home Screen.
 enum WidgetShared {
     static let kind = "app.farvater.status"
@@ -24,8 +24,8 @@ enum WidgetShared {
     }
 
     /// What the widget shows from when; it asks to be redrawn at `reload` (nil: only when the tunnel or the app says).
-    static func timeline(pro: Bool, tunnel: Tunnel?, now: Date) -> (entries: [(at: Date, shown: Shown)], reload: Date?) {
-        guard pro else { return ([(now, .locked)], nil) }
+    static func timeline(access: Bool, tunnel: Tunnel?, now: Date) -> (entries: [(at: Date, shown: Shown)], reload: Date?) {
+        guard access else { return ([(now, .locked)], nil) }
         guard let t = tunnel, t.phase != "off" else { return ([(now, .off)], nil) }
         let staleAt = Date(timeIntervalSince1970: TimeInterval(t.checkedMs) / 1000) + freshFor
         let stale = Shown.stale(checkedMs: t.checkedMs)
@@ -40,7 +40,8 @@ enum WidgetShared {
         return ([(now, shown), (staleAt, stale)], staleAt)
     }
 
-    static var pro: Bool {
+    /// The app holds an access code. Stored under the name it had when it meant Farvater Pro.
+    static var access: Bool {
         get { read("pro") == Data([1]) }
         set { write(Data([newValue ? 1 : 0]), "pro") }
     }

@@ -549,23 +549,6 @@
         }
       }
     },
-    "add_catalogue": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a catalogue"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавить каталог"
-          }
-        }
-      }
-    },
     "all": {
       "extractionState": "manual",
       "localizations": {
@@ -596,23 +579,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Каталог"
-          }
-        }
-      }
-    },
-    "catalogue_pasted": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasted catalogue"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вставленный каталог"
           }
         }
       }
@@ -651,125 +617,6 @@
         }
       }
     },
-    "catalogues": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Catalogues"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Каталоги"
-          }
-        }
-      }
-    },
-    "catalogues_add": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a catalogue"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавить каталог"
-          }
-        }
-      }
-    },
-    "catalogues_lead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The core picks paths from all of them at once, by delivery."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ядро выбирает пути из всех сразу — по доставке."
-          }
-        }
-      }
-    },
-    "catalogues_pro": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A second catalogue and more come with Farvater One Pro."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Второй и следующие каталоги входят в Farvater One Pro."
-          }
-        }
-      }
-    },
-    "catalogues_remove": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove the catalogue"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить каталог"
-          }
-        }
-      }
-    },
-    "catalogues_unused": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not used without Pro"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Без Pro не используется"
-          }
-        }
-      }
-    },
-    "catalogues_updated": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "updated at %1$@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "обновлён в %1$@"
-          }
-        }
-      }
-    },
     "close": {
       "extractionState": "manual",
       "localizations": {
@@ -783,6 +630,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть"
+          }
+        }
+      }
+    },
+    "code_checking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the code…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяем код…"
+          }
+        }
+      }
+    },
+    "code_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your Orden access code, ORDEN-XXXXX-XXXXX. You can paste the whole message it came in."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите код доступа Orden вида ORDEN-XXXXX-XXXXX. Можно вставить сообщение с кодом целиком."
+          }
+        }
+      }
+    },
+    "code_invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's not an access code. It looks like ORDEN-XXXXX-XXXXX."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не код доступа. Он выглядит так: ORDEN-XXXXX-XXXXX."
+          }
+        }
+      }
+    },
+    "code_refused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code isn't working right now: its term is over or its limit is used up."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код сейчас не действует: закончился срок или исчерпан лимит."
+          }
+        }
+      }
+    },
+    "code_sign_in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войти"
+          }
+        }
+      }
+    },
+    "code_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код доступа"
           }
         }
       }
@@ -1191,6 +1140,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "таймаут"
+          }
+        }
+      }
+    },
+    "enter_code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter access code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ввести код доступа"
           }
         }
       }
@@ -1760,40 +1726,6 @@
         }
       }
     },
-    "import_check": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверить"
-          }
-        }
-      }
-    },
-    "import_checking": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checking…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверяю…"
-          }
-        }
-      }
-    },
     "import_failed": {
       "extractionState": "manual",
       "localizations": {
@@ -1807,40 +1739,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не прошёл проверку: %1$@"
-          }
-        }
-      }
-    },
-    "import_hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Catalogue link, path links or an access code"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ссылка на каталог, ссылки путей или код доступа"
-          }
-        }
-      }
-    },
-    "import_save": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сохранить"
           }
         }
       }
@@ -1977,23 +1875,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Farvater One отключён. Автоподключение на паузе до следующего подключения."
-          }
-        }
-      }
-    },
-    "intent_needs_pro": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shortcuts actions come with Farvater One Pro."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Действия для «Быстрых команд» входят в Farvater One Pro."
           }
         }
       }
@@ -2727,193 +2608,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Политика конфиденциальности"
-          }
-        }
-      }
-    },
-    "pro": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Farvater One Pro"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Farvater One Pro"
-          }
-        }
-      }
-    },
-    "pro_buy": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buy for %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Купить за %@"
-          }
-        }
-      }
-    },
-    "pro_catalogues": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Several catalogues at once: the core picks paths from all of them."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Несколько каталогов сразу: ядро выбирает пути из всех."
-          }
-        }
-      }
-    },
-    "pro_free": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The tunnel, receipts, paths and export stay free."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Туннель, квитанции, пути и выгрузка остаются бесплатными."
-          }
-        }
-      }
-    },
-    "pro_lead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Farvater One is made by a small independent studio. Pro is a one-time thank-you that keeps it going, and it unlocks:"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Farvater One делает маленькая независимая студия. Pro — разовая благодарность, которая помогает нам продолжать, и вот что она открывает:"
-          }
-        }
-      }
-    },
-    "pro_owned": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro is on. Thank you!"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro включён. Спасибо!"
-          }
-        }
-      }
-    },
-    "pro_restore": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore purchases"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Восстановить покупки"
-          }
-        }
-      }
-    },
-    "pro_rules": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto-connect rules: on mobile data, on Wi-Fi, except trusted networks."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Правила автоподключения: на мобильном интернете, в Wi-Fi, кроме доверенных сетей."
-          }
-        }
-      }
-    },
-    "pro_shortcuts": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shortcuts actions: connect, disconnect, status."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Действия для «Быстрых команд»: подключить, отключить, состояние."
-          }
-        }
-      }
-    },
-    "pro_unavailable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The App Store didn’t answer. Try again later."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Store не ответил. Попробуйте позже."
-          }
-        }
-      }
-    },
-    "pro_widget": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Home Screen widget with the tunnel’s state."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Виджет на экране «Домой» с состоянием туннеля."
           }
         }
       }
@@ -3719,6 +3413,312 @@
         }
       }
     },
+    "sub_code_kept": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your access code: %@. Keep it to sign in on another device."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш код доступа: %@. Сохраните его, чтобы войти на другом устройстве."
+          }
+        }
+      }
+    },
+    "sub_feature_paths": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every path of the network; the app switches between them itself"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все пути сети, приложение переключает их само"
+          }
+        }
+      }
+    },
+    "sub_feature_proof": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Connected” only once data has actually arrived"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Подключено» — только когда данные действительно дошли"
+          }
+        }
+      }
+    },
+    "sub_feature_receipts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A receipt for every connection"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Квитанция на каждое соединение"
+          }
+        }
+      }
+    },
+    "sub_have_code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have a code"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У меня есть код"
+          }
+        }
+      }
+    },
+    "sub_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater One connects to the Orden network over its own protocol. The subscription opens the whole network."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farvater One подключается к сети Orden по своему протоколу. Подписка открывает всю сеть."
+          }
+        }
+      }
+    },
+    "sub_pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase is waiting for approval. Access opens once it goes through."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покупка ждёт подтверждения. Доступ откроется, когда она пройдёт."
+          }
+        }
+      }
+    },
+    "sub_plan_month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 month"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 месяц"
+          }
+        }
+      }
+    },
+    "sub_plan_year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 год"
+          }
+        }
+      }
+    },
+    "sub_price_month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per month"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ в месяц"
+          }
+        }
+      }
+    },
+    "sub_price_year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ в год"
+          }
+        }
+      }
+    },
+    "sub_renewal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The subscription renews automatically unless it is cancelled at least 24 hours before the end of the period. Payment is charged to your Apple ID. You can manage or cancel it in your App Store account settings."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписка продлевается автоматически, если не отменить её минимум за 24 часа до конца периода. Оплата списывается с Apple ID. Управлять подпиской и отменить её можно в настройках учётной записи App Store."
+          }
+        }
+      }
+    },
+    "sub_restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore purchases"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить покупки"
+          }
+        }
+      }
+    },
+    "sub_server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The payment went through, but the server hasn't confirmed it yet. The app will try again by itself, or tap Restore purchases."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оплата прошла, но сервер её ещё не подтвердил. Приложение повторит само, или нажмите «Восстановить покупки»."
+          }
+        }
+      }
+    },
+    "sub_terms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terms of Use"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условия использования"
+          }
+        }
+      }
+    },
+    "sub_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписка"
+          }
+        }
+      }
+    },
+    "sub_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The App Store isn't answering. Try again later."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store не отвечает. Попробуйте позже."
+          }
+        }
+      }
+    },
+    "subscribe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscribe"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформить подписку"
+          }
+        }
+      }
+    },
     "tab_log": {
       "extractionState": "manual",
       "localizations": {
@@ -4065,13 +4065,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a catalogue — a link to your paths."
+            "value": "Enter an access code or subscribe."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавьте каталог — ссылку на ваши пути."
+            "value": "Введите код доступа или оформите подписку."
           }
         }
       }
@@ -4167,13 +4167,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater One Pro"
+            "value": "Farvater One"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater One Pro"
+            "value": "Farvater One"
           }
         }
       }
@@ -4184,13 +4184,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The widget comes with Pro"
+            "value": "Enter an access code in the app"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Виджет входит в Pro"
+            "value": "Введите код доступа в приложении"
           }
         }
       }

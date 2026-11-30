@@ -72,7 +72,7 @@ struct ProviderTests {
     @MainActor @Test func catalogueKeepsTheProvider() {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("cat-\(UUID().uuidString).json")
         let store = CatalogueStore(file: file)
-        store.save(nil, source: "https://x/sub", fetched: Fetched(ok: true, text: "t", paths: 1, provider: #"{"title":"P"}"#))
+        store.save(source: "https://x/sub", fetched: Fetched(ok: true, text: "t", paths: 1, provider: #"{"title":"P"}"#))
         store.providerFetched(source: "https://x/sub", provider: #"{"title":"Q"}"#)
         #expect(CatalogueStore(file: file).entries.first?.provider == #"{"title":"Q"}"#)
     }
