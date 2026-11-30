@@ -50,7 +50,7 @@ struct StatusScreen<MenuContent: View, AccountContent: View>: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 8) {
-                    Text("Farvater").fv(.appTitle).foregroundStyle(Palette.onSurface)
+                    Text(verbatim: "Farvater One").fv(.appTitle).foregroundStyle(Palette.onSurface)
                     Spacer(minLength: 0)
                     CatalogueChip(paths: catalogue.paths, action: onCatalogue)
                     menu

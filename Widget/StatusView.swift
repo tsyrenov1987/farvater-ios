@@ -8,7 +8,7 @@ struct StatusView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Circle().fill(tone).frame(width: 8, height: 8)
-                Text(verbatim: "Farvater").fv(.label).foregroundStyle(Palette.onSurfaceVariant)
+                Text(verbatim: "Farvater One").fv(.label).foregroundStyle(Palette.onSurfaceVariant)
             }
             Spacer(minLength: 0)
             Text(title).fv(.title).foregroundStyle(Palette.onSurface).lineLimit(2).minimumScaleFactor(0.8)

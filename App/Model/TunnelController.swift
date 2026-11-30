@@ -128,7 +128,7 @@ final class TunnelController {
         proto.serverAddress = "Farvater"
         proto.providerConfiguration = Self.configuration(catalogues, direct: direct)
         m.protocolConfiguration = proto
-        m.localizedDescription = "Farvater"
+        m.localizedDescription = "Farvater One"
         m.isEnabled = true
         m.onDemandRules = rules
         m.isOnDemandEnabled = !rules.isEmpty

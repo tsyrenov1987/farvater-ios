@@ -708,13 +708,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A second catalogue and more come with Farvater Pro."
+            "value": "A second catalogue and more come with Farvater One Pro."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Второй и следующие каталоги входят в Farvater Pro."
+            "value": "Второй и следующие каталоги входят в Farvater One Pro."
           }
         }
       }
@@ -827,13 +827,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater VPN"
+            "value": "Farvater One"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater VPN"
+            "value": "Farvater One"
           }
         }
       }
@@ -997,13 +997,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater connects to these sites directly, over your own network, around every path: for banks and services that refuse foreign addresses. A site also covers its subdomains."
+            "value": "Farvater One connects to these sites directly, over your own network, around every path: for banks and services that refuse foreign addresses. A site also covers its subdomains."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "К этим сайтам Farvater подключается напрямую, через вашу сеть, мимо путей: для банков и сервисов, которые не пускают с иностранных адресов. Сайт включает и свои поддомены."
+            "value": "К этим сайтам Farvater One подключается напрямую, через вашу сеть, мимо путей: для банков и сервисов, которые не пускают с иностранных адресов. Сайт включает и свои поддомены."
           }
         }
       }
@@ -1235,13 +1235,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater receipts"
+            "value": "Farvater One receipts"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Квитанции Farvater"
+            "value": "Квитанции Farvater One"
           }
         }
       }
@@ -1303,13 +1303,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater doesn’t keep the VPN on when nothing carries the traffic. Tap “Try again”."
+            "value": "Farvater One doesn’t keep the VPN on when nothing carries the traffic. Tap “Try again”."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater не держит VPN включённым, когда трафик некому везти. Нажмите «Повторить»."
+            "value": "Farvater One не держит VPN включённым, когда трафик некому везти. Нажмите «Повторить»."
           }
         }
       }
@@ -1681,13 +1681,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Connected” comes only after proven delivery: Farvater downloads a test file through the tunnel and turns the VPN on once the bytes have arrived."
+            "value": "“Connected” comes only after proven delivery: Farvater One downloads a test file through the tunnel and turns the VPN on once the bytes have arrived."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Подключено» — только после доказанной доставки: Farvater скачивает пробный файл через туннель и включает VPN, когда байты пришли."
+            "value": "«Подключено» — только после доказанной доставки: Farvater One скачивает пробный файл через туннель и включает VPN, когда байты пришли."
           }
         }
       }
@@ -1885,13 +1885,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater is already on."
+            "value": "Farvater One is already on."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater уже включён."
+            "value": "Farvater One уже включён."
           }
         }
       }
@@ -1902,13 +1902,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect Farvater"
+            "value": "Connect Farvater One"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подключить Farvater"
+            "value": "Подключить Farvater One"
           }
         }
       }
@@ -1936,7 +1936,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting: Farvater says “connected” once delivery is proven."
+            "value": "Connecting: Farvater One says “connected” once delivery is proven."
           }
         },
         "ru": {
@@ -1953,13 +1953,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disconnect Farvater"
+            "value": "Disconnect Farvater One"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отключить Farvater"
+            "value": "Отключить Farvater One"
           }
         }
       }
@@ -1987,13 +1987,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater is off. Auto-connect is paused until you connect again."
+            "value": "Farvater One is off. Auto-connect is paused until you connect again."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater отключён. Автоподключение на паузе до следующего подключения."
+            "value": "Farvater One отключён. Автоподключение на паузе до следующего подключения."
           }
         }
       }
@@ -2004,13 +2004,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shortcuts actions come with Farvater Pro."
+            "value": "Shortcuts actions come with Farvater One Pro."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Действия для «Быстрых команд» входят в Farvater Pro."
+            "value": "Действия для «Быстрых команд» входят в Farvater One Pro."
           }
         }
       }
@@ -2021,13 +2021,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect once in the Farvater app first: these actions use the VPN configuration it saves."
+            "value": "Connect once in the Farvater One app first: these actions use the VPN configuration it saves."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала подключитесь один раз в приложении Farvater: эти действия используют сохранённую им конфигурацию VPN."
+            "value": "Сначала подключитесь один раз в приложении Farvater One: эти действия используют сохранённую им конфигурацию VPN."
           }
         }
       }
@@ -2038,13 +2038,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater status"
+            "value": "Farvater One status"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Состояние Farvater"
+            "value": "Состояние Farvater One"
           }
         }
       }
@@ -2140,13 +2140,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The code or subscription link Farvater connects with. Keep it to yourself: it lets anyone use your subscription."
+            "value": "The code or subscription link Farvater One connects with. Keep it to yourself: it lets anyone use your subscription."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Код или ссылка подписки, по которым подключается Farvater. Не показывайте их посторонним: по ним можно пользоваться вашей подпиской."
+            "value": "Код или ссылка подписки, по которым подключается Farvater One. Не показывайте их посторонним: по ним можно пользоваться вашей подпиской."
           }
         }
       }
@@ -2754,13 +2754,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater Pro"
+            "value": "Farvater One Pro"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater Pro"
+            "value": "Farvater One Pro"
           }
         }
       }
@@ -2822,13 +2822,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater is made by a small independent studio. Pro is a one-time thank-you that keeps it going, and it unlocks:"
+            "value": "Farvater One is made by a small independent studio. Pro is a one-time thank-you that keeps it going, and it unlocks:"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater делает маленькая независимая студия. Pro — разовая благодарность, которая помогает нам продолжать, и вот что она открывает:"
+            "value": "Farvater One делает маленькая независимая студия. Pro — разовая благодарность, которая помогает нам продолжать, и вот что она открывает:"
           }
         }
       }
@@ -3130,13 +3130,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater asks each site for a small page through the VPN. An answer means the site opens from here; it does not test signing in or video."
+            "value": "Farvater One asks each site for a small page through the VPN. An answer means the site opens from here; it does not test signing in or video."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater запрашивает у каждого сайта маленькую страницу через VPN. Ответ значит, что сайт отсюда открывается; вход в аккаунт и видео так не проверить."
+            "value": "Farvater One запрашивает у каждого сайта маленькую страницу через VPN. Ответ значит, что сайт отсюда открывается; вход в аккаунт и видео так не проверить."
           }
         }
       }
@@ -3470,13 +3470,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS follows these rules itself, even when Farvater is closed."
+            "value": "iOS follows these rules itself, even when Farvater One is closed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Эти правила выполняет сама iOS, даже когда Farvater закрыт."
+            "value": "Эти правила выполняет сама iOS, даже когда Farvater One закрыт."
           }
         }
       }
@@ -3674,7 +3674,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater says “connected” only after real data has arrived through the tunnel."
+            "value": "Farvater One says “connected” only after real data has arrived through the tunnel."
           }
         },
         "ru": {
@@ -4065,13 +4065,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater collects no personal data: no account, no analytics. Receipts stay on this iPhone. Each time you connect, a 256 KB test file is downloaded through your path to prove delivery."
+            "value": "Farvater One collects no personal data: no account, no analytics. Receipts stay on this iPhone. Each time you connect, a 256 KB test file is downloaded through your path to prove delivery."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater не собирает персональные данные: ни аккаунта, ни аналитики. Квитанции хранятся только на этом iPhone. При каждом подключении через ваш путь скачивается тестовый файл 256 КБ — так проверяется доставка."
+            "value": "Farvater One не собирает персональные данные: ни аккаунта, ни аналитики. Квитанции хранятся только на этом iPhone. При каждом подключении через ваш путь скачивается тестовый файл 256 КБ — так проверяется доставка."
           }
         }
       }
@@ -4099,13 +4099,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater tries the paths and measures delivery: bytes, time, first byte."
+            "value": "Farvater One tries the paths and measures delivery: bytes, time, first byte."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater пробует пути и меряет доставку: байты, время, первый байт."
+            "value": "Farvater One пробует пути и меряет доставку: байты, время, первый байт."
           }
         }
       }
@@ -4184,13 +4184,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater Pro"
+            "value": "Farvater One Pro"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater Pro"
+            "value": "Farvater One Pro"
           }
         }
       }
@@ -4218,13 +4218,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater status"
+            "value": "Farvater One status"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Состояние Farvater"
+            "value": "Состояние Farvater One"
           }
         }
       }

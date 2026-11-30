@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Farvater</string>
+	<string>Farvater One</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -41,7 +41,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Farvater asks for Face ID before it shows your access key.</string>
+	<string>Farvater One asks for Face ID before it shows your access key.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Geologica.ttf</string>
