@@ -74,8 +74,8 @@ private enum RoseDemo {
 private enum Pushed: Hashable { case log, paths, sites }
 
 private enum Sheet: Identifiable {
-    /// `code`: the text the sign-in sheet starts with.
-    case code(String), subscribe, how, licenses, rules, traffic
+    /// `code`: the text the sign-in sheet starts with; `auto`: check it at once (a one-tap link from the bot or the site).
+    case code(String, auto: Bool = false), subscribe, how, licenses, rules, traffic
     /// The invite link whose QR code is open.
     case invite(URL)
 
@@ -135,8 +135,8 @@ struct RootView: View {
         .journalConsent(sources: catalogue.entries.map(\.source))
         .sheet(item: $sheet) { s in
             switch s {
-            case .code(let initial):
-                CodeSheet(initial: initial) { source, fetched in signedIn(source, fetched) }
+            case .code(let initial, let auto):
+                CodeSheet(initial: initial, autoCheck: auto) { source, fetched in signedIn(source, fetched) }
             case .subscribe:
                 SubscribeSheet { sheet = .code("") }
             case .how: HowItWorksSheet()
@@ -151,6 +151,11 @@ struct RootView: View {
         // The widget, before a code is entered, leads here.
         .onOpenURL { url in
             if url.scheme == "farvater" && url.host == "account" && !catalogue.present { sheet = .code("") }
+            // Orden's one-tap link (myorden.ru/fv?c=… on an iPhone, 01.12.2026): the code arrives filled in. With no
+            // catalogue yet it is checked and taken at once; over an existing one only by the person's tap.
+            if url.scheme == "farvater" && url.host == "import", let code = Self.linkedCode(url) {
+                sheet = .code(code, auto: !catalogue.present)
+            }
         }
         // A bought plan comes back from Orden's server as a code: the app signs in with it like with one typed in.
         .task {
@@ -240,6 +245,13 @@ struct RootView: View {
                     onLicenses: { sheet = .licenses })
             }
             .background(Palette.surface.ignoresSafeArea())
+    }
+
+    /// The code inside `farvater://import?c=ORDEN-…`; nil when the link carries none.
+    static func linkedCode(_ url: URL) -> String? {
+        let c = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "c" }?.value
+        let code = c?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return code.isEmpty || code.count > 200 ? nil : code
     }
 
     private func connect() {

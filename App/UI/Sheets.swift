@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 /// server and taken at once when it works.
 struct CodeSheet: View {
     let initial: String
+    var autoCheck = false
     let onSave: (String, Fetched) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
@@ -70,6 +71,7 @@ struct CodeSheet: View {
         .onAppear {
             input = initial
             focused = initial.isEmpty
+            if autoCheck { Task { await check() } }
         }
     }
 
