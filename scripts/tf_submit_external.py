@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
+"""Farvater iOS 2.0 (92+, notes for 95): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
 from asc_meta import call
@@ -9,8 +9,8 @@ APP = "6819430252"
 VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOTES = {
-    "ru": 'Это новое приложение сети Orden. Всё помещается на одном экране: компас, кнопка и ваш аккаунт. Движок мы написали сами на Swift, он ходит по всем путям сети и пишет «Подключено», только когда данные реально пришли. Войти можно по коду доступа или оформить подписку. Проверьте вход, подключение и журнал квитанций.',
-    "en-US": 'This is the new app for the Orden network. Everything fits on one screen: the compass, the button and your account. We wrote the engine ourselves in Swift. It uses every path of the network and shows "Connected" only once data has actually arrived. Sign in with an access code or subscribe. Please try signing in, connecting and the receipt log.',
+    "ru": 'Новое в этой сборке: код доступа вставляется одной кнопкой. Нажмите на iPhone ссылку из бота или с сайта, и Farvater откроется с уже подставленным кодом и сразу его проверит. Проверьте эту ссылку, вход по коду и подключение.',
+    "en-US": 'New in this build: the access code goes in with one tap. Tap the link from the bot or the website on your iPhone, and Farvater opens with the code already filled in and checks it right away. Please try this link, signing in with a code and connecting.',
 }
 
 def build():
