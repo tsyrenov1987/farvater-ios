@@ -485,13 +485,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mobile reserve"
+            "value": "Mobile reserve left"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мобильный резерв"
+            "value": "Осталось мобильного резерва"
           }
         }
       }
