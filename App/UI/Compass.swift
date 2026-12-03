@@ -394,7 +394,6 @@ struct StateLine: View {
         switch state {
         case .off:
             Text(L("state_off")).fv(.headline).foregroundStyle(Palette.onSurface)
-            Text(L("state_off_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
         case .loading:
             Text(L("state_loading")).fv(.headline).foregroundStyle(Palette.onSurfaceVariant)
         case .proving:
@@ -431,8 +430,9 @@ struct StateLine: View {
     }
 }
 
-/// The one screen: the rose with its button, the account right under it, then the rest of the app's pages.
-struct HomeScreen<Account: View, More: View>: View {
+/// The one screen, as Kilvater One's on Android: the masthead with "More", the rose with its button, the state, and
+/// the account right under it. Everything else is on the "More" page.
+struct HomeScreen<Account: View>: View {
     let state: TunnelState
     let status: CoreStatus
     let progress: Progress
@@ -440,24 +440,21 @@ struct HomeScreen<Account: View, More: View>: View {
     let onConnect: () -> Void
     let onStop: () -> Void
     let onPaths: () -> Void
-    let onSites: () -> Void
-    let onLog: () -> Void
+    let onMore: () -> Void
     @ViewBuilder let account: Account
-    @ViewBuilder let more: More
-    @State private var fairway = Fairway()
-    @State private var open = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 8) {
-                    Mark().frame(width: 22, height: 22)
-                    Text(verbatim: "FARVATER ONE").fv(.stateLabel).foregroundStyle(Palette.onSurface).lineLimit(1)
-                    Spacer(minLength: 0)
-                    Pill(symbol: "globe", title: L("tab_sites"), action: onSites)
-                    Pill(symbol: "receipt", title: L("tab_log"), action: onLog)
+                Masthead {
+                    Button(action: onMore) {
+                        Image(systemName: "ellipsis").symbolFont(20, .semibold).rotationEffect(.degrees(90))
+                            .foregroundStyle(Palette.onSurface)
+                            .frame(width: 48, height: 48).contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("more"))
                 }
-                .frame(minHeight: 52)
                 Compass(
                     state: state, status: status, progress: progress, nowMs: nowMs, onConnect: onConnect, onStop: onStop,
                     onPaths: onPaths
@@ -466,50 +463,71 @@ struct HomeScreen<Account: View, More: View>: View {
                 .frame(maxWidth: .infinity)
                 StateLine(state: state, progress: progress)
                 account
-                RowPanel {
-                    LinkRow(symbol: "arrow.triangle.branch", title: L("tab_paths"), detail: state.live ? pathsAndRails(status) : nil, action: onPaths)
-                    if state.live {
-                        RowDivider()
-                        LinkRow(symbol: "point.topleft.down.to.point.bottomright.curvepath", title: L("fairway")) { open = true }
-                    }
-                }
-                more
             }
+            .frame(maxWidth: 560)
             .padding(.horizontal, 20).padding(.bottom, 24)
-        }
-        .onChange(of: status, initial: true) { if state.live { fairway.feed(status) } }
-        .onChange(of: state.live) {
-            if !state.live { open = false }
-            #if DEBUG
-                // -fairway YES opens the live chart full screen once the tunnel is up, for recordings on the simulator.
-                if state.live, UserDefaults.standard.bool(forKey: "fairway") { open = true }
-            #endif
-        }
-        .fullScreenCover(isPresented: $open) {
-            FairwayScreen(fairway: fairway, sea: state.isOn ? .on : .proving, onClose: { open = false })
+            .frame(maxWidth: .infinity)
         }
     }
 }
 
-/// A small outlined button in the masthead; at accessibility sizes only its symbol, so the name keeps its line.
-private struct Pill: View {
-    let symbol: String
-    let title: String
-    let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
+/// The app's mark: the rose of paths on its indigo tile, as on the home-screen icon (design/icon/rose.py) and in
+/// Kilvater One's masthead on Android.
+struct RoseMark: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let k = size.width / 1024
+            func p(_ ang: Double, _ l: Double) -> CGPoint {
+                let a = ang * .pi / 180
+                return CGPoint(x: (512 + l * cos(a)) * k, y: (512 - l * sin(a)) * k)
+            }
+            func line(_ a: CGPoint, _ b: CGPoint, _ w: Double, _ c: Color) {
+                var path = Path()
+                path.move(to: a)
+                path.addLine(to: b)
+                ctx.stroke(path, with: .color(c), style: StrokeStyle(lineWidth: w * k, lineCap: .round))
+            }
+            func dot(_ c: CGPoint, _ r: Double, _ color: Color) {
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - r * k, y: c.y - r * k, width: 2 * r * k, height: 2 * r * k)), with: .color(color))
+            }
+            ctx.fill(
+                Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 230 * k, style: .continuous),
+                with: .linearGradient(
+                    Gradient(colors: [Color(red: 0x2A / 255, green: 0x3E / 255, blue: 0xF0 / 255), Color(red: 0x0A / 255, green: 0x12 / 255, blue: 0x70 / 255)]),
+                    startPoint: .zero, endPoint: CGPoint(x: size.width * 0.2, y: size.height)))
+            let hub = CGPoint(x: 512 * k, y: 512 * k)
+            for i in 0..<24 { dot(p(Double(i) * 15 + 7.5, 368), 17, Color(red: 0xB6 / 255, green: 0xBD / 255, blue: 0xF9 / 255).opacity(0.6)) }
+            for (ang, l) in [(140.0, 245.0), (198, 200), (282, 262), (332, 205)] {
+                line(hub, p(ang, l), 46, Color(red: 0xD7 / 255, green: 0xDB / 255, blue: 0xFC / 255))
+                dot(p(ang, l), 35, .white)
+            }
+            for i in 0..<3 { line(p(243, 104 + Double(i) * 64), p(243, 116 + Double(i) * 64), 34, Color(red: 0xE2 / 255, green: 0x57 / 255, blue: 0x4C / 255)) }
+            let green = Color(red: 0x4C / 255, green: 0xDF / 255, blue: 0x96 / 255)
+            line(hub, p(45, 312), 66, green)
+            dot(p(45, 312), 58, green)
+            dot(hub, 80, .white)
+            dot(hub, 36, Color(red: 0x11 / 255, green: 0x25 / 255, blue: 0xD5 / 255))
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The masthead of the one screen and the first one: the mark, the name in small capitals, then its actions.
+struct Masthead<Actions: View>: View {
+    @ViewBuilder var actions: Actions
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: symbol).symbolFont(12, .semibold)
-                if !typeSize.isAccessibilitySize { Text(title.uppercased()).fv(.chipLabel).lineLimit(1) }
-            }
-            .foregroundStyle(Palette.primary)
-            .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44)
-            .overlay(RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Palette.outline, lineWidth: 1).frame(height: 30))
-            .contentShape(Rectangle())
+        HStack(spacing: 8) {
+            RoseMark().frame(width: 24, height: 24)
+            Text(verbatim: "FARVATER ONE").fv(.stateLabel).foregroundStyle(Palette.onSurface).lineLimit(1)
+            Spacer(minLength: 0)
+            actions
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .frame(minHeight: 52)
     }
+}
+
+extension Masthead where Actions == EmptyView {
+    init() { self.init { EmptyView() } }
 }

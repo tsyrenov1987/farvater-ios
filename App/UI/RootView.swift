@@ -71,7 +71,7 @@ private enum RoseDemo {
 }
 #endif
 
-private enum Pushed: Hashable { case log, paths, sites }
+private enum Pushed: Hashable { case more, log, paths, reach, direct }
 
 private enum Sheet: Identifiable {
     /// `code`: the text the sign-in sheet starts with; `auto`: check it at once (a one-tap link from the bot or the site).
@@ -100,8 +100,11 @@ struct RootView: View {
     @Environment(DirectStore.self) private var direct
     @Environment(\.scenePhase) private var scenePhase
     @State private var sheet: Sheet?
-    /// The log, the paths or the sites, opened from the one screen.
+    /// "More" and the pages under it, or the paths from the rose, opened from the one screen.
     @State private var pushed: [Pushed] = []
+    /// The live chart: fed while the tunnel is up, opened full screen from "More".
+    @State private var fairway = Fairway()
+    @State private var fairwayOpen = false
     /// When the provider's details were last fetched for the subscription card.
     @State private var providerAt = Date.distantPast
 
@@ -116,17 +119,22 @@ struct RootView: View {
                     home(nowMs: nowMs)
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: Pushed.self) { p in
-                        switch p {
-                        case .log:
-                            JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }
-                                .background(Palette.surface.ignoresSafeArea())
-                        case .paths:
-                            PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
-                                .background(Palette.surface.ignoresSafeArea())
-                        case .sites:
-                            SitesScreen(on: tunnel.state.isOn || reachForced, applyDirect: cataloguesChanged) { sheet = .rules }
-                                .background(Palette.surface.ignoresSafeArea())
+                        Group {
+                            switch p {
+                            case .more:
+                                more.backBar(L("more"))
+                            case .log:
+                                JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }.backBar(L("tab_log"))
+                            case .paths:
+                                PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
+                                    .backBar(L("tab_paths"))
+                            case .reach:
+                                ReachScreen(on: tunnel.state.isOn || reachForced).backBar(L("reach_title"))
+                            case .direct:
+                                DirectScreen(apply: cataloguesChanged).backBar(L("direct"))
+                            }
                         }
+                        .background(Palette.surface.ignoresSafeArea())
                     }
                 }
             }
@@ -145,6 +153,17 @@ struct RootView: View {
             case .traffic: TrafficSheet(refresh: tunnel.noteTraffic)
             case .invite(let link): InviteSheet(link: link)
             }
+        }
+        .onChange(of: tunnel.status, initial: true) { if tunnel.state.live { fairway.feed(tunnel.status) } }
+        .onChange(of: tunnel.state.live) {
+            if !tunnel.state.live { fairwayOpen = false }
+            #if DEBUG
+                // -fairway YES opens the live chart full screen once the tunnel is up, for recordings on the simulator.
+                if tunnel.state.live, UserDefaults.standard.bool(forKey: "fairway") { fairwayOpen = true }
+            #endif
+        }
+        .fullScreenCover(isPresented: $fairwayOpen) {
+            FairwayScreen(fairway: fairway, sea: tunnel.state.isOn ? .on : .proving, onClose: { fairwayOpen = false })
         }
         // The card's details as of now: days and traffic change while the catalogue stays the same.
         .onChange(of: scenePhase, initial: true) { if scenePhase == .active { refreshProvider() } }
@@ -188,11 +207,13 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -push log|paths|sites and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
+                // -push more|log|paths|reach|sites and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
                 switch UserDefaults.standard.string(forKey: "push") {
-                case "log": pushed = [.log]
+                case "more": pushed = [.more]
+                case "log": pushed = [.more, .log]
                 case "paths": pushed = [.paths]
-                case "sites": pushed = [.sites]
+                case "reach": pushed = [.more, .reach]
+                case "sites": pushed = [.more, .direct]
                 default: break
                 }
                 switch UserDefaults.standard.string(forKey: "sheet") {
@@ -224,27 +245,34 @@ struct RootView: View {
 
     private func homeScreen(state: TunnelState, status: CoreStatus, nowMs: Int64) -> some View {
         HomeScreen(
-                state: state, status: status, progress: tunnel.progress, nowMs: nowMs,
-                onConnect: connect, onStop: tunnel.disconnect,
-                onPaths: { pushed = [.paths] }, onSites: { pushed = [.sites] }, onLog: { pushed = [.log] }
-            ) {
-                if let sample = sampleAccount {
-                    AccountCard(source: "", provider: sample, title: "Demo", code: nil, onInvite: { sheet = .invite($0) })
-                } else if catalogue.present {
-                    AccountCard(
-                        source: catalogue.source ?? "", provider: Provider(json: catalogue.entries.first?.provider ?? ""),
-                        title: catalogue.entries.first?.title ?? "", code: catalogue.code, onInvite: { sheet = .invite($0) })
-                } else {
-                    RowPanel { LinkRow(symbol: "key", title: L("code_title")) { sheet = .code("") } }
-                }
-            } more: {
-                AppLinks(
-                    coreVersion: tunnel.coreVersion,
-                    onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
-                    onTraffic: { sheet = .traffic }, onRules: { sheet = .rules }, onHow: { sheet = .how },
-                    onLicenses: { sheet = .licenses })
+            state: state, status: status, progress: tunnel.progress, nowMs: nowMs,
+            onConnect: connect, onStop: tunnel.disconnect,
+            onPaths: { pushed = [.paths] }, onMore: { pushed = [.more] }
+        ) {
+            if let sample = sampleAccount {
+                AccountCard(provider: sample, title: "Demo", code: nil, onInvite: { sheet = .invite($0) })
+            } else if catalogue.present {
+                AccountCard(provider: provider, title: catalogue.entries.first?.title ?? "", code: catalogue.code, onInvite: { sheet = .invite($0) })
+            } else {
+                RowPanel { LinkRow(symbol: "key", title: L("code_title")) { sheet = .code("") } }
             }
-            .background(Palette.surface.ignoresSafeArea())
+        }
+        .background(Palette.surface.ignoresSafeArea())
+    }
+
+    /// What the subscription's provider said about the account, as the catalogue last brought it.
+    private var provider: Provider? { sampleAccount ?? Provider(json: catalogue.entries.first?.provider ?? "") }
+
+    /// The "More" page: the paths and the pages under it are pushed over it and come back to it.
+    private var more: some View {
+        MoreScreen(
+            status: tunnel.status, live: tunnel.state.live, source: catalogue.source ?? "", provider: provider,
+            coreVersion: tunnel.coreVersion,
+            onPaths: { pushed.append(.paths) }, onFairway: { fairwayOpen = true },
+            onReach: { pushed.append(.reach) }, onDirect: { pushed.append(.direct) },
+            onRules: { sheet = .rules }, onTraffic: { sheet = .traffic },
+            onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
+            onHow: { sheet = .how }, onLog: { pushed.append(.log) }, onLicenses: { sheet = .licenses })
     }
 
     /// The code inside `farvater://import?c=ORDEN-…`; nil when the link carries none.

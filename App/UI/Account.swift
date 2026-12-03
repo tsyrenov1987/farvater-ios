@@ -3,25 +3,22 @@ import LocalAuthentication
 import SwiftUI
 import UIKit
 
-/// The subscription on the main screen: whose it is and what is left of it at a glance, the provider's notice, and one
-/// tap to reach support or see the access key (after Face ID, Touch ID or the passcode). Links to the provider show
-/// only in TestFlight builds, and those that lead to a purchase (renewal, the provider's site, the invite, its payment
-/// note) only where the rules allow it (`PayLink`).
+/// The subscription on the main screen, as Kilvater One's card on Android: whose it is and until when, the provider's
+/// notice, the code to copy, what is left of the traffic, then renewal, support and the invite. The mobile reserve,
+/// the key and the provider's site are on the "More" page. Links to a purchase (renewal, the invite, the notice's
+/// button) show only where the rules allow it (`PayLink`); support is always there.
 struct AccountCard: View {
-    let source: String
     let provider: Provider?
     let title: String
     /// The access code when the provider does not send one: the one in the link.
     var code: String?
     let onInvite: (URL) -> Void
     @State private var payLink = false
-    @State private var key = false
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         let now = Int64(Date().timeIntervalSince1970)
         let shown = provider.map { $0.code.isEmpty ? code : $0.code } ?? code
-        // A ledger of rows: the code first (support asks for it), then where to get help, the invite, and what is left.
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(heading).fv(.title).foregroundStyle(Palette.onSurface).lineLimit(1)
@@ -29,49 +26,50 @@ struct AccountCard: View {
                 if let p = provider { Term(expire: p.expire, now: now) }
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
-            if let p = provider, PayLink.showsNotice(p, payLink: payLink) {
-                Notice(p: p, payLink: payLink).padding(.horizontal, 14).padding(.bottom, 12)
-            }
-            if let shown, !shown.isEmpty {
-                RowDivider()
-                CodeRow(code: shown)
-            }
-            if let renew {
-                RowDivider()
-                LinkRow(symbol: "arrow.clockwise.circle", title: L("account_renew"), chevron: false) { openURL(renew) }
-            }
-            // Support is not a purchase: every build shows the provider's support page (support-url).
-            if let s = provider?.supportURL {
-                RowDivider()
-                LinkRow(symbol: "bubble.left.and.text.bubble.right", title: L("account_support"), chevron: false) { openURL(s) }
-            }
-            if payLink, let invite = provider?.inviteURL {
-                let days = provider?.inviteDays ?? 0
-                RowDivider()
-                LinkRow(symbol: "qrcode", title: L("account_invite"), detail: days > 0 ? L("account_invite_days", days) : nil) { onInvite(invite) }
-            }
             if let p = provider {
-                AccountDetails(p: p, payLink: payLink)
+                if PayLink.showsNotice(p, payLink: payLink) {
+                    RowDivider()
+                    Notice(p: p, payLink: payLink).padding(10)
+                }
+                if let shown, !shown.isEmpty {
+                    RowDivider()
+                    CodeRow(code: shown)
+                }
+                AccountLeft(p: p)
+                if let renew {
+                    RowDivider()
+                    LinkRow(symbol: "arrow.clockwise.circle", title: L("account_renew"), chevron: false) { openURL(renew) }
+                }
+                // Support is not a purchase: every build shows the provider's support page (support-url).
+                if let s = p.supportURL {
+                    RowDivider()
+                    LinkRow(symbol: "bubble.left.and.text.bubble.right", title: L("account_support"), chevron: false) { openURL(s) }
+                }
+                if payLink, let invite = p.inviteURL {
+                    RowDivider()
+                    LinkRow(symbol: "qrcode", title: L("account_invite"), detail: p.inviteDays > 0 ? L("account_invite_days", p.inviteDays) : nil) {
+                        onInvite(invite)
+                    }
+                }
+                // The provider's note can be a payment pitch ("pay on our site"): it goes with the renewal button. A
+                // provider that sends the code and the month's count has said in them what the note says.
+                if payLink && p.month == nil && p.code.isEmpty && !p.announce.isEmpty {
+                    RowDivider()
+                    Text(p.announce).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant).padding(.horizontal, 14).padding(.vertical, 12)
+                }
             } else {
                 RowDivider()
                 Text(L("account_no_provider")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
                     .padding(.horizontal, 14).padding(.vertical, 12)
+                if let shown, !shown.isEmpty {
+                    RowDivider()
+                    CodeRow(code: shown)
+                }
             }
-            if !source.isEmpty && !key {
-                RowDivider()
-                LinkRow(symbol: "key", title: L("key_show")) { Task { key = await KeyCard.unlock() } }
-            }
-            if let site {
-                RowDivider()
-                LinkRow(symbol: "safari", title: L("account_site"), chevron: false) { openURL(site) }
-            }
-            if !source.isEmpty && key { KeyCard(key: source) { key = false }.padding(14) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .panel()
         .task { payLink = await PayLink.allowed() }
-        // Hidden again whenever the app leaves the screen.
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in key = false }
     }
 
     private var heading: String {
@@ -89,9 +87,44 @@ struct AccountCard: View {
         return inNotice ? nil : p.renewURL
     }
 
-    private var site: URL? { payLink && provider?.webURL != renew ? provider?.webURL : nil }
-
     static let renewDays: Int64 = 14
+}
+
+/// The account's group on the "More" page: the mobile reserve, a new code, the key after the unlock, the provider's
+/// site and the in-app subscription.
+struct AccountMore: View {
+    let source: String
+    let provider: Provider?
+    let onCode: () -> Void
+    let onSubscribe: () -> Void
+    @Environment(SubscriptionStore.self) private var subscription
+    @Environment(\.openURL) private var openURL
+    @State private var payLink = false
+    @State private var key = false
+
+    var body: some View {
+        RowPanel {
+            if let w = provider?.white {
+                LeftRow(title: L("account_white"), a: w, note: w.spent ? L("account_white_spent") : nil)
+                RowDivider()
+            }
+            LinkRow(symbol: "key", title: L("code_change"), action: onCode)
+            if !source.isEmpty && !key {
+                RowDivider()
+                LinkRow(symbol: "lock", title: L("key_show")) { Task { key = await KeyCard.unlock() } }
+            }
+            if !source.isEmpty && key { KeyCard(key: source) { key = false }.padding(10) }
+            if payLink, let site = provider?.webURL {
+                RowDivider()
+                LinkRow(symbol: "safari", title: L("account_site"), chevron: false) { openURL(site) }
+            }
+            RowDivider()
+            LinkRow(symbol: "creditcard", title: L("sub_title"), detail: subscription.subscribed ? L("sub_active") : nil, action: onSubscribe)
+        }
+        .task { payLink = await PayLink.allowed() }
+        // Hidden again whenever the app leaves the screen.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in key = false }
+    }
 }
 
 /// The end as a tag: the date while more than a month is left, then the days; red once it has ended or is three days
@@ -151,30 +184,18 @@ private struct Notice: View {
     }
 }
 
-/// What is left: the month's traffic (or the plan's), then the mobile reserve, each a row with its bar.
-private struct AccountDetails: View {
+/// What is left of the traffic: the month's, or the plan's, or with no cap what was used.
+private struct AccountLeft: View {
     let p: Provider
-    let payLink: Bool
 
     var body: some View {
+        RowDivider()
         if let m = p.month {
-            RowDivider()
             LeftRow(
-                symbol: "chart.bar", title: L("account_left"), a: m,
+                title: L("account_left"), a: m,
                 note: m.spent ? L("account_month_spent") : m.cap > 0 ? L("account_month_reset") : nil)
-        } else if p.white == nil || p.total > 0 || p.used > 0 {
-            RowDivider()
-            LeftRow(symbol: "chart.bar", title: L("account_left"), a: Provider.Allowance(used: p.used, cap: p.total, spent: false), note: nil)
-        }
-        if let w = p.white {
-            RowDivider()
-            LeftRow(symbol: "antenna.radiowaves.left.and.right", title: L("account_white"), a: w, note: w.spent ? L("account_white_spent") : nil)
-        }
-        // The provider's note can be a payment pitch ("pay on our site"): it goes with the renewal button. A provider
-        // that sends the code and the month's count has said in them what the note says.
-        if payLink && p.month == nil && p.code.isEmpty && !p.announce.isEmpty {
-            RowDivider()
-            Text(p.announce).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant).padding(.horizontal, 14).padding(.vertical, 12)
+        } else {
+            LeftRow(title: L("account_left"), a: Provider.Allowance(used: p.used, cap: p.total, spent: p.total > 0 && p.used >= p.total), note: nil)
         }
     }
 }
@@ -208,18 +229,12 @@ private struct CodeRow: View {
 
 /// What is left of a cap, with its bar; with no cap, what was used.
 private struct LeftRow: View {
-    let symbol: String
     let title: String
     let a: Provider.Allowance
     let note: String?
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         let left = max(a.cap - a.used, 0)
         HStack(alignment: .top, spacing: 12) {
-            if !typeSize.isAccessibilitySize {
-                Image(systemName: symbol).symbolFont(14, .regular).foregroundStyle(Palette.onSurfaceVariant).frame(width: 22).padding(.top, 2)
-            }
             VStack(alignment: .leading, spacing: 6) {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) {

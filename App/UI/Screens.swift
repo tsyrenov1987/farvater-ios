@@ -75,11 +75,7 @@ struct WelcomeScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                HStack(spacing: 8) {
-                    Mark().frame(width: 28, height: 28)
-                    Text(verbatim: "FARVATER ONE").fv(.stateLabel).foregroundStyle(Palette.onSurface)
-                    Spacer(minLength: 0)
-                }
+                Masthead()
                 // The hub here leads to the code: there is nothing to connect to yet.
                 Compass(state: .off, status: .empty, nowMs: 0, onConnect: onCode, onStop: {}, onPaths: {})
                     .frame(maxWidth: 300).padding(.top, 8)
