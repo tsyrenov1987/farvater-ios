@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 95): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
+"""Farvater iOS 2.0 (92+, notes for 96): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
 from asc_meta import call
@@ -9,8 +9,8 @@ APP = "6819430252"
 VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOTES = {
-    "ru": 'Новое в этой сборке: код доступа вставляется одной кнопкой. Нажмите на iPhone ссылку из бота или с сайта, и Farvater откроется с уже подставленным кодом и сразу его проверит. Проверьте эту ссылку, вход по коду и подключение.',
-    "en-US": 'New in this build: the access code goes in with one tap. Tap the link from the bot or the website on your iPhone, and Farvater opens with the code already filled in and checks it right away. Please try this link, signing in with a code and connecting.',
+    "ru": 'Главный экран стал проще. На нём остались компас, состояние и карточка с кодом и остатком трафика. Остальное мы убрали в меню ⋮: там пути, Фарватер, проверка сайтов, сайты мимо VPN, автоподключение, трафик, код, ключ, подписка и журнал. Откройте каждый пункт и вернитесь кнопкой «Назад», а потом свайпом от левого края. И подключитесь с главного экрана, как обычно.',
+    "en-US": 'The home screen is simpler now. It keeps the compass, the connection state and the card with your code and remaining traffic. Everything else moved to the ⋮ menu: paths, Fairway, site check, sites outside VPN, auto-connect, traffic, code, key, subscription and the log. Open each item and go back with the Back button, then with a swipe from the left edge. And connect from the home screen as usual.',
 }
 
 def build():
