@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 96): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
+"""Farvater iOS 2.0 (92+, notes for 98): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
 from asc_meta import call
@@ -9,8 +9,8 @@ APP = "6819430252"
 VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOTES = {
-    "ru": 'Главный экран стал проще. На нём остались компас, состояние и карточка с кодом и остатком трафика. Остальное мы убрали в меню ⋮: там пути, Фарватер, проверка сайтов, сайты мимо VPN, автоподключение, трафик, код, ключ, подписка и журнал. Откройте каждый пункт и вернитесь кнопкой «Назад», а потом свайпом от левого края. И подключитесь с главного экрана, как обычно.',
-    "en-US": 'The home screen is simpler now. It keeps the compass, the connection state and the card with your code and remaining traffic. Everything else moved to the ⋮ menu: paths, Fairway, site check, sites outside VPN, auto-connect, traffic, code, key, subscription and the log. Open each item and go back with the Back button, then with a swipe from the left edge. And connect from the home screen as usual.',
+    "ru": "Исправили закрытие соединения. Иногда приложение отправляло последние служебные данные серверу не по порядку, и сервер записывал ошибку у себя. На скорость это не влияло. И ещё: запасные пути в фоне теперь проверяются реже. Что проверить. Подключитесь как обычно и не выключайте VPN хотя бы час, пользуйтесь телефоном как всегда, сверните приложение и вернитесь в него. Связь пропала или стала медленнее, чем на прошлой сборке? Напишите нам в поддержку.",
+    "en-US": "We fixed how the app closes a connection. Sometimes it sent its last control data to the server out of order, and the server logged an error. Speed was not affected. The app also checks backup paths in the background less often now. What to test: connect as usual and keep the VPN on for at least an hour. Use your phone as you normally do, send the app to the background and come back. If the connection drops or gets slower than on the previous build, let us know through support.",
 }
 
 def build():
