@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 98): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review."""
+"""Farvater iOS 2.0 (92+, notes for 99): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+--no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
 from asc_meta import call
@@ -8,9 +9,10 @@ KID = "LUKM9ZFYP5"
 APP = "6819430252"
 VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
+NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": "Исправили закрытие соединения. Иногда приложение отправляло последние служебные данные серверу не по порядку, и сервер записывал ошибку у себя. На скорость это не влияло. И ещё: запасные пути в фоне теперь проверяются реже. Что проверить. Подключитесь как обычно и не выключайте VPN хотя бы час, пользуйтесь телефоном как всегда, сверните приложение и вернитесь в него. Связь пропала или стала медленнее, чем на прошлой сборке? Напишите нам в поддержку.",
-    "en-US": "We fixed how the app closes a connection. Sometimes it sent its last control data to the server out of order, and the server logged an error. Speed was not affected. The app also checks backup paths in the background less often now. What to test: connect as usual and keep the VPN on for at least an hour. Use your phone as you normally do, send the app to the background and come back. If the connection drops or gets slower than on the previous build, let us know through support.",
+    "ru": 'Исправили зависшие соединения. Сайт или приложение заканчивали загрузку, но не закрывали соединение на телефоне, и оно оставалось открытым на сервере. Такие соединения копились, и со временем сервер начинал отказывать в новых. Теперь приложение закрывает их само через 2 секунды. Что проверить. Подключитесь как обычно и пользуйтесь телефоном час-другой: браузер, мессенджеры, видео. Связь пропала или страницы грузятся дольше, чем на прошлой сборке? Напишите нам в поддержку.',
+    "en-US": 'We fixed connections that stayed open. A site or an app finished loading but did not close its connection on the phone, so the connection stayed open on the server. These piled up, and after a while the server started refusing new ones. Now the app closes them itself after 2 seconds. What to test: connect as usual and use your phone for an hour or two: browser, messengers, video. If the connection drops or pages load slower than on the previous build, let us know through support.',
 }
 
 def build():
@@ -49,6 +51,10 @@ for lc, txt in NOTES.items():
                      {"data": {"type": "betaBuildLocalizations", "attributes": {"locale": lc, "whatsNew": txt},
                                "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
     print("whatsNew", lc, st)
+
+if NOSUB:
+    st, r = call("GET", f"/v1/builds/{bid}/buildBetaDetail", KID)
+    sys.exit(print("no-submit; betaDetail", r.get("data", {}).get("attributes")))
 
 st, g = call("GET", f"/v1/apps/{APP}/betaGroups?limit=50", KID)
 ext = [x for x in g["data"] if not x["attributes"].get("isInternalGroup")]
