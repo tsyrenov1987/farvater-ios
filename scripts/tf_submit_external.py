@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 99): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+"""Farvater iOS 2.0 (92+, notes for 101): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
 --no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": 'Исправили зависшие соединения. Сайт или приложение заканчивали загрузку, но не закрывали соединение на телефоне, и оно оставалось открытым на сервере. Такие соединения копились, и со временем сервер начинал отказывать в новых. Теперь приложение закрывает их само через 2 секунды. Что проверить. Подключитесь как обычно и пользуйтесь телефоном час-другой: браузер, мессенджеры, видео. Связь пропала или страницы грузятся дольше, чем на прошлой сборке? Напишите нам в поддержку.',
-    "en-US": 'We fixed connections that stayed open. A site or an app finished loading but did not close its connection on the phone, so the connection stayed open on the server. These piled up, and after a while the server started refusing new ones. Now the app closes them itself after 2 seconds. What to test: connect as usual and use your phone for an hour or two: browser, messengers, video. If the connection drops or pages load slower than on the previous build, let us know through support.',
+    "ru": 'Ускорили работу в зоне белых списков. Раньше приложение часто держалось за один узкий канал, которым пользуются сразу многие, и страницы грузились медленно. Теперь, если есть широкий канал, оно переходит на него, а узкий оставляет про запас. Что проверить. Там, где мобильный интернет пускает только по белому списку, включите VPN и откройте сайты и видео. Если стало медленнее, чем на прошлой сборке, или пропадает связь, напишите нам в поддержку.',
+    "en-US": 'We made things faster in whitelist zones. The app used to hold on to one narrow channel that many people share at once, so pages loaded slowly. Now, when a wide channel is available, it moves to it and keeps the narrow one as a backup. What to test: where mobile internet only lets allow-listed sites through, turn on the VPN and open sites and video. If it got slower than on the previous build, or the connection drops, let us know through support.',
 }
 
 def build():
