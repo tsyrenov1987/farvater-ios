@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 101): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+"""Farvater iOS 2.0 (92+, notes for 102): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
 --no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": 'Ускорили работу в зоне белых списков. Раньше приложение часто держалось за один узкий канал, которым пользуются сразу многие, и страницы грузились медленно. Теперь, если есть широкий канал, оно переходит на него, а узкий оставляет про запас. Что проверить. Там, где мобильный интернет пускает только по белому списку, включите VPN и откройте сайты и видео. Если стало медленнее, чем на прошлой сборке, или пропадает связь, напишите нам в поддержку.',
-    "en-US": 'We made things faster in whitelist zones. The app used to hold on to one narrow channel that many people share at once, so pages loaded slowly. Now, when a wide channel is available, it moves to it and keeps the narrow one as a backup. What to test: where mobile internet only lets allow-listed sites through, turn on the VPN and open sites and video. If it got slower than on the previous build, or the connection drops, let us know through support.',
+    "ru": 'Подключение на мобильном интернете в зоне белых списков стало быстрее. Раньше, если один из входов в сеть молчал, приложение ждало его до победного, и VPN включался долго или не включался вовсе. Теперь оно пробует соседние входы через полторы секунды и поднимается за пару секунд. Что проверить. На мобильном интернете, особенно там, где пускают только по белому списку, выключите и снова включите VPN несколько раз, откройте сайты и видео. Если подключение стало дольше, чем на прошлой сборке, или связь пропадает, напишите нам в поддержку.',
+    "en-US": 'Connecting on mobile internet in whitelist zones is faster now. Before, if one of the network entries stayed silent, the app kept waiting for it, and the VPN took a long time to turn on or never did. Now it tries the next entries after a second and a half and comes up in a couple of seconds. What to test: on mobile internet, especially where only allow-listed sites get through, turn the VPN off and on a few times, open sites and video. If connecting takes longer than on the previous build, or the connection drops, let us know through support.',
 }
 
 def build():
