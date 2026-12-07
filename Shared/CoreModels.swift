@@ -186,6 +186,10 @@ struct CoreStatus: Equatable {
     /// The core sees a white-list network, and whether bare vkturn paths may lead there now. Journal only.
     var white = false
     var vkOpen = false
+    /// What the network said when asked directly ("zone", "open" or nothing), and whether the zone is a guess from
+    /// the paths' own failures with no answer behind it. Journal only.
+    var zoneVerdict = ""
+    var zoneGuess = false
     static let empty = CoreStatus()
 }
 
@@ -199,6 +203,6 @@ extension CoreStatus {
             leader: o.string("leader"), flows: o.int("flows"), paths: o.objects("paths").map(PathState.init),
             recent: o.objects("recent_receipts").map(Receipt.init), served: o.int("served", -1), blocked: o.int("blocked", -1),
             slept: o.int("slept", -1), drops: (o.object("drops")?.raw ?? [:]).compactMapValues { ($0 as? NSNumber)?.int64Value },
-            white: o.bool("white"), vkOpen: o.bool("vk_open"))
+            white: o.bool("white"), vkOpen: o.bool("vk_open"), zoneVerdict: o.string("zone_verdict"), zoneGuess: o.bool("zone_guess"))
     }
 }

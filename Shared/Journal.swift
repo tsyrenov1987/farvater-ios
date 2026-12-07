@@ -323,6 +323,20 @@ enum JournalEvents {
     /// How many paths a sum names.
     static let sumPaths = 32
 
+    /// The block signature of a receipt, by the Go core's rule (`brain/breaker.go` classify), so that one word means
+    /// one thing in the journals of both cores: the path never got ready — handshake; it was ready and nothing
+    /// answered — blackhole; it broke after the first byte — reset. Until 07.12.2026 every try that failed before
+    /// an answer was filed here as "reset", which the Go core keeps for a cut after the first byte: the iOS builds
+    /// showed hundreds of resets per thousand tries on reality where Android showed a few.
+    static func blockSign(end: String, ready: Bool, asked: Bool, answered: Bool, stalls: Int) -> String {
+        switch end {
+        case "reset": return !ready ? "handshake" : !answered ? "blackhole" : "reset"
+        case "timeout" where !ready: return "handshake"
+        case "timeout", "abandoned": return asked && !answered ? "blackhole" : (stalls > 0 ? "throttle" : "")
+        default: return stalls > 0 && answered ? "throttle" : ""
+        }
+    }
+
     /// Bytes and flows of the paths that did anything this session: the leader first, then the busiest (flows, then
     /// bytes), so a path that carried much is not cut off by its place in the catalogue. `sigs`: blocks per path by
     /// signature (throttle and reset come after the first byte, so the app saw the flow stop; blackhole and handshake
@@ -366,6 +380,9 @@ enum JournalEvents {
         if !drops.isEmpty { out["drop"] = drops }
         if s.white { out["white"] = 1 }
         if s.vkOpen { out["vko"] = 1 }
+        // Whose word the zone is: the network's own answer (zv), or a guess from the paths' failures (zg).
+        if s.zoneVerdict == "zone" || s.zoneVerdict == "open" { out["zv"] = s.zoneVerdict }
+        if s.zoneGuess { out["zg"] = 1 }
         if missed > 0 { out["missed"] = missed }
         if let mem, !mem.isEmpty { out["mem"] = mem }
         return out

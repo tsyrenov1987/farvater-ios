@@ -63,6 +63,28 @@ struct JournalTests {
         #expect(e["drop"] as? [String: Int64] == ["sleep": 5, "netchange": 1])
     }
 
+    @Test func aBlockIsNamedTheWayTheGoCoreNamesIt() {
+        func sign(_ end: String, ready: Bool = true, asked: Bool = true, answered: Bool = false, stalls: Int = 0) -> String {
+            JournalEvents.blockSign(end: end, ready: ready, asked: asked, answered: answered, stalls: stalls)
+        }
+        #expect(sign("reset", ready: false) == "handshake")  // the path never connected
+        #expect(sign("reset") == "blackhole")  // connected, nothing came back
+        #expect(sign("reset", answered: true) == "reset")  // cut after the first byte
+        #expect(sign("timeout", ready: false) == "handshake")
+        #expect(sign("timeout") == "blackhole")
+        #expect(sign("abandoned", answered: true, stalls: 1) == "throttle")
+        #expect(sign("remote", answered: true) == "" && sign("local", answered: true, stalls: 2) == "throttle")
+    }
+
+    @Test func aSumSaysWhoseWordTheZoneIs() {
+        let guess = JournalEvents.sum(CoreStatus(JSONObject(json: #"{"leader":"a","zone_guess":true,"paths":[]}"#)), durMs: 1)
+        #expect(guess["zg"] as? Int == 1 && guess["zv"] == nil)
+        let said = JournalEvents.sum(CoreStatus(JSONObject(json: #"{"leader":"a","zone_verdict":"zone","paths":[]}"#)), durMs: 1)
+        #expect(said["zv"] as? String == "zone" && said["zg"] == nil)
+        let none = JournalEvents.sum(CoreStatus(JSONObject(json: #"{"leader":"a","zone_verdict":"","paths":[]}"#)), durMs: 1)
+        #expect(none["zv"] == nil && none["zg"] == nil)
+    }
+
     @Test func aSumKeepsKilbondLegsAndTheWhiteZone() {
         let s = CoreStatus(JSONObject(json: #"""
             {"leader":"a","white":true,"vk_open":true,"paths":[

@@ -177,7 +177,9 @@ enum Core {
             ]
         }
         let flows = r.stack.map { $0.counts.tcp + $0.counts.udp } ?? 0
+        let zone = pilot.zoneWord
         return json([
+            "zone_verdict": zone.verdict, "zone_guess": zone.guessed,
             "leader": pilot.leader ?? "", "flows": flows, "paths": paths,
             "recent_receipts": book.recent(receipts).map(\.json),
             "served": paths.reduce(0) { $0 + ($1["served"] as? Int ?? 0) },
@@ -568,12 +570,7 @@ private final class Book: @unchecked Sendable {
         /// The breaker's word for how it went, as the screens' `Ending` reads it.
         var sign: String {
             if r.straddled { return "" }
-            switch r.end {
-            case .reset: return r.answer == nil ? "reset" : ""
-            case .timeout where r.ready == nil: return "handshake"
-            case .timeout, .abandoned: return r.asked && r.answer == nil ? "blackhole" : (r.stalls > 0 ? "throttle" : "")
-            default: return r.stalls > 0 && r.answer != nil ? "throttle" : ""
-            }
+            return JournalEvents.blockSign(end: r.end.rawValue, ready: r.ready != nil, asked: r.asked, answered: r.answer != nil, stalls: r.stalls)
         }
     }
 
