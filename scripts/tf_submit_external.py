@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 102): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+"""Farvater iOS 2.0 (92+, notes for 103): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
 --no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": 'Подключение на мобильном интернете в зоне белых списков стало быстрее. Раньше, если один из входов в сеть молчал, приложение ждало его до победного, и VPN включался долго или не включался вовсе. Теперь оно пробует соседние входы через полторы секунды и поднимается за пару секунд. Что проверить. На мобильном интернете, особенно там, где пускают только по белому списку, выключите и снова включите VPN несколько раз, откройте сайты и видео. Если подключение стало дольше, чем на прошлой сборке, или связь пропадает, напишите нам в поддержку.',
-    "en-US": 'Connecting on mobile internet in whitelist zones is faster now. Before, if one of the network entries stayed silent, the app kept waiting for it, and the VPN took a long time to turn on or never did. Now it tries the next entries after a second and a half and comes up in a couple of seconds. What to test: on mobile internet, especially where only allow-listed sites get through, turn the VPN off and on a few times, open sites and video. If connecting takes longer than on the previous build, or the connection drops, let us know through support.',
+    "ru": 'Резервные каналы для зон белых списков теперь расходуются только там, где они нужны. Раньше при каждом переходе с Wi-Fi на мобильный интернет приложение несколько секунд считало, что попало в такую зону, и пускало часть трафика через резерв, хотя обычный интернет работал. Теперь оно 15 минут помнит, что мобильная сеть работала как обычно, и резерв не трогает. Что проверить. Походите с телефоном между Wi-Fi и мобильным интернетом, сразу после перехода откройте сайты и видео. Если после перехода связь пропадает или VPN долго переподключается, напишите нам в поддержку.',
+    "en-US": 'The backup channels for whitelist zones are now used only where they are needed. Before, every time the phone moved from Wi-Fi to mobile internet, the app spent a few seconds assuming it had entered such a zone and sent part of the traffic through the backup, even though the regular internet worked. Now it remembers for 15 minutes that the mobile network worked normally and leaves the backup alone. What to test: move between Wi-Fi and mobile internet with the phone, and open sites and video right after each switch. If the connection drops after a switch, or the VPN takes long to reconnect, let us know through support.',
 }
 
 def build():
