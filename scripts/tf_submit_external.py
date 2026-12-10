@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 103): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+"""Farvater iOS 2.0 (92+, notes for 104): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
 --no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": 'Резервные каналы для зон белых списков теперь расходуются только там, где они нужны. Раньше при каждом переходе с Wi-Fi на мобильный интернет приложение несколько секунд считало, что попало в такую зону, и пускало часть трафика через резерв, хотя обычный интернет работал. Теперь оно 15 минут помнит, что мобильная сеть работала как обычно, и резерв не трогает. Что проверить. Походите с телефоном между Wi-Fi и мобильным интернетом, сразу после перехода откройте сайты и видео. Если после перехода связь пропадает или VPN долго переподключается, напишите нам в поддержку.',
-    "en-US": 'The backup channels for whitelist zones are now used only where they are needed. Before, every time the phone moved from Wi-Fi to mobile internet, the app spent a few seconds assuming it had entered such a zone and sent part of the traffic through the backup, even though the regular internet worked. Now it remembers for 15 minutes that the mobile network worked normally and leaves the backup alone. What to test: move between Wi-Fi and mobile internet with the phone, and open sites and video right after each switch. If the connection drops after a switch, or the VPN takes long to reconnect, let us know through support.',
+    "ru": "Исправили подвисания на мобильном интернете. У некоторых операторов сеть выглядела для приложения обычной, хотя обычные пути через неё не проходили. Приложение раз за разом уходило с рабочего пути на такой нерабочий, и связь зависала на минуту-две. Теперь оно уходит только на путь, который уже ответил. Если тот всё же отказал, десять минут остаётся на рабочем. Что проверить. Пользуйтесь Telegram и сайтами на мобильном интернете, как обычно. Если связь снова висит по минуте и дольше, напишите нам в поддержку и укажите время и оператора.",
+    "en-US": "This build fixes stalls on mobile internet. On some carriers the network looked ordinary to the app while the ordinary paths did not get through it. The app kept leaving a working path for one of those, and the connection hung for a minute or two. Now it moves only to a path that has already answered, and if that path fails anyway, it stays on the working one for ten minutes. What to test: use Telegram and websites on mobile internet as usual. If the connection hangs for a minute or longer again, tell us through support and include the time and your carrier.",
 }
 
 def build():
