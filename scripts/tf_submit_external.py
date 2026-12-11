@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 104): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+"""Farvater iOS 2.0 (92+, notes for 106): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
 --no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": "Исправили подвисания на мобильном интернете. У некоторых операторов сеть выглядела для приложения обычной, хотя обычные пути через неё не проходили. Приложение раз за разом уходило с рабочего пути на такой нерабочий, и связь зависала на минуту-две. Теперь оно уходит только на путь, который уже ответил. Если тот всё же отказал, десять минут остаётся на рабочем. Что проверить. Пользуйтесь Telegram и сайтами на мобильном интернете, как обычно. Если связь снова висит по минуте и дольше, напишите нам в поддержку и укажите время и оператора.",
-    "en-US": "This build fixes stalls on mobile internet. On some carriers the network looked ordinary to the app while the ordinary paths did not get through it. The app kept leaving a working path for one of those, and the connection hung for a minute or two. Now it moves only to a path that has already answered, and if that path fails anyway, it stays on the working one for ten minutes. What to test: use Telegram and websites on mobile internet as usual. If the connection hangs for a minute or longer again, tell us through support and include the time and your carrier.",
+    "ru": "На мобильном интернете приложение могло показывать «Подключено», а сайты при этом не открывались. Так бывало, когда оператор включал белые списки, а приложение по привычке продолжало перебирать обычные пути. Теперь после сбоя обычного пути на мобильной сети оно переходит на пути для белых списков и остаётся на них. Что-то не так? Напишите в поддержку из приложения.",
+    "en-US": "On mobile internet the app could say Connected while no site opened. It happened when the carrier turned allow-lists on and the app kept trying the ordinary paths one after another. Now, once an ordinary path fails on a mobile network, the app moves to the allow-list paths and stays on them. Something wrong? Write to support from the app.",
 }
 
 def build():
