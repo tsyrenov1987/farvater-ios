@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 106): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+"""Farvater iOS 2.0 (92+, notes for 107): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
 --no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": "На мобильном интернете приложение могло показывать «Подключено», а сайты при этом не открывались. Так бывало, когда оператор включал белые списки, а приложение по привычке продолжало перебирать обычные пути. Теперь после сбоя обычного пути на мобильной сети оно переходит на пути для белых списков и остаётся на них. Что-то не так? Напишите в поддержку из приложения.",
-    "en-US": "On mobile internet the app could say Connected while no site opened. It happened when the carrier turned allow-lists on and the app kept trying the ordinary paths one after another. Now, once an ordinary path fails on a mobile network, the app moves to the allow-list paths and stays on them. Something wrong? Write to support from the app.",
+    "ru": "На мобильном интернете сайты иногда грузились плохо или не открывались совсем. Оператор пропускал обычные зарубежные сайты, но не пускал к нашим серверам, и приложение принимало такую сеть за открытую. Теперь, если обычные пути на мобильной сети не соединяются, приложение само переходит на пути для белых списков. Что-то не так? Напишите в поддержку из приложения.",
+    "en-US": "On mobile internet sites sometimes loaded badly or did not open at all. The carrier let ordinary foreign sites through but not our servers, and the app took such a network for an open one. Now, when the ordinary paths fail to connect on a mobile network, the app moves to the allow-list paths by itself. Something wrong? Write to support from the app.",
 }
 
 def build():
