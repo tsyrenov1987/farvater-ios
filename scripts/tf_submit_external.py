@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 107): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+"""Farvater iOS 2.0 (92+, notes for 108): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
 --no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": "На мобильном интернете сайты иногда грузились плохо или не открывались совсем. Оператор пропускал обычные зарубежные сайты, но не пускал к нашим серверам, и приложение принимало такую сеть за открытую. Теперь, если обычные пути на мобильной сети не соединяются, приложение само переходит на пути для белых списков. Что-то не так? Напишите в поддержку из приложения.",
-    "en-US": "On mobile internet sites sometimes loaded badly or did not open at all. The carrier let ordinary foreign sites through but not our servers, and the app took such a network for an open one. Now, when the ordinary paths fail to connect on a mobile network, the app moves to the allow-list paths by itself. Something wrong? Write to support from the app.",
+    "ru": "Продолжаем чинить плохую загрузку на мобильном интернете. Раньше приложение могло долго держаться за путь, который соединялся с сервером, но ничего не отдавал, и каждый сайт открывался с задержкой. Теперь оно замечает такой путь за несколько попыток и уходит с него. Рабочий путь, найденный в сети с ограничениями, больше не теряется через три минуты. Что-то не так? Напишите в поддержку из приложения.",
+    "en-US": "We keep fixing slow loading on mobile internet. The app could hold on for a long time to a path that connected to the server and then returned nothing, so every site opened with a delay. Now it notices such a path within a few attempts and leaves it. A working path found on a restricted network is no longer dropped after three minutes. Something wrong? Write to support from the app.",
 }
 
 def build():
