@@ -46,6 +46,9 @@ final class Journal: @unchecked Sendable {
     private var last: CoreStatus?
     /// Blocks per path and signature since the tunnel came up, from the receipts the core lists (`sigs`).
     private var sigs: [String: [String: Int]] = [:]
+    /// Dials that failed while no path connected, since the tunnel came up: how many, how many of them the core's
+    /// own probes, and to how many destinations (a count, never the names). KS-005: who dials all night offline.
+    private var offline = (n: 0, explore: 0, dst: Set<Int>())
     /// The newest receipt already counted into `sigs`, and ticks whose receipts did not all fit in the core's list.
     private var seenMs: Int64 = 0
     private var missed = 0
@@ -80,6 +83,7 @@ final class Journal: @unchecked Sendable {
                 sumAtMs = upAtMs
                 last = nil
                 sigs = [:]
+                offline = (0, 0, [])
                 missed = 0
             }
             add(p.ok ? JournalEvents.up(p, attempt: attempt) : JournalEvents.fail(p, attempt: attempt))
@@ -113,11 +117,18 @@ final class Journal: @unchecked Sendable {
                 ev.forEach(add)
             }
             if JournalEvents.countSigs(s.recent, after: seenMs, into: &sigs) { missed += 1 }
+            for r in s.recent where r.atMs > seenMs && r.waived == "netdown" {
+                offline.n += 1
+                if r.explore { offline.explore += 1 }
+                if offline.dst.count < 256 { offline.dst.insert(r.dst.hashValue) }
+            }
             seenMs = s.recent.map(\.atMs).max() ?? seenMs
             last = s
             seenLookMs = now - Int64(Self.tick * 1000)
             if now - sumAtMs >= Self.sumMs {
-                add(JournalEvents.sum(s, durMs: now - upAtMs, sigs: sigs, missed: missed, mem: mem()))
+                var e = JournalEvents.sum(s, durMs: now - upAtMs, sigs: sigs, missed: missed, mem: mem())
+                if offline.n > 0 { e["nd"] = ["n": offline.n, "ex": offline.explore, "dst": offline.dst.count] }
+                add(e)
                 sumAtMs = now
             }
         }

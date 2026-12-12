@@ -94,6 +94,8 @@ struct Receipt: Equatable {
     var explore = false
     /// The breaker's block signature (reset, handshake, blackhole, throttle); empty when nothing blocked the flow.
     var sig = ""
+    /// Why the pilot did not weigh the flow (sleep, netchange, netdown, dst); empty when it did.
+    var waived = ""
 }
 
 extension Receipt {
@@ -101,7 +103,7 @@ extension Receipt {
         self.init(
             atMs: o.int("at_ms"), path: o.string("path"), end: o.string("end"), wireMs: o.int("wire_ms", -1),
             firstByteMs: o.int("first_byte_ms", -1), up: o.int("up"), down: o.int("down"), durMs: o.int("dur_ms"),
-            dst: o.string("dst"), explore: o.bool("explore"), sig: o.string("sig"))
+            dst: o.string("dst"), explore: o.bool("explore"), sig: o.string("sig"), waived: o.string("waived"))
     }
 }
 

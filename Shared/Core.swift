@@ -563,13 +563,13 @@ private final class Book: @unchecked Sendable {
                 "at_ms": Int64(at.timeIntervalSince1970 * 1000), "path": r.path, "end": r.end.rawValue,
                 "wire_ms": r.ready.map { Int64($0 * 1000) } ?? -1, "first_byte_ms": r.answer.map { Int64($0 * 1000) } ?? -1,
                 "up": r.up, "down": r.down, "dur_ms": Int64(r.lasted * 1000), "dst": r.destination, "explore": r.explore,
-                "sig": sign,
+                "sig": sign, "waived": r.waived,
             ]
         }
 
         /// The breaker's word for how it went, as the screens' `Ending` reads it.
         var sign: String {
-            if r.straddled { return "" }
+            if r.straddled || !r.waived.isEmpty { return "" }
             return JournalEvents.blockSign(end: r.end.rawValue, ready: r.ready != nil, asked: r.asked, answered: r.answer != nil, stalls: r.stalls)
         }
     }
