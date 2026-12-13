@@ -58,27 +58,32 @@ let railNames = [
 enum CatalogueProblem: Equatable {
     case http(Int), host, timeout, tls, noPaths, path, format, connect
 
-    /// Classifies the core's error text (catalogue.Fetch/Parse, or Go's net/http); nil when it is none of the known kinds.
+    /// Classifies the core's error text: the Swift engine's (`Core.describe`: an `EngineError` as Swift prints it,
+    /// `transport("…")` wrapping Network.framework's own words) and the Go core's of the older builds; nil when it is
+    /// none of the known kinds. Case is ignored: Network.framework says "Connection reset by peer", Go "connection".
+    /// Support 12.12 (ORDEN-E7KQ8, iPhone 2.0): every mirror cut, and the last one's reset matched nothing, so the
+    /// sheet said only "the catalogue failed the check".
     init?(error: String) {
         if error.isEmpty { return nil }
+        let e = error.lowercased()
+        func any(_ words: String...) -> Bool { words.contains { e.contains($0) } }
         if let m = error.firstMatch(of: /HTTP (\d{3})/), let code = Int(m.1) {
             self = .http(code)
-        } else if error.contains("no such host") {
+        } else if any("no such host", "nosuchrecord", "nxdomain") {
             self = .host
-        } else if error.contains("timeout") || error.contains("deadline exceeded") {
+        } else if e == "timeout" || any("timeout", "timed out", "deadline exceeded") {
             self = .timeout
-        } else if error.contains("x509") || error.contains("tls:") || error.contains("certificate") {
+        } else if any("x509", "tls:", "tls(", "alert(", "untrusted(", "certificate") {
             self = .tls
-        } else if error.contains("no supported paths") {
+        } else if any("no supported paths", "no path this client knows", "catalogue: no paths") {
             self = .noPaths
         } else if error.hasPrefix("path ") {
             self = .path
-        } else if error.contains("neither JSON") || error.contains("empty catalogue") || error.contains("catalogue json")
-            || error == "base64"
-        {
+        } else if any("neither json", "empty catalogue", "catalogue json", "json of an unknown shape") || error == "base64" {
             self = .format
-        } else if error.contains("dial tcp") || error.contains("connection") || error.contains("EOF")
-            || error.contains("unreachable")
+        } else if e == "closed" || e == "short"
+            || any("dial tcp", "connection", "eof", "unreachable", "network is down", "no route", "web: no answer",
+                   "not an http answer", "broken chunk")
         {
             self = .connect
         } else {

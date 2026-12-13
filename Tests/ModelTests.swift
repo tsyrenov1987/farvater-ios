@@ -97,6 +97,17 @@ struct VerdictTests {
         #expect(CatalogueProblem(error: "path 3: bad port") == .path)
         #expect(CatalogueProblem(error: "neither JSON nor a subscription") == .format)
         #expect(CatalogueProblem(error: "read: connection reset by peer") == .connect)
+        // The Swift engine's words (Core.describe).
+        #expect(CatalogueProblem(error: "transport(\"POSIXErrorCode(rawValue: 54): Connection reset by peer\")") == .connect)
+        #expect(CatalogueProblem(error: "transport(\"POSIXErrorCode(rawValue: 60): Operation timed out\")") == .timeout)
+        #expect(CatalogueProblem(error: "transport(\"-65554: NoSuchRecord\")") == .host)
+        #expect(CatalogueProblem(error: "transport(\"subscription: HTTP 404\")") == .http(404))
+        #expect(CatalogueProblem(error: "transport(\"listing: neither JSON, nor links, nor base64\")") == .format)
+        #expect(CatalogueProblem(error: "transport(\"listing: no path this client knows\")") == .noPaths)
+        #expect(CatalogueProblem(error: "alert(40)") == .tls)
+        #expect(CatalogueProblem(error: "untrusted(\"joinorden.com\")") == .tls)
+        #expect(CatalogueProblem(error: "closed") == .connect)
+        #expect(CatalogueProblem(error: "timeout") == .timeout)
         #expect(CatalogueProblem(error: "") == nil)
         #expect(CatalogueProblem(error: "something new") == nil)
     }
