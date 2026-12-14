@@ -109,9 +109,17 @@ final class Journal: @unchecked Sendable {
         lock.withLock {
             let now = Self.nowMs
             if let last {
-                var ev = JournalEvents.changes(last, s)
+                // The core's decisions are read once, and only when something changed.
+                var asked: String?
+                var ev = JournalEvents.changes(
+                    last, s,
+                    coreJournal: {
+                        let j = coreJournal()
+                        asked = j
+                        return j
+                    }, sinceMs: seenLookMs)
                 if let i = ev.firstIndex(where: { $0["ev"] as? String == "lead" }) {
-                    ev[i]["why"] = JournalEvents.leadWhy(coreJournal(), sinceMs: seenLookMs)
+                    ev[i]["why"] = JournalEvents.leadWhy(asked ?? coreJournal(), sinceMs: seenLookMs)
                     if let fp = footprint() { ev[i]["mem"] = ["fp": fp] }
                 }
                 ev.forEach(add)
@@ -309,11 +317,21 @@ enum JournalEvents {
         String(err.replacing(#/^(Get|Post|Head) "[^"]*": /#, with: "").prefix(120))
     }
 
-    /// What changed between two looks at the core: paths the breaker newly took off, and the leader.
-    static func changes(_ before: CoreStatus, _ now: CoreStatus) -> [[String: Any]] {
+    /// What changed between two looks at the core: paths the breaker newly took off, and the leader. A trip carries
+    /// as `cause` what the core's decision journal (`coreJournal`, entries after `sinceMs`) said of it: the sign and
+    /// how long the path had been quiet (audit S-01, 14.12.2026).
+    static func changes(
+        _ before: CoreStatus, _ now: CoreStatus, coreJournal: () -> String = { "[]" }, sinceMs: Int64 = 0
+    ) -> [[String: Any]] {
         let was = Dictionary(before.paths.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var out: [[String: Any]] = now.paths.filter { !$0.tripped.isEmpty && (was[$0.id]?.tripped ?? "").isEmpty }
-            .map { ["ev": "trip", "path": $0.id, "rail": $0.rail, "sig": $0.tripped] }
+        let tripped = now.paths.filter { !$0.tripped.isEmpty && (was[$0.id]?.tripped ?? "").isEmpty }
+        let said = tripped.isEmpty ? [] : JSONObject.array(json: coreJournal())
+            .filter { $0.string("Act") == "trip" && $0.int("AtMs") > sinceMs }
+        var out: [[String: Any]] = tripped.map { p in
+            var e: [String: Any] = ["ev": "trip", "path": p.id, "rail": p.rail, "sig": p.tripped]
+            if let d = said.last(where: { $0.string("Path") == p.id }) { e["cause"] = String(d.string("Why").prefix(cause)) }
+            return e
+        }
         if !before.leader.isEmpty && !now.leader.isEmpty && before.leader != now.leader {
             out.append([
                 "ev": "lead", "from": before.leader, "to": now.leader,
@@ -330,6 +348,9 @@ enum JournalEvents {
         ("flow_reset", "fr"), ("flow_stall", "fs"), ("flow_ended", "fe"),
         ("conn_ours", "co"), ("conn_fin", "cf"), ("conn_reset", "cr"), ("conn_dead", "cd"),
     ]
+
+    /// Orden keeps this much of a "cause".
+    static let cause = 120
 
     /// How many paths a sum names.
     static let sumPaths = 32

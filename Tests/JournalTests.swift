@@ -181,6 +181,12 @@ struct JournalTests {
         #expect(ev[0]["path"] as? String == "b")
         #expect(ev[0]["sig"] as? String == "reset")
         #expect(JournalEvents.changes(now, now).isEmpty)
+        // What the core said of the trip goes with it; a decision from before the last look does not.
+        let said = #"[{"Act":"trip","Path":"b","Why":"old","AtMs":50},{"Act":"trip","Path":"b","Why":"reset, clean answer 7 s ago","AtMs":200}]"#
+        let trip = JournalEvents.changes(before, now, coreJournal: { said }, sinceMs: 100).first { $0["ev"] as? String == "trip" }
+        #expect(trip?["cause"] as? String == "reset, clean answer 7 s ago")
+        let stale = JournalEvents.changes(before, now, coreJournal: { said }, sinceMs: 300).first { $0["ev"] as? String == "trip" }
+        #expect(stale != nil && stale?["cause"] == nil)
     }
 
     @Test func aNewLeaderCarriesWhatHappenedToTheOldOne() {
