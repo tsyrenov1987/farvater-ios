@@ -14,6 +14,29 @@ final class Breath {
     private static let fast: TimeInterval = 0.25
     private static let fastFor: TimeInterval = 90
     private static let slow: TimeInterval = 2.5
+    /// The system judges wakeups and CPU time over minutes: the rates look back this far, and up to twice it.
+    private static let window: Int64 = 300_000
+
+    /// The CPU's work so far at `t` (ms): wakeups and CPU time (ms).
+    struct Use {
+        var t: Int64
+        var wk: Int64
+        var cpu: Int64
+    }
+
+    /// Wakeups a second and CPU time in percent of one core between `from` and `to`; zeros over no time.
+    static func rates(from: Use, to: Use) -> (wps: Int64, cpc: Int64) {
+        let ms = to.t - from.t
+        guard ms > 0 else { return (0, 0) }
+        return (max(0, to.wk - from.wk) * 1000 / ms, max(0, to.cpu - from.cpu) * 100 / ms)
+    }
+
+    private static func use() -> Use {
+        var r = rusage()
+        getrusage(RUSAGE_SELF, &r)
+        func ms(_ v: timeval) -> Int64 { Int64(v.tv_sec) * 1000 + Int64(v.tv_usec) / 1000 }
+        return Use(t: nowMs, wk: Int64(fv_wakeups()), cpu: ms(r.ru_utime) + ms(r.ru_stime))
+    }
 
     private let url: URL?
     private let lock = NSLock()
@@ -23,6 +46,8 @@ final class Breath {
     private var count = 0
     private var pressure = ""
     private var peakKiB: Int64 = 0
+    /// The CPU's work at two moments at least `window` apart (`marks[0]` the older): what the rates are counted from.
+    private var marks: [Use] = []
 
     init(dir: URL?) { url = dir?.appendingPathComponent("breath.json") }
 
@@ -57,6 +82,7 @@ final class Breath {
         }
         lock.withLock {
             startedAt = Date()
+            marks = []
             timer = t
             pressureSource = p
         }
@@ -83,10 +109,13 @@ final class Breath {
         guard let url else { return }
         let fp = Int64(fv_footprint() / 1024)
         let go = JSONObject(json: Core.memoryJSON())
-        let (age, n, pr, peak) = lock.withLock { () -> (Int64, Int, String, Int64) in
+        let u = Self.use()
+        let (age, n, pr, peak, rate) = lock.withLock { () -> (Int64, Int, String, Int64, (wps: Int64, cpc: Int64)) in
             count += 1
             peakKiB = max(peakKiB, fp)
-            return (Int64(Date().timeIntervalSince(startedAt) * 1000), count, pressure, peakKiB)
+            if marks.isEmpty { marks = [u, u] }
+            if u.t - marks[1].t >= Self.window { marks = [marks[1], u] }
+            return (Int64(Date().timeIntervalSince(startedAt) * 1000), count, pressure, peakKiB, Self.rates(from: marks[0], to: u))
         }
         let o: [String: Any] = [
             "t": Self.nowMs, "age": age, "n": n, "phase": s.phase, "loop": s.loop, "core": Core.running,
@@ -94,13 +123,15 @@ final class Breath {
             "heap": go.int("heap") / 1024, "stacks": go.int("stacks") / 1024, "gr": go.int("tasks"),
             "valve": go.int("valve"), "active": go.int("active"), "held": go.int("held") / 1024,
             "shed": go.int("shed"), "build": Self.build,
+            "wk": u.wk, "cpu": u.cpu, "wps": rate.wps, "cpc": rate.cpc,
         ]
         try? JSONSerialization.data(withJSONObject: o).write(to: url, options: .atomic)
     }
 
     /// A previous run's unclean breath as the journal's "panic" event (the worker keeps panics with these fields):
     /// `msg` starts "died:", `why` the phase it was in, `life` how long it had run (ms), `at` when it last breathed,
-    /// `mem` its memory then (KiB), `trace` the rest: the system, the model, the memory pressure seen, low power.
+    /// `mem` its memory then (KiB), `trace` the rest: the system, the model, the memory pressure seen, low power,
+    /// the wakeups and the CPU time.
     static func died(_ b: [String: Any]) -> [String: Any] {
         func i(_ k: String) -> Int64 { (b[k] as? NSNumber)?.int64Value ?? 0 }
         func flag(_ k: String) -> Int { (b[k] as? Bool) == true ? 1 : 0 }
@@ -116,6 +147,9 @@ final class Breath {
                 "lpm \(ProcessInfo.processInfo.isLowPowerModeEnabled ? 1 : 0)", "gap \(gapMs / 1000)s",
                 // The build that died, against the one reporting: differing, the system ended the old one to update it.
                 "built \(b["build"] as? String ?? "?") now \(build)", "shed \(i("shed"))",
+                // What the system's limits are checked against: wakeups and CPU time, in all and over the last
+                // 5 to 10 minutes of the run.
+                "wk \(i("wk")) \(i("wps"))/s", "cpu \(i("cpu") / 1000)s \(i("cpc"))%",
             ],
         ]
     }
