@@ -35,7 +35,8 @@ final class Breath {
         var r = rusage()
         getrusage(RUSAGE_SELF, &r)
         func ms(_ v: timeval) -> Int64 { Int64(v.tv_sec) * 1000 + Int64(v.tv_usec) / 1000 }
-        return Use(t: nowMs, wk: Int64(fv_wakeups()), cpu: ms(r.ru_utime) + ms(r.ru_stime))
+        // Awake time, not the wall clock: the phone's sleep and a change of the clock are not time the CPU had.
+        return Use(t: Int64(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1_000_000), wk: Int64(fv_wakeups()), cpu: ms(r.ru_utime) + ms(r.ru_stime))
     }
 
     private let url: URL?
@@ -148,9 +149,8 @@ final class Breath {
                 // The build that died, against the one reporting: differing, the system ended the old one to update it.
                 "built \(b["build"] as? String ?? "?") now \(build)", "shed \(i("shed"))",
                 // What the system's limits are checked against: wakeups and CPU time, in all and over the last
-                // 5 to 10 minutes of the run.
-                "wk \(i("wk")) \(i("wps"))/s", "cpu \(i("cpu") / 1000)s \(i("cpc"))%",
-            ],
+                // 5 to 10 minutes of the run (below; absent from a breath written by a build that did not count them).
+            ] + (b["wk"] == nil ? [] : ["wk \(i("wk")) \(i("wps"))/s", "cpu \(i("cpu") / 1000)s \(i("cpc"))%"]),
         ]
     }
 
