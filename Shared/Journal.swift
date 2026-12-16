@@ -411,7 +411,6 @@ enum JournalEvents {
         let drops = s.drops.filter { $0.value > 0 }
         if !drops.isEmpty { out["drop"] = drops }
         if s.white { out["white"] = 1 }
-        if s.vkOpen { out["vko"] = 1 }
         // Whose word the zone is: the network's own answer (zv), or a guess from the paths' failures (zg).
         if s.zoneVerdict == "zone" || s.zoneVerdict == "open" { out["zv"] = s.zoneVerdict }
         if s.zoneGuess { out["zg"] = 1 }

@@ -45,7 +45,7 @@ private enum RoseDemo {
 
     static func status(_ date: Date) -> CoreStatus {
         let step = Int(date.timeIntervalSinceReferenceDate / 2)
-        let rails = ["kilvater", "xhttp", "reality", "hy2", "vkturn", "cdn"]
+        let rails = ["kilvater", "xhttp", "reality", "hy2", "ws", "cdn"]
         let n = 14
         let lead = (step / 4) % 4
         let bench = 6 + (step / 3) % 6

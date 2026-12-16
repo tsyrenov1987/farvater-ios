@@ -184,7 +184,7 @@ enum Core {
             "recent_receipts": book.recent(receipts).map(\.json),
             "served": paths.reduce(0) { $0 + ($1["served"] as? Int ?? 0) },
             "blocked": paths.reduce(0) { $0 + ($1["blocked"] as? Int ?? 0) },
-            "slept": book.slept, "drops": Self.drops(pilot.drops), "white": pilot.currentNetwork.hasSuffix(":wl"), "vk_open": pilot.vkOpen,
+            "slept": book.slept, "drops": Self.drops(pilot.drops), "white": pilot.currentNetwork.hasSuffix(":wl"),
         ])
     }
 
