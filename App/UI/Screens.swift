@@ -78,15 +78,16 @@ struct WelcomeScreen: View {
                 Masthead()
                 // The hub here leads to the code: there is nothing to connect to yet.
                 Compass(state: .off, status: .empty, nowMs: 0, onConnect: onCode, onStop: {}, onPaths: {})
-                    .frame(maxWidth: 300).padding(.top, 8)
+                    .frame(maxWidth: 220).padding(.top, 4)
                 Text(L("welcome_short")).fv(.headline).foregroundStyle(Palette.onSurface)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                DataNotice()
             }
             .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 16)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
+                // Above the two ways in, never scrolled away: what Orden learns is said before any of them (5.4).
+                DataNotice()
                 Button(action: onCode) {
                     HStack {
                         Text(L("enter_code")).fv(.connectLabel)
@@ -123,23 +124,23 @@ struct WelcomeScreen: View {
 /// privacy policy's short version.
 private struct DataNotice: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("data_title")).fv(.title).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L("data_title")).fv(.label).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)
             line("number", L("data_code"))
             line("iphone", L("data_device"))
             line("creditcard", L("data_purchase"))
             line("eye.slash", L("data_not"))
         }
-        .padding(14)
+        .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: 560, alignment: .leading)
         .background(Palette.surfaceContainer, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     }
 
     private func line(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: symbol).symbolFont(14, .regular).foregroundStyle(Palette.primary).frame(width: 20)
+            Image(systemName: symbol).symbolFont(12, .regular).foregroundStyle(Palette.primary).frame(width: 16)
                 .accessibilityHidden(true)
-            Text(text).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant).fixedSize(horizontal: false, vertical: true)
+            Text(text).fv(.caption).foregroundStyle(Palette.onSurfaceVariant).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
