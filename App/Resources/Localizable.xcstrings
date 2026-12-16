@@ -162,13 +162,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show a friend this QR code or send the link. When your friend connects, your provider adds free days."
+            "value": "Show a friend this QR code or send the link. When your friend connects, Orden adds free days to your access."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Покажите другу QR-код или пришлите ссылку. Когда он подключится, вам добавят бесплатные дни."
+            "value": "Покажите другу QR-код или пришлите ссылку. Когда он подключится, Orden добавит вам бесплатные дни."
           }
         }
       }
@@ -281,13 +281,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The subscription's provider sends no details about it."
+            "value": "Orden's server hasn't sent the term and the traffic left yet."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Срок и остаток трафика по этой подписке неизвестны."
+            "value": "Сервер Orden ещё не прислал срок и остаток трафика."
           }
         }
       }
@@ -366,13 +366,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Provider's site"
+            "value": "Orden's site"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сайт провайдера"
+            "value": "Сайт Orden"
           }
         }
       }
@@ -553,13 +553,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catalogue"
+            "value": "Paths"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Каталог"
+            "value": "Пути"
           }
         }
       }
@@ -570,13 +570,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The catalogue source didn’t answer; using the saved copy."
+            "value": "Orden's server didn't answer; using the saved paths."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сервер подписки не ответил. Работаю по сохранённой копии."
+            "value": "Сервер Orden не ответил. Работаю по сохранённым путям."
           }
         }
       }
@@ -587,13 +587,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "catalogue updated at %1$@"
+            "value": "paths updated at %1$@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "обновлено в %1$@"
+            "value": "пути обновлены в %1$@"
           }
         }
       }
@@ -832,6 +832,227 @@
           "stringUnit": {
             "state": "translated",
             "value": "из %1$@"
+          }
+        }
+      }
+    },
+    "data_code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your access code and how much traffic it used: for your term and plan limits."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш код доступа и сколько трафика он потратил: для срока и лимитов тарифа."
+          }
+        }
+      }
+    },
+    "data_device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An install ID, the iPhone model and the iOS version: to count your devices."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID установки, модель iPhone и версия iOS: чтобы считать ваши устройства."
+          }
+        }
+      }
+    },
+    "data_not": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not the sites you open or what you send. No ads, no analytics. The connection journal goes to Orden only if you allow it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сайты, которые вы открываете, и содержимое трафика Orden не видит и не хранит. Без рекламы и аналитики. Журнал подключений уходит в Orden, только если вы разрешите."
+          }
+        }
+      }
+    },
+    "data_purchase": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you subscribe, Apple's record of the purchase: to issue your code. No payment details."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если оформите подписку, запись Apple о покупке: по ней выдаётся код. Платёжных данных Orden не получает."
+          }
+        }
+      }
+    },
+    "data_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Orden learns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что узнаёт Orden"
+          }
+        }
+      }
+    },
+    "delete_busy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаляю…"
+          }
+        }
+      }
+    },
+    "delete_confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить аккаунт"
+          }
+        }
+      }
+    },
+    "delete_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't delete the account"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить аккаунт"
+          }
+        }
+      }
+    },
+    "delete_failed_text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden's server didn't answer. Check your connection and try again, or write to support."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер Orden не ответил. Проверьте интернет и попробуйте ещё раз или напишите в поддержку."
+          }
+        }
+      }
+    },
+    "delete_not_app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code was issued outside the app, by Orden's bot or site, and may be shared with family. To delete that account, write to support: it is erased within 30 days."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот код выдан не в приложении, а ботом или сайтом Orden, и им могут пользоваться близкие. Чтобы удалить такой аккаунт, напишите в поддержку: его сотрут в течение 30 дней."
+          }
+        }
+      }
+    },
+    "delete_text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your access code stops working, and Orden erases the account and its records at once. This can't be undone."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код доступа перестанет работать, а Orden сразу сотрёт аккаунт и его записи. Отменить удаление нельзя."
+          }
+        }
+      }
+    },
+    "delete_text_sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your access code stops working, and Orden erases the account and its records at once. This can't be undone. Your App Store subscription is not cancelled by this: cancel it in your App Store account settings, or it keeps renewing. Restore purchases would then open a new account."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код доступа перестанет работать, а Orden сразу сотрёт аккаунт и его записи. Отменить удаление нельзя. Подписка App Store при этом не отменяется: отмените её в настройках учётной записи App Store, иначе она продолжит продлеваться. «Восстановить покупки» после этого заведёт новый аккаунт."
+          }
+        }
+      }
+    },
+    "delete_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить аккаунт"
           }
         }
       }
@@ -1216,13 +1437,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The catalogue didn’t load"
+            "value": "The paths didn't load"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Каталог не загрузился"
+            "value": "Пути не загрузились"
           }
         }
       }
@@ -1233,13 +1454,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check the link, or paste the catalogue again."
+            "value": "Check your connection, or enter the access code again."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проверьте ссылку или вставьте каталог заново."
+            "value": "Проверьте интернет или введите код доступа заново."
           }
         }
       }
@@ -1318,13 +1539,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No catalogue"
+            "value": "No access code"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нет каталога"
+            "value": "Нет кода доступа"
           }
         }
       }
@@ -1335,13 +1556,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a catalogue first."
+            "value": "Enter an access code or subscribe first."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала добавьте каталог."
+            "value": "Сначала введите код доступа или оформите подписку."
           }
         }
       }
@@ -1849,7 +2070,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starts the tunnel with the catalogue and auto-connect rules saved at the last Connect in the app."
+            "value": "Starts the VPN with the settings saved at the last Connect in the app."
           }
         },
         "ru": {
@@ -2053,13 +2274,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The code or subscription link Farvater One connects with. Keep it to yourself: it lets anyone use your subscription."
+            "value": "The access code Farvater One connects with. Keep it to yourself: it lets anyone use your access."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "По этому коду или ссылке Farvater One подключается к сети. Никому их не показывайте: с ними можно пользоваться вашей подпиской."
+            "value": "По этому коду Farvater One подключается к сети. Никому его не показывайте: с ним можно пользоваться вашим доступом."
           }
         }
       }
@@ -2519,6 +2740,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сейчас"
+          }
+        }
+      }
+    },
+    "ok": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ОК"
           }
         }
       }
@@ -3026,13 +3264,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "this doesn’t look like a catalogue"
+            "value": "this doesn't look like an access code"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "это не похоже на каталог"
+            "value": "это не похоже на код доступа"
           }
         }
       }
@@ -3077,13 +3315,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the catalogue has no supported paths"
+            "value": "Orden's server sent no paths this app supports"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "в каталоге нет поддерживаемых путей"
+            "value": "сервер Orden не прислал путей, которые понимает приложение"
           }
         }
       }
@@ -3094,13 +3332,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The catalogue didn’t pass the check."
+            "value": "The access code didn't pass the check."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Каталог не прошёл проверку."
+            "value": "Код доступа не прошёл проверку."
           }
         }
       }
@@ -3417,7 +3655,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading the catalogue…"
+            "value": "Loading the paths…"
           }
         },
         "ru": {

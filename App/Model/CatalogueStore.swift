@@ -62,6 +62,12 @@ final class CatalogueStore {
         write()
     }
 
+    /// The account was deleted: the code and its saved paths go, and the app is back at its first screen.
+    func clear() {
+        entries = []
+        if let file { try? FileManager.default.removeItem(at: file) }
+    }
+
     /// The tunnel loaded a catalogue from its address again.
     func refreshed(source: String, title: String, paths: Int, atMs: Int64) {
         guard let i = entries.firstIndex(where: { $0.source == source }), atMs > entries[i].updatedMs else { return }

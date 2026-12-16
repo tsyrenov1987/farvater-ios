@@ -50,6 +50,7 @@ struct MoreScreen: View {
     let onTraffic: () -> Void
     let onCode: () -> Void
     let onSubscribe: () -> Void
+    let onDeleted: () async -> Void
     let onHow: () -> Void
     let onLog: () -> Void
     let onLicenses: () -> Void
@@ -79,7 +80,7 @@ struct MoreScreen: View {
                     LinkRow(symbol: "chart.bar.xaxis", title: L("traffic_title"), action: onTraffic)
                 }
                 GroupLabel(L("more_account"))
-                AccountMore(source: source, provider: provider, onCode: onCode, onSubscribe: onSubscribe)
+                AccountMore(source: source, provider: provider, onCode: onCode, onSubscribe: onSubscribe, onDeleted: onDeleted)
                 GroupLabel(L("more_help"))
                 RowPanel {
                     LinkRow(symbol: "info.circle", title: L("how_it_works"), action: onHow)

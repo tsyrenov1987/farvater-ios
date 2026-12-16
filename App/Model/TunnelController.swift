@@ -159,6 +159,20 @@ final class TunnelController {
         }
     }
 
+    /// The account was deleted: the tunnel stops and its configuration leaves iOS Settings, auto-connect with it.
+    func forget() async {
+        userStopped = true
+        state = .off
+        guard let m = await fresh() else { return }
+        m.isOnDemandEnabled = false
+        m.connection.stopVPNTunnel()
+        for _ in 0..<50 where ![.disconnected, .invalid].contains(m.connection.status) {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        try? await m.removeFromPreferences()
+        manager = nil
+    }
+
     /// The auto-connect rules changed, or Pro went away: saved into the configuration at once, so iOS follows
     /// them with the app closed. Rules paused by Disconnect stay paused until Connect. Before the first
     /// connection there is no configuration; Connect saves them.

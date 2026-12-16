@@ -81,6 +81,7 @@ struct WelcomeScreen: View {
                     .frame(maxWidth: 300).padding(.top, 8)
                 Text(L("welcome_short")).fv(.headline).foregroundStyle(Palette.onSurface)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                DataNotice()
             }
             .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 16)
         }
@@ -115,6 +116,31 @@ struct WelcomeScreen: View {
     @ViewBuilder private var links: some View {
         Button(L("how_it_works"), action: onHow).fv(.label).foregroundStyle(Palette.primary).frame(minHeight: 44)
         Link(L("privacy"), destination: privacyURL).fv(.label).foregroundStyle(Palette.primary).frame(minHeight: 44)
+    }
+}
+
+/// What Orden's service learns, said before the person signs in or buys (App Store guideline 5.4): the same as the
+/// privacy policy's short version.
+private struct DataNotice: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("data_title")).fv(.title).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)
+            line("number", L("data_code"))
+            line("iphone", L("data_device"))
+            line("creditcard", L("data_purchase"))
+            line("eye.slash", L("data_not"))
+        }
+        .padding(14)
+        .frame(maxWidth: 560, alignment: .leading)
+        .background(Palette.surfaceContainer, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+    }
+
+    private func line(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol).symbolFont(14, .regular).foregroundStyle(Palette.primary).frame(width: 20)
+                .accessibilityHidden(true)
+            Text(text).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant).fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

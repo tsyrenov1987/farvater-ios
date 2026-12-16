@@ -45,7 +45,7 @@ struct Provider: Equatable {
         used = o.int("upload") + o.int("download")
         total = o.int("total")
         expire = o.int("expire")
-        supportURL = url("support_url")
+        supportURL = url("support_url").map(PayLink.fromApp)
         webURL = url("web_url")
         announce = o.string("announce")
         renewURL = url("renew_url")
@@ -70,19 +70,26 @@ struct Provider: Equatable {
 /// Whether the app may point at a purchase outside the App Store: only on the United States storefront
 /// (App Review Guidelines 3.1.1, 3.1.3). The invite counts as one too: it leads a friend to the provider's sign-up.
 enum PayLink {
-    /// Links that can lead to a purchase (renewal, the provider's site, the invite): TestFlight builds only. The App
-    /// Store build shows the account, the key and the provider's support page (support-url), nothing to buy.
-    #if ORDEN_CODE
-        static let providerLinks = true
-    #else
-        static let providerLinks = false
-    #endif
+    /// Links that can lead to a purchase (renewal, the provider's site, the invite). Off in every build since 16.12.2026,
+    /// before Farvater One's first App Review: the app sells in the App Store only, and shows the account, the key and
+    /// Orden's support chat, nothing to buy outside it (3.1.1). Turning it on again is a decision for after approval.
+    static let providerLinks = false
 
     static func allowed(countryCode: String?) -> Bool { countryCode == "USA" }
 
     static func allowed() async -> Bool {
         guard providerLinks else { return false }
         return allowed(countryCode: await Storefront.current?.countryCode)
+    }
+
+    /// Orden's support chat opened from this app carries `from=ios`: the chat then shows no "Cabinet" link to its own
+    /// payment page (App Store 3.1.1). Other links are left as they are.
+    static func fromApp(_ url: URL) -> URL {
+        guard var c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path.hasSuffix("/support"),
+            !(c.queryItems ?? []).contains(where: { $0.name == "from" })
+        else { return url }
+        c.queryItems = (c.queryItems ?? []) + [URLQueryItem(name: "from", value: "ios")]
+        return c.url ?? url
     }
 
     /// A provider's notice that carries a button off the app is a pitch ("renew", "buy more traffic"): where that

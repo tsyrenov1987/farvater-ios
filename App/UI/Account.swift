@@ -97,10 +97,17 @@ struct AccountMore: View {
     let provider: Provider?
     let onCode: () -> Void
     let onSubscribe: () -> Void
+    /// The account was deleted on Orden's server: the app forgets the code.
+    let onDeleted: () async -> Void
     @Environment(SubscriptionStore.self) private var subscription
+    @Environment(CatalogueStore.self) private var catalogue
     @Environment(\.openURL) private var openURL
     @State private var payLink = false
     @State private var key = false
+    @State private var asking = false
+    @State private var deleting = false
+    @State private var failed = false
+    @State private var notFromApp = false
 
     var body: some View {
         RowPanel {
@@ -120,10 +127,49 @@ struct AccountMore: View {
             }
             RowDivider()
             LinkRow(symbol: "creditcard", title: L("sub_title"), detail: subscription.subscribed ? L("sub_active") : nil, action: onSubscribe)
+            // App Store 5.1.1(v): an account made in the app can be deleted in the app.
+            if let code = catalogue.code {
+                RowDivider()
+                LinkRow(symbol: "trash", title: L("delete_title"), detail: deleting ? L("delete_busy") : nil, chevron: false) {
+                    if !deleting { asking = true }
+                }
+                .foregroundStyle(Palette.error)
+                .confirmationDialog(L("delete_title"), isPresented: $asking, titleVisibility: .visible) {
+                    Button(L("delete_confirm"), role: .destructive) { delete(code) }
+                    Button(L("abort"), role: .cancel) {}
+                } message: {
+                    Text(L(subscription.subscribed ? "delete_text_sub" : "delete_text"))
+                }
+                .alert(L("delete_failed"), isPresented: $failed) {
+                    Button(L("ok"), role: .cancel) {}
+                } message: {
+                    Text(L("delete_failed_text"))
+                }
+                .alert(L("delete_title"), isPresented: $notFromApp) {
+                    if let s = provider?.supportURL { Button(L("account_support")) { openURL(s) } }
+                    Button(L("ok"), role: .cancel) {}
+                } message: {
+                    Text(L("delete_not_app"))
+                }
+            }
         }
         .task { payLink = await PayLink.allowed() }
         // Hidden again whenever the app leaves the screen.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in key = false }
+    }
+
+    private func delete(_ code: String) {
+        deleting = true
+        Task {
+            switch await AccountDeletion.request(code: code) {
+            case .deleted:
+                key = false
+                await onDeleted()
+            case .notFromApp: notFromApp = true
+            case .failed: failed = true
+            }
+            deleting = false
+        }
     }
 }
 

@@ -52,6 +52,36 @@ struct ProviderTests {
 
     /// Orden's red notices ("access ends, renew" with a "Renew" button; "buy +100 GB" with "Buy traffic"): where
     /// the button is withheld, the text would still call to buy, so the App Store build shows neither.
+    @Test func supportChatFromTheAppCarriesTheMark() throws {
+        let p = try #require(Provider(json: #"{"title":"x","support_url":"https://myorden.ru/support?start=help"}"#))
+        #expect(p.supportURL?.absoluteString == "https://myorden.ru/support?start=help&from=ios")
+        let other = URL(string: "https://example.com/help")!
+        #expect(PayLink.fromApp(other) == other)
+        let marked = URL(string: "https://myorden.ru/support?from=x")!
+        #expect(PayLink.fromApp(marked) == marked)
+        #expect(!PayLink.providerLinks)
+    }
+
+    @Test func accountDeletionReadsTheServer() {
+        let d = { (s: String) in Data(s.utf8) }
+        #expect(AccountDeletion.outcome(status: 200, body: d(#"{"ok":true}"#)) == .deleted)
+        #expect(AccountDeletion.outcome(status: 404, body: d(#"{"error":"invalid code"}"#)) == .deleted)
+        #expect(AccountDeletion.outcome(status: 404, body: d("Not Found")) == nil)
+        #expect(AccountDeletion.outcome(status: 403, body: d(#"{"error":"not_app"}"#)) == .notFromApp)
+        #expect(AccountDeletion.outcome(status: 400, body: d(#"{"error":"confirm"}"#)) == nil)
+        #expect(AccountDeletion.outcome(status: 502, body: d("")) == nil)
+    }
+
+    @MainActor @Test func clearingForgetsTheCode() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("clear-\(UUID().uuidString).json")
+        let c = CatalogueStore(file: file)
+        c.save(source: "https://joinorden.com/hsub/ORDEN-ABCDE-12345", fetched: Fetched(ok: true, text: "t", paths: 1, title: "x"))
+        #expect(c.present)
+        c.clear()
+        #expect(!c.present)
+        #expect(!CatalogueStore(file: file).present)
+    }
+
     @Test func aNoticeWithAWithheldButtonIsLeftOut() throws {
         let pitch = try #require(Provider(json: #"{"title":"x","info_text":"Renew","info_button_text":"Renew","info_button_url":"https://r"}"#))
         #expect(!PayLink.showsNotice(pitch, payLink: false))

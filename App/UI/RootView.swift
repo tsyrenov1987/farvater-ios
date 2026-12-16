@@ -272,6 +272,7 @@ struct RootView: View {
             onReach: { pushed.append(.reach) }, onDirect: { pushed.append(.direct) },
             onRules: { sheet = .rules }, onTraffic: { sheet = .traffic },
             onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
+            onDeleted: { await accountDeleted() },
             onHow: { sheet = .how }, onLog: { pushed.append(.log) }, onLicenses: { sheet = .licenses })
     }
 
@@ -288,6 +289,15 @@ struct RootView: View {
             return
         }
         Task { await tunnel.connect(catalogues: catalogue.entries, direct: direct.names, rules: rules.rules) }
+    }
+
+    /// The account was deleted on Orden's server: the tunnel and its configuration go, the code is forgotten, and the
+    /// app is back at its first screen.
+    private func accountDeleted() async {
+        await tunnel.forget()
+        catalogue.clear()
+        pushed = []
+        sheet = nil
     }
 
     /// A code entered or bought was taken: it replaces the one before, and a running tunnel restarts with it.
