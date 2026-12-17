@@ -71,6 +71,10 @@ struct WelcomeScreen: View {
     let onCode: () -> Void
     let onSubscribe: () -> Void
     let onHow: () -> Void
+    /// Height of the welcome column besides the compass, and the height left above the bottom bar.
+    @State private var rest: CGFloat = 0
+    @State private var visible: CGFloat = 0
+    @State private var compass: CGFloat = 220
 
     var body: some View {
         ScrollView {
@@ -78,12 +82,16 @@ struct WelcomeScreen: View {
                 Masthead()
                 // The hub here leads to the code: there is nothing to connect to yet.
                 Compass(state: .off, status: .empty, nowMs: 0, onConnect: onCode, onStop: {}, onPaths: {})
-                    .frame(maxWidth: 220).padding(.top, 4)
+                    .frame(maxWidth: compass).padding(.top, 4)
                 Text(L("welcome_short")).fv(.headline).foregroundStyle(Palette.onSurface)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 16)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rest = $0 - compass; fit() }
         }
+        // On short screens (iPad in iPhone mode, small iPhones) the line went under the bottom bar: the compass
+        // gives up height first, down to 120 pt, so the line stays in view.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visible = $0; fit() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
                 // Above the two ways in, never scrolled away: what Orden learns is said before any of them (5.4).
@@ -112,6 +120,12 @@ struct WelcomeScreen: View {
             }
             .bottomBar()
         }
+    }
+
+    private func fit() {
+        guard rest > 0, visible > 0 else { return }
+        let side = min(220, max(120, (visible - rest).rounded(.down)))
+        if abs(side - compass) >= 1 { compass = side }
     }
 
     @ViewBuilder private var links: some View {
