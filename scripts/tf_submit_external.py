@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": 'Новых функций в этой сборке нет. Исправили одну ошибку подключения: приложение называло серверу версию браузера, которая ещё не вышла. Проверьте, что VPN включается и сайты открываются как раньше. Что-то не так? Напишите в поддержку из приложения.',
-    "en-US": 'No new features in this build. We fixed one connection bug: the app named a browser version that has not been released yet. Please check that the VPN turns on and sites open as before. Something wrong? Write to support from the app.',
+    "ru": 'Новых функций в этой сборке нет. Поправили мелочь в подключении: каждая установка теперь сама выбирает день, с которого называет серверу новую версию браузера. Проверьте, что VPN включается и сайты открываются как раньше. Что-то не так? Напишите в поддержку из приложения.',
+    "en-US": 'No new features in this build. A small connection fix: each install now picks its own day to start naming a new browser version to the server. Please check that the VPN turns on and sites open as before. Something wrong? Write to support from the app.',
 }
 
 def build():
