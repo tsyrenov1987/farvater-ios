@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Farvater iOS 2.0 (92+, notes for 114): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
+"""Farvater iOS 2.0 (92+, notes for 115): wait VALID -> export compliance -> What to Test -> RU cohort group -> Beta App Review.
 --no-submit stops after What to Test: no group, no Beta App Review."""
 import sys, time
 sys.path.insert(0, "/path/redacted")
@@ -11,8 +11,8 @@ VER = sys.argv[1] if len(sys.argv) > 1 else "92"
 DRY = "--dry" in sys.argv
 NOSUB = "--no-submit" in sys.argv
 NOTES = {
-    "ru": 'Новых функций в этой сборке нет. Исправили две ошибки подключения: приложение неверно сверяло время с сервером, когда ответ приходил из кэша, и не учитывало адрес пути из ссылки. Из-за этого часть путей могла не подключаться. Что-то не так? Напишите в поддержку из приложения.',
-    "en-US": 'No new features in this build. We fixed two connection bugs: the app misread the server time when the reply came from a cache, and it ignored the path address given in a link. Because of that some paths could fail to connect. Something wrong? Write to support from the app.',
+    "ru": 'Новых функций в этой сборке нет. Исправили одну ошибку подключения: приложение называло серверу версию браузера, которая ещё не вышла. Проверьте, что VPN включается и сайты открываются как раньше. Что-то не так? Напишите в поддержку из приложения.',
+    "en-US": 'No new features in this build. We fixed one connection bug: the app named a browser version that has not been released yet. Please check that the VPN turns on and sites open as before. Something wrong? Write to support from the app.',
 }
 
 def build():
