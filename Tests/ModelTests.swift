@@ -114,16 +114,6 @@ struct VerdictTests {
 }
 
 struct CoreTests {
-    @Test func pastesResolveToWhatTheyMean() {
-        #expect(Core.resolve("  \u{200B}https://sub.example.com/abc ") == "https://sub.example.com/abc")
-        #expect(Core.resolve("vless://a@b:443#x\nss://c@d:8388#y") == "vless://a@b:443#x\nss://c@d:8388#y")
-        #expect(Core.resolve("вот ключ: vless://a@b:443#x спасибо") == "vless://a@b:443#x")
-        #expect(Core.resolve("happ://add/https://sub.example.com/k") == "https://sub.example.com/k")
-        #expect(Core.resolve("app://import?url=https%3A%2F%2Fsub.example.com%2Fk") == "https://sub.example.com/k")
-        #expect(Core.resolve("sub.example.com/k") == "https://sub.example.com/k")
-        #expect(Core.resolve("{\"paths\":[]}") == "{\"paths\":[]}")
-    }
-
     @Test func networkNamesBecomeThePilotsKeys() {
         #expect(Core.networkKey("cellular") == "cell")
         #expect(Core.networkKey("Ethernet") == "wired")
@@ -317,19 +307,131 @@ struct DirectStoreTests {
     }
 }
 
+/// Work on the one VPN configuration goes in turns, and the newest wish wins.
+@MainActor
+struct TurnsTests {
+    @Test func aStopDuringAConnectIsDoneAfterItAndEndsIt() async {
+        let turns = Turns()
+        var log: [String] = []
+        let connect = turns.wish()
+        async let first: Void = turns.run {
+            log.append("saving")
+            try? await Task.sleep(for: .milliseconds(50))
+            log.append(turns.stands(connect) ? "started" : "gave up")
+        }
+        try? await Task.sleep(for: .milliseconds(10))
+        turns.wish()
+        await turns.run { log.append("stopped") }
+        await first
+        #expect(log == ["saving", "gave up", "stopped"])
+    }
+
+    @Test func turnsKeepTheirOrder() async {
+        let turns = Turns()
+        var log: [Int] = []
+        let all = (0..<5).map { n in
+            Task { @MainActor in
+                await turns.run {
+                    try? await Task.sleep(for: .milliseconds(10 - 2 * n))
+                    log.append(n)
+                }
+            }
+        }
+        for t in all { await t.value }
+        #expect(log == [0, 1, 2, 3, 4])
+    }
+}
+
 /// What Orden's server answers to a redeemed transaction.
 struct SubscriptionStoreTests {
+    @Test func aDeletedAccountIsNotOpenedAgainByARenewal() {
+        let deleted = Date(timeIntervalSince1970: 1_000_000)
+        func skips(renewal: Bool, _ after: TimeInterval, erased: Date? = deleted, signedIn: Bool = false) -> Bool {
+            SubscriptionStore.skips(renewal: renewal, made: deleted + after, erasedAt: erased, signedIn: signedIn)
+        }
+        #expect(skips(renewal: true, 3600))
+        #expect(skips(renewal: false, -3600))
+        // Subscribed anew since then, in the App Store's settings: the person's own wish.
+        #expect(!skips(renewal: false, 3600))
+        // Signed in with a code, or never deleted: every transaction counts.
+        #expect(!skips(renewal: true, 3600, signedIn: true))
+        #expect(!skips(renewal: true, 3600, erased: nil))
+    }
+
+    /// A purchase leads to the code A; `mine` is the link the app is in with, `error` what Orden says of it, `meanwhile`
+    /// the link once the server has answered (`early`: before its catalogue was asked for).
+    @MainActor private func taken(
+        asked: Bool, mine: String?, error: String = "", meanwhile: String?? = .none, early: Bool = false
+    ) async -> String? {
+        var now = mine
+        if early, let meanwhile { now = meanwhile }
+        return await SubscriptionStore.accepted("A", asked: asked, before: mine, current: { now }) { link in
+            if let meanwhile { now = meanwhile }
+            return link == "A" ? Fetched(ok: true, paths: 3, source: linkA) : Fetched(ok: error.isEmpty, error: error)
+        }?.source
+    }
+    private let linkA = "https://joinorden.com/hsub/ORDEN-AAAAA-11111", linkB = "https://joinorden.com/hsub/ORDEN-BBBBB-22222"
+
+    @Test func afterAPaymentTheCatalogueIsAskedForUntilOrdenAnswers() {
+        let settled = { (f: Fetched, justPaid: Bool) in SubscriptionStore.settled(linkA, f, justPaid: justPaid) }
+        #expect(settled(Fetched(ok: true, paths: 3, source: linkA), true))
+        for error in ["timeout", "transport(\"subscription: HTTP 403: Forbidden\")", "transport(\"subscription: HTTP 403: monthly_limit\")"] {
+            #expect(!settled(Fetched(ok: false, error: error), false))
+        }
+        for word in ["revoked", "expired"] {
+            let refused = Fetched(ok: false, error: "transport(\"subscription: HTTP 403: \(word)\")")
+            #expect(settled(refused, false))
+            // Just paid: the servers may not know of it yet.
+            #expect(!settled(refused, true))
+        }
+    }
+
+    @Test func aRenewalLeavesAnotherWorkingCodeAlone() async {
+        #expect(await taken(asked: false, mine: linkB) == nil)
+        // Only a code that is over gives way: one at its limit works again by itself, and silence says nothing.
+        #expect(await taken(asked: false, mine: linkB, error: "transport(\"subscription: HTTP 403: expired\")") == linkA)
+        #expect(await taken(asked: false, mine: linkB, error: "transport(\"subscription: HTTP 404: revoked\")") == linkA)
+        for error in ["daily_limit", "monthly_limit"] {
+            #expect(await taken(asked: false, mine: linkB, error: "transport(\"subscription: HTTP 403: \(error)\")") == nil)
+        }
+        #expect(await taken(asked: false, mine: linkB, error: "timeout") == nil)
+        // Renewed for the code in use, or nobody is in: taken.
+        #expect(await taken(asked: false, mine: linkA) == linkA)
+        #expect(await taken(asked: false, mine: nil) == linkA)
+        // Bought or restored: the person's wish, whatever code was there.
+        #expect(await taken(asked: true, mine: linkB) == linkA)
+    }
+
+    @Test(arguments: [true, false])
+    func whatThePersonDidMeanwhileStands(_ asked: Bool) async {
+        // The account was deleted, or another code typed in, while the server answered.
+        #expect(await taken(asked: asked, mine: linkA, meanwhile: .some(nil)) == nil)
+        #expect(await taken(asked: asked, mine: nil, meanwhile: linkB) == nil)
+        #expect(await taken(asked: asked, mine: nil, meanwhile: linkB, early: true) == nil)
+        #expect(await taken(asked: asked, mine: linkA, meanwhile: .some(nil), early: true) == nil)
+        #expect(await taken(asked: asked, mine: linkB, error: "transport(\"subscription: HTTP 403: expired\")", meanwhile: "C") == nil)
+        // The same code typed in by hand is no other wish.
+        #expect(await taken(asked: asked, mine: nil, meanwhile: linkA) == linkA)
+    }
+
     @Test func theCodeComesOnlyWithASuccessfulAnswer() {
-        let ok = Data(#"{"ok":true,"code":"ORDEN-AAAAA-11111","exp":1,"granted":true}"#.utf8)
-        #expect(SubscriptionStore.redeemed(status: 200, body: ok) == "ORDEN-AAAAA-11111")
-        #expect(SubscriptionStore.redeemed(status: 403, body: ok) == nil)
-        #expect(SubscriptionStore.redeemed(status: 200, body: Data(#"{"ok":false,"code":"ORDEN-AAAAA-11111"}"#.utf8)) == nil)
-        #expect(SubscriptionStore.redeemed(status: 200, body: Data(#"{"ok":true,"code":"x"}"#.utf8)) == nil)
-        #expect(SubscriptionStore.redeemed(status: 400, body: Data(#"{"error":"receipt"}"#.utf8)) == nil)
+        func answer(_ status: Int, _ body: String) -> (code: String, fresh: Bool)? {
+            SubscriptionStore.redeemed(status: status, body: Data(body.utf8))
+        }
+        let known = answer(200, #"{"ok":true,"code":"ORDEN-AAAAA-11111","exp":1,"granted":true}"#)
+        #expect(known?.code == "ORDEN-AAAAA-11111" && known?.fresh == false)
+        #expect(answer(200, #"{"ok":true,"code":"ORDEN-AAAAA-11111","fresh":true}"#)?.fresh == true)
+        #expect(answer(403, #"{"ok":true,"code":"ORDEN-AAAAA-11111"}"#)?.code == nil)
+        #expect(answer(200, #"{"ok":false,"code":"ORDEN-AAAAA-11111"}"#)?.code == nil)
+        #expect(answer(200, #"{"ok":true,"code":"x"}"#)?.code == nil)
+        #expect(answer(400, #"{"error":"receipt"}"#)?.code == nil)
     }
 
     @Test func receiptsGoToOrdensDoorsFirst() {
         #expect(SubscriptionStore.redeemURLs.count == 3 && SubscriptionStore.redeemURLs.allSatisfy { $0.hasSuffix("/apple/redeem") })
+        #expect(AccountDeletion.urls.count == 3 && AccountDeletion.urls.allSatisfy { $0.hasSuffix("/account/delete") })
+        // The spare door is a CDN that answers a POST with 413.
+        #expect((SubscriptionStore.redeemURLs + AccountDeletion.urls + Journal.report).allSatisfy { !$0.hasPrefix(OrdenMirror.spareDoor) })
     }
 }
 

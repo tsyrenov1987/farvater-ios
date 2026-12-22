@@ -50,14 +50,24 @@ final class CatalogueStore {
         let list = o.raw["catalogues"] == nil ? [o] : o.objects("catalogues")
         entries = list.filter { !$0.string("source").isEmpty }.prefix(1).map {
             CatalogueEntry(
-                source: $0.string("source"), saved: $0.string("saved"), title: $0.string("title"), paths: Int($0.int("paths")),
+                source: Self.link($0.string("source")), saved: $0.string("saved"), title: $0.string("title"), paths: Int($0.int("paths")),
                 updatedMs: $0.int("updated_ms"), provider: $0.string("provider"))
         }
     }
 
+    /// A source as Orden's own link of its code, the one form it is kept and compared in: builds before 117 could keep
+    /// the address of a door they fetched it from, and a tunnel they started still tells of it so.
+    private static func link(_ source: String) -> String {
+        #if ORDEN_CODE
+            return AccessCode.link(source) ?? source
+        #else
+            return source
+        #endif
+    }
+
     /// Takes the catalogue of a code entered or bought, in place of the one before.
     func save(source: String, fetched: Fetched) {
-        entries = [CatalogueEntry(source: source, saved: fetched.text, title: fetched.title, paths: fetched.paths, updatedMs: Self.nowMs,
+        entries = [CatalogueEntry(source: Self.link(source), saved: fetched.text, title: fetched.title, paths: fetched.paths, updatedMs: Self.nowMs,
             provider: fetched.provider)]
         write()
     }
@@ -70,7 +80,7 @@ final class CatalogueStore {
 
     /// The tunnel loaded a catalogue from its address again.
     func refreshed(source: String, title: String, paths: Int, atMs: Int64) {
-        guard let i = entries.firstIndex(where: { $0.source == source }), atMs > entries[i].updatedMs else { return }
+        guard let i = entries.firstIndex(where: { $0.source == Self.link(source) }), atMs > entries[i].updatedMs else { return }
         if !title.isEmpty { entries[i].title = title }
         entries[i].paths = paths
         entries[i].updatedMs = atMs
@@ -79,7 +89,7 @@ final class CatalogueStore {
 
     /// The provider's details fetched again for the subscription screen.
     func providerFetched(source: String, provider: String) {
-        guard !provider.isEmpty, let i = entries.firstIndex(where: { $0.source == source }), entries[i].provider != provider else { return }
+        guard !provider.isEmpty, let i = entries.firstIndex(where: { $0.source == Self.link(source) }), entries[i].provider != provider else { return }
         entries[i].provider = provider
         write()
     }
@@ -122,7 +132,8 @@ enum CoreBridge {
             var f = OrdenMirror.walk(link, ok: { (f: Fetched) in f.ok }, stop: { OrdenMirror.refused(link, $0.error) }, doors: SignedDoors.fetch) {
                 Fetched(JSONObject(json: Core.importCatalogue($0)))
             }
-            if f.ok { f.source = OrdenMirror.kept(link, fetchedFrom: f.source) }
+            // Known by its link, not by the door that answered this time.
+            if f.ok { f.source = link }
             return f
         }.value
         #else

@@ -7,9 +7,10 @@ import Foundation
 /// made offline with the key whose public half is `key`. When every door and mirror built in is cut, the doors signed
 /// since still reach the catalogue without a new build. A resolver cannot hand out its own doors: only the offline key
 /// makes a list that verifies. The core reads the same list on the desktop (service/signeddoors.go), the Android app
-/// in SignedDoors.kt. In Shared: the app imports with it, the tunnel refreshes with it. TestFlight builds only.
+/// in SignedDoors.kt. In Shared: the app imports with it, the tunnel refreshes with it.
 enum SignedDoors {
-    private static let name = "_ob.orden.club"
+    /// This app's own record, signed with the same key: Orden's own names and one of its own addresses, nothing else.
+    static let name = "_ob-ios.orden.club"
     static let key =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECMbnAhTLN0sl5awYjapdXxKLrrQt7tIjrPYsD0tLVf7C5d04yOkjk4QScWuohxGbahAPbtV2dDj/Oey+rBHZAg=="
     /// A list older than this is not taken (it is re-signed well within it), nor one from more than a day ahead.

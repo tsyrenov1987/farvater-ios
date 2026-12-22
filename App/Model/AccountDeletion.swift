@@ -4,9 +4,9 @@ import Foundation
 /// Store purchase at once. A code issued by Orden's bot or site may be shared with family, so the server leaves it to
 /// support. An App Store subscription is the person's to cancel in the App Store; deleting the account does not stop it.
 enum AccountDeletion {
-    /// The same doors as the purchase's: Orden's two plain ones, then the server's own name.
+    /// The same doors as the purchase's (`SubscriptionStore.redeemURLs`).
     nonisolated static let urls = [
-        OrdenMirror.plainDoor + "/account/delete", OrdenMirror.spareDoor + "/account/delete", "https://api.ordenclub.org/account/delete",
+        OrdenMirror.plainDoor + "/account/delete", "https://myorden.ru/api/account/delete", "https://api.ordenclub.org/account/delete",
     ]
 
     enum Outcome: Equatable {

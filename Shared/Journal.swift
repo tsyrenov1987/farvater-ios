@@ -5,8 +5,8 @@ import Security
 /// The connection journal an Orden subscription sends to Orden, so its support sees how the tunnel behaves on the
 /// person's iPhone. Only when every catalogue in use is an Orden link: the access code (or key) in it is what Orden
 /// files the journal under, and another provider's paths must not reach Orden. And only with the person's consent
-/// (asked in the app before anything is kept, changed in Catalogues at any time, App Store 5.1.1): without it nothing
-/// is written down or sent, and the app works the same. TestFlight builds only, like AccessCode.
+/// (asked in the app before anything is kept, changed in More at any time, App Store 5.1.1): without it nothing
+/// is written down or sent, and the app works the same.
 ///
 /// What goes out: the tunnel coming up (path, rail, how long the proof took) or not (the error); the leading path
 /// changing and why the core changed it; the breaker taking a path off and the block it saw; the network kind changing
@@ -23,15 +23,11 @@ final class Journal: @unchecked Sendable {
     private static let sendMs: Int64 = 5 * 60_000
     private static let max = 300
     private static let batch = 100
-    /// The doors without the brand in their names first (F-128, 14.11.2026): every 5 minutes a name of Orden's in the
-    /// network's view would say whose app it is. Each door hands the report to the worker with the subscriber's
-    /// network. Then Orden's mirror on a Russian address and its service name on the Russian relay: joinorden.com is
-    /// cut by name on most Russian networks.
+    /// The catalogue's doors that take a POST, in the same order (`OrdenMirror`). Each hands the report to the worker
+    /// with the subscriber's network. joinorden.com is cut by name on most Russian networks, so it is the last.
     static let report = [
         OrdenMirror.plainDoor + "/report/farvater",
-        OrdenMirror.spareDoor + "/report/farvater",
         "https://myorden.ru/api/report/farvater",
-        "https://viporden.online/api/report/farvater",
         "https://joinorden.com/api/report/farvater",
     ]
     private static let version: String = {
@@ -291,7 +287,7 @@ enum JournalEvents {
     }
 
     static func auth(_ source: String) -> (key: String, value: String)? {
-        let s = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        let s = OrdenMirror.canonical(source.trimmingCharacters(in: .whitespacesAndNewlines))
         let link = #/^https://(?:www\.)?(?:joinorden\.com|myorden\.ru|viporden\.online)(?:/api)?/[a-z]{2,8}/([^/?#\s]+)/#
         guard let id = s.firstMatch(of: link.ignoresCase())?.1 else { return nil }
         let code = id.uppercased(), key = id.lowercased()

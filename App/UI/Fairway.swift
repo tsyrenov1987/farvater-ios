@@ -12,8 +12,6 @@ private let dangerAt: CGFloat = 0.55
 /// The most vessels on the chart at once; past that a burst is told by the dots alone.
 private let maxShips = 40
 
-/// Submarine cables are magenta on paper charts; the design code has no magenta, so the chart keeps its own.
-private let cableColor = Color(night: 0xD58BE6, day: 0x9C3FA8)
 
 /// Leader's buoys: where along the fairway, and on which side (port: red can; starboard: green cone).
 private let buoys: [(CGFloat, Bool)] = [(0.3, true), (0.44, false), (0.64, true), (0.8, false)]
@@ -82,15 +80,12 @@ private struct Curve {
         return CGPoint(x: dy / len, y: -dx / len)
     }
 
-    /// The line from `from` to `to`; a `wave` of that amplitude makes it a cable.
-    func path(from: CGFloat = 0, to: CGFloat = 1, wave: CGFloat = 0, wavelength: CGFloat = 1) -> Path {
+    func path(from: CGFloat = 0, to: CGFloat = 1) -> Path {
         var p = Path()
         let steps = 48
-        let length = hypot(x3 - x0, y3 - y0) * 1.1
         for i in 0...steps {
             let t = from + (to - from) * CGFloat(i) / CGFloat(steps)
-            var q = at(t)
-            if wave > 0 { q = shift(q, port(t), wave * sin(2 * .pi * t * length / wavelength)) }
+            let q = at(t)
             if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
         }
         return p
@@ -139,7 +134,6 @@ final class Fairway {
     @ObservationIgnored private(set) var moving = true
 
     private(set) var hidden = 0
-    private(set) var cables = 0
 
     private static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -171,8 +165,6 @@ final class Fairway {
             waiting.append(Ship(voyage: v, start: now + min(max(Double(v.atMs - first) / 1000, 0), spreadS)))
         }
         if hidden != model.hidden { hidden = model.hidden }
-        let n = lanes.filter { $0.kind == .cable }.count
-        if cables != n { cables = n }
         if still { settle() }
         moving = true  // a fresh status may bring dots or vessels: the next step tells
     }
@@ -287,15 +279,11 @@ final class Fairway {
                     style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [5, 5]))
                 ctx.stroke(cv.path(from: dangerAt), with: .color(Palette.error.opacity(0.25 * a)), style: dotted)
                 danger(ctx, cv.at(dangerAt), Palette.error.opacity(a))
-            case .cable:
-                ctx.stroke(
-                    cv.path(wave: 2.5, wavelength: 14), with: .color(cableColor.opacity((d.lane.asleep ? 0.4 : 0.95) * a)),
-                    style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: d.lane.asleep ? [4, 4] : []))
             }
         }
 
         // Soundings: each path's p90 first byte, in ms, written like depths.
-        for d in lanes where d.lane.soundingMs > 0 && d.lane.kind != .cable && (expanded || d.lane.kind != .blocked) {
+        for d in lanes where d.lane.soundingMs > 0 && (expanded || d.lane.kind != .blocked) {
             let cv = curves[d.lane.id]!
             let t: CGFloat = d.lane.kind == .leader ? 0.52 : 0.62  // the leader's, clear of its buoys
             ctx.draw(
@@ -394,13 +382,6 @@ final class Fairway {
                 ctx.stroke(
                     Path(roundedRect: CGRect(x: o.x - 3.5, y: o.y - 3.5, width: 7, height: 7), cornerRadius: 1.5),
                     with: .color(Palette.error.opacity(a)), lineWidth: 1.5)
-            case .cable:
-                ctx.fill(circle(o, 3.5), with: .color(ground.opacity(a)))
-                if d.lane.asleep {
-                    ctx.stroke(circle(o, 3.5), with: .color(cableColor.opacity(0.6 * a)), lineWidth: 1.5)
-                } else {
-                    ctx.fill(circle(o, 3.5), with: .color(cableColor.opacity(a)))
-                }
             }
         }
 
@@ -536,7 +517,7 @@ struct FairwayScreen: View {
             .padding(.leading, 20).padding(.trailing, 8)
             LiveChart(fairway: fairway, sea: sea, expanded: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Legend(cables: fairway.cables > 0)
+            Legend()
                 .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12)
         }
         .background(Palette.surface.ignoresSafeArea())
@@ -544,8 +525,6 @@ struct FairwayScreen: View {
 }
 
 private struct Legend: View {
-    let cables: Bool
-
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Key(text: L("legend_harbour")) { ctx, size in
@@ -581,18 +560,6 @@ private struct Legend: View {
                 line.addLine(to: CGPoint(x: size.width * 0.6, y: y))
                 ctx.stroke(line, with: .color(Palette.error), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [5, 5]))
                 danger(ctx, CGPoint(x: size.width * 0.72, y: y), Palette.error)
-            }
-            if cables {
-                Key(text: L("legend_cable")) { ctx, size in
-                    var p = Path()
-                    var x: CGFloat = 0
-                    while x <= size.width {
-                        let y = size.height / 2 + 2.5 * sin(2 * .pi * x / 14)
-                        if x == 0 { p.move(to: CGPoint(x: x, y: y)) } else { p.addLine(to: CGPoint(x: x, y: y)) }
-                        x += 1
-                    }
-                    ctx.stroke(p, with: .color(cableColor), lineWidth: 1.5)
-                }
             }
             Key(text: L("legend_dots")) { ctx, size in
                 for f in [0.2, 0.5, 0.8] {

@@ -73,10 +73,11 @@ private struct ReachRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if let result { Marker(ok: result.verdict == .answers) } else { QuietMarker() }
-            Text(name).fv(.body).foregroundStyle(Palette.onSurface).lineLimit(1)
-            Spacer()
-            Text(line).fv(.bodySmall)
-                .foregroundStyle(result == nil || result?.verdict == .answers ? Palette.onSurfaceVariant : Palette.error)
+            StackingRow {
+                Text(name).fv(.body).foregroundStyle(Palette.onSurface).oneLine().frame(maxWidth: .infinity, alignment: .leading)
+                Text(line).fv(.bodySmall)
+                    .foregroundStyle(result == nil || result?.verdict == .answers ? Palette.onSurfaceVariant : Palette.error)
+            }
         }
     }
 

@@ -25,6 +25,32 @@ struct RailTag: View {
     }
 }
 
+/// Side by side; at the accessibility text sizes, where the parts no longer fit next to each other, one under another.
+struct StackingRow<Content: View>: View {
+    var spacing: CGFloat = 8
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: spacing))
+        layout { content }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One line at the usual text sizes, as many as it takes at the accessibility ones.
+private struct OneLine: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    func body(content: Content) -> some View { content.lineLimit(typeSize.isAccessibilitySize ? nil : 1) }
+}
+
+extension View {
+    func oneLine() -> some View { modifier(OneLine()) }
+
+    /// The bars and the button in the rose keep to the usual sizes, as the system's own bars do: the space around them
+    /// does not grow with the text.
+    func barTextSize() -> some View { dynamicTypeSize(...DynamicTypeSize.xxxLarge) }
+}
+
 /// Delivered is a dot, a failure a hollow square: the shape tells them apart, not only the colour.
 struct Marker: View {
     let ok: Bool
@@ -182,12 +208,14 @@ struct ReceiptRow: View {
                     if ending == .closed { QuietMarker() } else { Marker(ok: !failed) }
                 }
                 .frame(width: 12)
-                HStack(spacing: 6) {
-                    Text(receipt.dst).fv(.bodySmall).foregroundStyle(Palette.onSurface).lineLimit(1).truncationMode(.middle)
-                    if !rail.isEmpty { RailTag(rail: rail) }
+                StackingRow(spacing: 12) {
+                    HStack(spacing: 6) {
+                        Text(receipt.dst).fv(.bodySmall).foregroundStyle(Palette.onSurface).truncationMode(.middle).oneLine()
+                        if !rail.isEmpty { RailTag(rail: rail) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let time { Text(time).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant) }
                 }
-                Spacer(minLength: 0)
-                if let time { Text(time).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant) }
             }
             Text(sub(ending)).fv(.metric).foregroundStyle(failed ? Palette.error : Palette.onSurfaceVariant)
                 .padding(.leading, 24)
@@ -244,10 +272,12 @@ struct PathCard: View {
         let index = (status.paths.firstIndex { $0.id == path.id } ?? 0) + 1
         let share = path.servedShare
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text(path.label ?? L("path_n", index)).fv(.bodySmall).foregroundStyle(Palette.onSurface).lineLimit(1)
-                RailTag(rail: path.rail)
-                Spacer(minLength: 0)
+            StackingRow(spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(path.label ?? L("path_n", index)).fv(.bodySmall).foregroundStyle(Palette.onSurface).oneLine()
+                    RailTag(rail: path.rail)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 StateChip(mood: mood, leftMs: path.trippedLeftMs)
             }
             Meter(
@@ -274,7 +304,7 @@ struct PathCard: View {
     }
 }
 
-/// A receipt as a ticket. The welcome screen shows a sample, and says so in its head.
+/// A receipt as a ticket: the proof the connection came up with.
 struct Ticket: View {
     let head: String
     let bytes: Int64
@@ -283,18 +313,23 @@ struct Ticket: View {
     let rail: String
     let host: String
 
+    @ViewBuilder private var amount: some View {
+        Text(Fmt.bytes(bytes)).fv(.metricLarge).foregroundStyle(Palette.onSurface)
+        Text(L("in_time", Fmt.millis(ms))).fv(.metricMedium).foregroundStyle(Palette.onSurfaceVariant)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Marker(ok: true)
-                Text(head.uppercased()).fv(.stateLabel).foregroundStyle(Palette.success).lineLimit(1)
+                Text(head.uppercased()).fv(.stateLabel).foregroundStyle(Palette.success).oneLine()
                 Spacer(minLength: 0)
                 RailTag(rail: rail)
             }
             .padding(.bottom, 2)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(Fmt.bytes(bytes)).fv(.metricLarge).foregroundStyle(Palette.onSurface)
-                Text(L("in_time", Fmt.millis(ms))).fv(.metricMedium).foregroundStyle(Palette.onSurfaceVariant)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { amount }
+                VStack(alignment: .leading, spacing: 2) { amount }
             }
             Text(L("first_byte_metric", host, Fmt.millis(firstByteMs))).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant)
         }
@@ -313,5 +348,15 @@ struct Ticket: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A link of plain text, with a finger's height to tap.
+struct TextLink: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Text(title).frame(minHeight: 44).contentShape(Rectangle()) }
     }
 }

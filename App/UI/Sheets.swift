@@ -3,8 +3,8 @@ import StoreKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Sign in with Orden's access code: typed, pasted, or inside a message from the bot. The code is checked with Orden's
-/// server and taken at once when it works.
+/// Sign in with Orden's access code, typed or pasted, alone or inside the message it came in. The code is checked with
+/// Orden's server and taken at once when it works. What Orden learns is said here, before the code is sent (5.4).
 struct CodeSheet: View {
     let initial: String
     var autoCheck = false
@@ -18,52 +18,57 @@ struct CodeSheet: View {
     private var source: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(L("code_title")).fv(.title).foregroundStyle(Palette.onSurface)
-            Text(L("code_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-            HStack(spacing: 8) {
-                TextField("ORDEN-XXXXX-XXXXX", text: $input)
-                    .fv(.metric).foregroundStyle(Palette.onSurface)
-                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                    .submitLabel(.go).onSubmit { Task { await check() } }
-                    .focused($focused)
-                    .onChange(of: input) { result = nil }
-                PasteButton(payloadType: String.self) { strings in
-                    guard let text = strings.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
-                    input = text
-                    Task { await check() }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(L("code_title")).fv(.title).foregroundStyle(Palette.onSurface)
+                Text(L("code_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                HStack(spacing: 8) {
+                    TextField("ORDEN-XXXXX-XXXXX", text: $input)
+                        .accessibilityLabel(L("code_title"))
+                        .fv(.metric).foregroundStyle(Palette.onSurface)
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .submitLabel(.go).onSubmit { Task { await check() } }
+                        .focused($focused)
+                        .onChange(of: input) { result = nil }
+                    PasteButton(payloadType: String.self) { strings in
+                        guard let text = strings.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
+                        input = text
+                        Task { await check() }
+                    }
+                    .buttonBorderShape(.capsule).labelStyle(.iconOnly).tint(Palette.secondaryContainer)
+                    .accessibilityLabel(L("paste"))
                 }
-                .buttonBorderShape(.capsule).labelStyle(.iconOnly).tint(Palette.secondaryContainer)
-            }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                    .strokeBorder(focused ? Palette.primary : Palette.outline, lineWidth: focused ? 2 : 1)
-            )
+                .padding(.horizontal, 14).padding(.vertical, 12)
+                .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                        .strokeBorder(focused ? Palette.primary : Palette.outline, lineWidth: focused ? 2 : 1)
+                )
 
-            Group {
-                if checking {
-                    Text(L("code_checking")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                } else if let r = result, !r.ok || r.paths == 0 {
-                    HStack(alignment: .top, spacing: 8) {
-                        Marker(ok: false).padding(.top, 5)
-                        Text(Self.problem(r)).fv(.bodySmall).foregroundStyle(Palette.error)
+                Group {
+                    if checking {
+                        Text(L("code_checking")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                    } else if let r = result, !r.ok || r.paths == 0 {
+                        HStack(alignment: .top, spacing: 8) {
+                            Marker(ok: false).padding(.top, 5)
+                            Text(Self.problem(r)).fv(.bodySmall).foregroundStyle(Palette.error)
+                        }
                     }
                 }
-            }
-            .frame(minHeight: 20)
+                .frame(minHeight: 20)
 
-            Button {
-                Task { await check() }
-            } label: {
-                Text(L("code_sign_in")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
+                Button {
+                    Task { await check() }
+                } label: {
+                    Text(L("code_sign_in")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
+                .disabled(source.isEmpty || checking)
+                DataNotice()
             }
-            .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
-            .disabled(source.isEmpty || checking)
+            .padding(24)
         }
-        .padding(24)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .scrollBounceBehavior(.basedOnSize)
         .background(Palette.surfaceContainerHigh)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -146,10 +151,13 @@ struct SubscribeSheet: View {
                 feature("checkmark.seal", L("sub_feature_proof"))
                 feature("point.3.connected.trianglepath.dotted", L("sub_feature_paths"))
                 feature("receipt", L("sub_feature_receipts"))
+                feature("gauge.with.dots.needle.67percent", L("sub_limits"))
             }
+            DataNotice()
             if store.products.isEmpty {
                 if store.unavailable {
                     Text(L("sub_unavailable")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                    Button(L("sub_retry")) { Task { await store.loadProducts() } }.fv(.label).tint(Palette.primary)
                 } else {
                     ProgressView()
                 }
@@ -171,26 +179,39 @@ struct SubscribeSheet: View {
             if let problem = store.problem {
                 HStack(alignment: .top, spacing: 8) {
                     Marker(ok: false).padding(.top, 5)
-                    Text(L(problem == .pending ? "sub_pending" : "sub_server")).fv(.bodySmall).foregroundStyle(Palette.error)
+                    Text(Self.explain(problem)).fv(.bodySmall).foregroundStyle(Palette.error)
                 }
             }
-            if let code = store.lastCode {
+            if !store.entering, let code = store.lastCode {
                 Text(L("sub_code_kept", code)).fv(.bodySmall).foregroundStyle(Palette.onSurface).textSelection(.enabled)
             }
             Text(L("sub_renewal")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
-            HStack(spacing: 16) {
-                Button(L("sub_restore")) { Task { await store.restore() } }.disabled(store.busy)
-                Button(L("sub_have_code"), action: onCode)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 16) {
+                    TextLink(title: L("sub_restore")) { Task { await store.restore() } }.disabled(store.busy)
+                    TextLink(title: L("sub_have_code"), action: onCode)
+                }
+                .fv(.label).tint(Palette.primary)
+                HStack(spacing: 16) {
+                    TextLink(title: L("sub_terms")) { openURL(termsURL) }
+                    TextLink(title: L("privacy")) { openURL(privacyURL) }
+                }
+                .fv(.caption).tint(Palette.onSurfaceVariant)
             }
-            .fv(.label).tint(Palette.primary)
-            HStack(spacing: 16) {
-                Button(L("sub_terms")) { openURL(termsURL) }
-                Button(L("privacy")) { openURL(privacyURL) }
-            }
-            .fv(.caption).tint(Palette.onSurfaceVariant)
         }
         .presentationDetents([.large])
         .task { if store.products.isEmpty { await store.loadProducts() } }
+    }
+
+    static func explain(_ problem: SubscriptionStore.Problem) -> String {
+        switch problem {
+        case .server: L("sub_server")
+        case .pending: L("sub_pending")
+        case .store: L("sub_store")
+        case .unverified: L("sub_unverified")
+        case .unavailable: L("sub_unavailable")
+        case .nothing: L("sub_nothing")
+        }
     }
 
     /// "1 month" / "1 year", from the App Store's period.
@@ -303,12 +324,21 @@ struct DirectSection: View {
     @State private var name = ""
     @State private var invalid = false
     @State private var opened: [String]?
+    @State private var listOpen = false
     @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L("direct_lead")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
             Text(L("direct_ru")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            DisclosureGroup(isExpanded: $listOpen) {
+                Text(Core.homeSites.joined(separator: ", ")).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
+                    .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+            } label: {
+                Text(L("direct_list", Core.homeSites.count)).fv(.label).foregroundStyle(Palette.primary)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .tint(Palette.primary)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(direct.names, id: \.self) { site in
                     HStack {

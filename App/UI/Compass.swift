@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// The rose of paths: one ray for each path the switchboard runs, its length the share it delivered, the leader in
-/// green. The middle is the connect button. Before the tunnel is up the rose is an empty dashed dial. Each path keeps
+/// green. The middle is the connect button. The check of the routes draws its results on the same rose. Before the tunnel is up the rose is an empty dashed dial. Each path keeps
 /// its place on the dial; rays ease to their new length and colour, a new leader gets a pulse, and beads run along the
 /// paths that carried bytes since the last update. With Reduce Motion the rays only change colour and length.
 struct Compass: View {
     let state: TunnelState
     let status: CoreStatus
     var progress: Progress?
+    /// The check of the routes with no tunnel up: true while it runs, false before and after. nil is the tunnel's rose.
+    var check: Bool?
     let nowMs: Int64
     let onConnect: () -> Void
     let onStop: () -> Void
@@ -17,10 +19,11 @@ struct Compass: View {
     @State private var motion = RoseMotion()
 
     var body: some View {
-        let live = state.live && !status.paths.isEmpty
+        let conn = check.map { $0 ? Conn.working : .off } ?? state.conn
+        let live = (check != nil || state.live) && !status.paths.isEmpty
         let now = Date().timeIntervalSinceReferenceDate
         let _ = motion.sync(status, live: live, nowMs: nowMs, now: now)
-        let off = state.conn == .off || state.conn == .failed
+        let off = (conn == .off || conn == .failed) && !(check != nil && live)
         let still = reduced
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
@@ -32,10 +35,11 @@ struct Compass: View {
                             Canvas { ctx, size in
                                 let at = still ? .infinity : t.date.timeIntervalSinceReferenceDate
                                 Dial.draw(ctx, size: size, off: off)
+                                if check != nil && !live { Dial.places(ctx, size: size, hub: hub) }
                                 motion.draw(ctx, size: size, hub: hub, at: at, still: still)
                             }
                         }
-                        if state.conn == .working && !reduced { Sweep(hub: hub) }
+                        if conn == .working && !reduced { Sweep(hub: hub) }
                     }
                     .contentShape(Circle())
                 }
@@ -43,7 +47,7 @@ struct Compass: View {
                 .disabled(!live)
                 .accessibilityLabel(L("tab_paths"))
                 .accessibilityValue(live ? pathsAndRails(status) : "")
-                Hub(state: state, progress: progress, onConnect: onConnect, onStop: onStop)
+                Hub(state: state, conn: conn, checks: check != nil, progress: progress, onConnect: onConnect, onStop: onStop)
                     .frame(width: hub * 2, height: hub * 2)
             }
             .frame(width: side, height: side)
@@ -78,6 +82,19 @@ private enum Dial {
         }
         let north = Text(verbatim: "N").font(Font(FvStyle.chipLabel.font(.large))).foregroundColor(Palette.onSurfaceVariant)
         ctx.draw(north, at: CGPoint(x: c.x, y: c.y - r - 4), anchor: .bottom)
+    }
+
+    /// Before the check: a place for each ray, still empty.
+    @MainActor static func places(_ ctx: GraphicsContext, size: CGSize, hub: CGFloat) {
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        let r = radius(size)
+        for i in 0..<RoseMotion.most {
+            let a = Double(i) / Double(RoseMotion.most) * 2 * .pi - .pi / 2
+            var ray = Path()
+            ray.move(to: point(c, r: hub + 8, a: a))
+            ray.addLine(to: point(c, r: r - 12, a: a))
+            ctx.stroke(ray, with: .color(Palette.outlineVariant), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 6]))
+        }
     }
 
     static func point(_ c: CGPoint, r: CGFloat, a: Double) -> CGPoint {
@@ -300,19 +317,21 @@ private struct Sweep: View {
 /// The middle of the rose: start, stop, or try again; while connecting, a ring fills as the test file arrives.
 private struct Hub: View {
     let state: TunnelState
+    let conn: Conn
+    /// The button starts and stops the check, not the tunnel.
+    var checks = false
     var progress: Progress?
     let onConnect: () -> Void
     let onStop: () -> Void
 
     var body: some View {
-        let conn = state.conn
         let stops = conn == .working || conn == .on || state == .silent
         let (word, label): (String, String) =
             switch conn {
-            case .off: (L("hub_start"), L("connect"))
-            case .working: (L("hub_stop"), L("abort"))
+            case .off: checks ? (L("hub_check"), L("check_button")) : (L("hub_start"), L("connect"))
+            case .working: checks ? (L("hub_stop"), L("check_stop")) : (L("hub_stop"), L("abort"))
             case .on: (L("hub_stop"), L("disconnect"))
-            case .failed: state == .silent ? (L("hub_stop"), L("disconnect")) : (L("hub_retry"), L("retry"))
+            case .failed: state == .silent ? (L("hub_stop"), L("disconnect")) : (L("retry"), L("retry"))
             }
         let fraction: Double? =
             if conn == .working, let progress, progress.total > 0 {
@@ -339,11 +358,12 @@ private struct Hub: View {
                     if let fraction {
                         Text(verbatim: "\(Int((fraction * 100).rounded())) %").fv(.metricSmall).contentTransition(.numericText())
                     } else {
-                        Image(systemName: stops ? "stop.fill" : conn == .failed ? "arrow.clockwise" : "power").symbolFont(18, .semibold)
+                        Image(systemName: stops ? "stop.fill" : conn == .failed ? "arrow.clockwise" : checks ? "scope" : "power").symbolFont(18, .semibold)
                     }
                 }
                 .foregroundStyle(ink)
                 .padding(8)
+                .barTextSize()
             }
             .contentShape(Circle())
         }
@@ -380,7 +400,7 @@ struct StateLine: View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
                 Rectangle().fill(tone).frame(width: 8, height: 8)
-                Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).lineLimit(1)
+                Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).oneLine()
                 if case .on(let proof, _, _) = state, !proof.rail.isEmpty { RailTag(rail: proof.rail) }
             }
             content
@@ -390,12 +410,19 @@ struct StateLine: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The tunnel takes the traffic only after data has come through it (`PacketTunnelProvider.route`); until then the
+    /// phone is online as it was, and nobody should think otherwise.
+    private var ownInternet: some View {
+        Text(L("state_own_internet")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+    }
+
     @ViewBuilder private var content: some View {
         switch state {
         case .off:
             Text(L("state_off")).fv(.headline).foregroundStyle(Palette.onSurface)
         case .loading:
             Text(L("state_loading")).fv(.headline).foregroundStyle(Palette.onSurfaceVariant)
+            ownInternet
         case .proving:
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Fmt.bytes(progress.bytes)).fv(.metricLarge).foregroundStyle(Palette.onSurface).contentTransition(.numericText())
@@ -403,11 +430,9 @@ struct StateLine: View {
                     Text(L("counter_of", Fmt.bytes(progress.total))).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
                 }
             }
-        case .on(let proof, _, let fromSaved):
-            Text(L("delivered_amount")).fv(.headline).foregroundStyle(Palette.onSurface)
-                .minimumScaleFactor(0.6).lineLimit(1)
-            Text(L("delivered_metrics", Fmt.bytes(proof.bytes), Fmt.millis(proof.ms))).fv(.metricSmall)
-                .foregroundStyle(Palette.onSurfaceVariant)
+            ownInternet
+        case .on(_, _, let fromSaved):
+            // What was delivered is on the receipt right below.
             if fromSaved { Text(L("catalogue_saved_copy")).fv(.caption).foregroundStyle(Palette.tertiary) }
         case .failed(let reason, let detail):
             let (title, hint): (String, String) =
@@ -430,9 +455,9 @@ struct StateLine: View {
     }
 }
 
-/// The one screen, as Kilvater One's on Android: the masthead with "More", the rose with its button, the state, and
-/// the account right under it. Everything else is on the "More" page.
-struct HomeScreen<Account: View>: View {
+/// The one screen: the masthead with "More", the rose with its button, the state, and under it the details: the
+/// receipt of the connection while it is on, then the account. Everything else is on the "More" page.
+struct HomeScreen<Details: View>: View {
     let state: TunnelState
     let status: CoreStatus
     let progress: Progress
@@ -441,7 +466,7 @@ struct HomeScreen<Account: View>: View {
     let onStop: () -> Void
     let onPaths: () -> Void
     let onMore: () -> Void
-    @ViewBuilder let account: Account
+    @ViewBuilder let details: Details
 
     var body: some View {
         ScrollView {
@@ -462,7 +487,7 @@ struct HomeScreen<Account: View>: View {
                 .frame(maxWidth: 340)
                 .frame(maxWidth: .infinity)
                 StateLine(state: state, progress: progress)
-                account
+                details
             }
             .frame(maxWidth: 560)
             .padding(.horizontal, 20).padding(.bottom, 24)
@@ -525,6 +550,7 @@ struct Masthead<Actions: View>: View {
             actions
         }
         .frame(minHeight: 52)
+        .barTextSize()
     }
 }
 

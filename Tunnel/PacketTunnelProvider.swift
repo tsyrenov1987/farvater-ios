@@ -798,12 +798,15 @@ enum CatalogueCache {
         return dir.appendingPathComponent("catalogue.json")
     }
 
-    /// Source → text. Version 0.1.0 (1) kept one: {"source", "text"}.
+    /// Source → text, the source as Orden's own link: builds before 117 kept a door's address. Version 0.1.0 (1) kept
+    /// one: {"source", "text"}.
     private static func read() -> [String: String] {
         guard let url = file, let data = try? Data(contentsOf: url) else { return [:] }
         let o = JSONObject(data: data)
-        if let all = o.raw["catalogues"] as? [String: String] { return all }
-        return o.string("source").isEmpty || o.string("text").isEmpty ? [:] : [o.string("source"): o.string("text")]
+        if let all = o.raw["catalogues"] as? [String: String] {
+            return Dictionary(all.map { (OrdenMirror.canonical($0.key), $0.value) }) { first, _ in first }
+        }
+        return o.string("source").isEmpty || o.string("text").isEmpty ? [:] : [OrdenMirror.canonical(o.string("source")): o.string("text")]
     }
 
     private static func write(_ all: [String: String]) {
@@ -816,19 +819,20 @@ enum CatalogueCache {
 
     static func save(_ text: String, for source: String) {
         var all = read()
-        all[source] = text
+        all[OrdenMirror.canonical(source)] = text
         write(all)
     }
 
     /// The saved copy of this source, if any.
     static func load(for source: String) -> String? {
-        read()[source].flatMap { $0.isEmpty ? nil : $0 }
+        read()[OrdenMirror.canonical(source)].flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Forgets catalogues the person no longer has.
     static func keep(_ sources: [String]) {
         let all = read()
-        let kept = all.filter { sources.contains($0.key) }
+        let known = Set(sources.map(OrdenMirror.canonical))
+        let kept = all.filter { known.contains($0.key) }
         if kept.count != all.count { write(kept) }
     }
 }

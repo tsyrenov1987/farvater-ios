@@ -7,11 +7,11 @@ import Testing
 struct FairwayModelTests {
     private func path(
         _ id: String, leader: Bool = false, tripped: String = "", left: Int64 = 0, rail: String = "reality",
-        receipts: Int = 3, deliv: Double = 0.5, down: Int64 = 0, up: Int64 = 0, asleep: Bool = false, served: Int = 2
+        receipts: Int = 3, deliv: Double = 0.5, down: Int64 = 0, up: Int64 = 0, served: Int = 2
     ) -> PathState {
         PathState(
             id: id, rail: rail, server: "198.51.100.7:443", leader: leader, delivMean: deliv, receipts: receipts,
-            p90FirstByteMs: 500, tripped: tripped, trippedLeftMs: left, served: served, blocked: 1, asleep: asleep, upBytes: up,
+            p90FirstByteMs: 500, tripped: tripped, trippedLeftMs: left, served: served, blocked: 1, upBytes: up,
             downBytes: down)
     }
 
@@ -100,19 +100,18 @@ struct FairwayModelTests {
             ])
     }
 
-    @Test func leaderSailsBetweenTheStandbyWithBlockedAboveAndCallsBelow() {
+    @Test func leaderSailsBetweenTheStandbyWithBlockedAbove() {
         let m = FairwayModel()
         let paths = [
             path("r1", deliv: 0.9), path("t1", tripped: "reset", left: 10_000), path("r2", deliv: 0.8),
             path("lead", leader: true), path("r3", deliv: 0.7), path("t2", tripped: "handshake", left: 50_000),
             path("r4", deliv: 0.6), path("r5", deliv: 0.1), path("t3", tripped: "blackhole", left: 30_000),
-            path("wb", rail: FairwayModel.hosted, asleep: true), path("r6", receipts: 0, deliv: 0),
+            path("r6", receipts: 0, deliv: 0),
         ]
         m.update(status(paths), nowMs: 1_000)
-        #expect(m.lanes.map(\.id) == ["t2", "t3", "r1", "r2", "lead", "r3", "r4", "wb"])
-        #expect(m.lanes.map(\.kind) == [.blocked, .blocked, .standby, .standby, .leader, .standby, .standby, .cable])
+        #expect(m.lanes.map(\.id) == ["t2", "t3", "r1", "r2", "lead", "r3", "r4"])
+        #expect(m.lanes.map(\.kind) == [.blocked, .blocked, .standby, .standby, .leader, .standby, .standby])
         #expect(m.hidden == 3)
-        #expect(m.lanes.last?.asleep == true)
         #expect(m.lanes.first { $0.id == "lead" }?.number == 4)
     }
 
@@ -150,7 +149,7 @@ struct FairwayFramesTests {
     private func path(_ id: String, leader: Bool = false, down: Int64 = 0) -> PathState {
         PathState(
             id: id, rail: "reality", server: "198.51.100.7:443", leader: leader, delivMean: 0.5, receipts: 3,
-            p90FirstByteMs: 500, tripped: "", trippedLeftMs: 0, served: 2, blocked: 1, asleep: false, upBytes: 0,
+            p90FirstByteMs: 500, tripped: "", trippedLeftMs: 0, served: 2, blocked: 1, upBytes: 0,
             downBytes: down)
     }
 

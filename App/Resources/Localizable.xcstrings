@@ -122,74 +122,6 @@
         }
       }
     },
-    "account_invite": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invite a friend"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пригласить друга"
-          }
-        }
-      }
-    },
-    "account_invite_days": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+%lld days"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+%lld дн."
-          }
-        }
-      }
-    },
-    "account_invite_text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show a friend this QR code or send the link. When your friend connects, Orden adds free days to your access."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Покажите другу QR-код или пришлите ссылку. Когда он подключится, Orden добавит вам бесплатные дни."
-          }
-        }
-      }
-    },
-    "account_invite_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extend it for free"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Дни в подарок"
-          }
-        }
-      }
-    },
     "account_left": {
       "extractionState": "manual",
       "localizations": {
@@ -288,91 +220,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сервер Orden ещё не прислал срок и остаток трафика."
-          }
-        }
-      }
-    },
-    "account_qr_cd": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "QR code with your invite link"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "QR-код с вашей ссылкой-приглашением"
-          }
-        }
-      }
-    },
-    "account_renew": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Renew"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Продлить"
-          }
-        }
-      }
-    },
-    "account_share": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share the link"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Поделиться ссылкой"
-          }
-        }
-      }
-    },
-    "account_share_text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Join me — here is my invite: %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подключайся по моему приглашению: %@"
-          }
-        }
-      }
-    },
-    "account_site": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Orden's site"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сайт Orden"
           }
         }
       }
@@ -513,6 +360,40 @@
         }
       }
     },
+    "address_own": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your address before connecting"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш адрес до подключения"
+          }
+        }
+      }
+    },
+    "address_seen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address sites see now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адрес, который видят сайты"
+          }
+        }
+      }
+    },
     "all": {
       "extractionState": "manual",
       "localizations": {
@@ -553,7 +434,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paths"
+            "value": "Routes"
           }
         },
         "ru": {
@@ -570,7 +451,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden's server didn't answer; using the saved paths."
+            "value": "Orden's server didn't answer; using the saved routes."
           }
         },
         "ru": {
@@ -587,13 +468,645 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "paths updated at %1$@"
+            "value": "routes updated at %1$@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "пути обновлены в %1$@"
+          }
+        }
+      }
+    },
+    "check_all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld route"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "All %lld routes"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все пути: %lld"
+          }
+        }
+      }
+    },
+    "check_best": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best: %1$@ in %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лучший: %1$@ за %2$@"
+          }
+        }
+      }
+    },
+    "check_button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check this network"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить эту сеть"
+          }
+        }
+      }
+    },
+    "check_cut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No route brought the whole 256 KB on this network: they were cut off or too slow. Try mobile data or another Wi-Fi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этой сети ни один путь не принёс все 256 КБ: их обрывает, или они идут слишком медленно. Попробуйте мобильный интернет или другой Wi-Fi."
+          }
+        }
+      }
+    },
+    "check_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app downloads 256 KB over Orden’s routes and shows what arrived on each. No account, no payment, and the VPN stays off."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение скачает по 256 КБ через пути Orden и покажет, сколько дошло по каждому. Без аккаунта и оплаты, VPN остаётся выключенным."
+          }
+        }
+      }
+    },
+    "check_lead_saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app downloads 256 KB over Orden’s routes and shows what arrived on each. The VPN stays off."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение скачает по 256 КБ через пути Orden и покажет, сколько дошло по каждому. VPN остаётся выключенным."
+          }
+        }
+      }
+    },
+    "check_loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting the list of routes…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Получаю список путей…"
+          }
+        }
+      }
+    },
+    "check_no_answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 KB · no answer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 КБ · нет ответа"
+          }
+        }
+      }
+    },
+    "check_nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of the routes answered on this network just now. Try again in a few minutes, or use mobile data or another Wi-Fi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас в этой сети не ответил ни один проверенный путь. Повторите через несколько минут или попробуйте мобильный интернет либо другой Wi-Fi."
+          }
+        }
+      }
+    },
+    "check_offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No internet on this iPhone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На iPhone нет интернета"
+          }
+        }
+      }
+    },
+    "check_offline_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check hasn’t started. Turn on Wi-Fi or mobile data and try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка не началась. Включите Wi-Fi или мобильный интернет и повторите."
+          }
+        }
+      }
+    },
+    "check_partial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ из %2$@"
+          }
+        }
+      }
+    },
+    "check_price": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a month"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ в месяц"
+          }
+        }
+      }
+    },
+    "check_privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check tells Orden your IP address, as any server you contact sees it, and the app’s version. No account and no device ID."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При проверке Orden видит ваш IP-адрес, как любой сервер, к которому вы обращаетесь, и версию приложения. Без аккаунта и ID устройства."
+          }
+        }
+      }
+    },
+    "check_privacy_saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check tells Orden your IP address, as any server you contact sees it, and the app’s version. If the list for the check doesn’t arrive, the app uses the routes saved for your code, and the check counts toward your traffic."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При проверке Orden видит ваш IP-адрес, как любой сервер, к которому вы обращаетесь, и версию приложения. Если список для проверки не придёт, приложение возьмёт пути, сохранённые для вашего кода, и проверка войдёт в ваш трафик."
+          }
+        }
+      }
+    },
+    "check_result": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %#@routes@ delivered"
+          },
+          "substitutions": {
+            "routes": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg route"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg routes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@done@ из %#@routes@"
+          },
+          "substitutions": {
+            "done": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Доставили %arg"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Доставили %arg"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Доставил %arg"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Доставили %arg"
+                    }
+                  }
+                }
+              }
+            },
+            "routes": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg путей"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg путей"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg пути"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg пути"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "check_routes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routes on this network"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пути в этой сети"
+          }
+        }
+      }
+    },
+    "check_routes_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A route is one protocol to one Orden server, straight or through a CDN. The app downloads 256 KB over each from this iPhone and, if that fails, tries one more address of the same route. A route that is silent here may work on another network."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Путь здесь означает один протокол до одного сервера Orden, напрямую или через CDN. Приложение скачивает по каждому 256 КБ с этого iPhone, а если не вышло, пробует ещё один адрес того же пути. Путь, который молчит здесь, может работать в другой сети."
+          }
+        }
+      }
+    },
+    "check_routes_left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routes kept for mobile data, or for networks that block the rest, weren’t checked here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пути для мобильного интернета и для сетей, где остальное заблокировано, здесь не проверялись."
+          }
+        }
+      }
+    },
+    "check_running": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked %1$lld of %#@routes@…"
+          },
+          "substitutions": {
+            "routes": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg route"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg routes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверено путей: %1$lld из %2$lld…"
+          }
+        }
+      }
+    },
+    "check_stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить"
+          }
+        }
+      }
+    },
+    "check_subscribe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscribe and connect"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписаться и подключиться"
+          }
+        }
+      }
+    },
+    "check_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Will it work on this network?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заработает ли в этой сети?"
+          }
+        }
+      }
+    },
+    "check_unasked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not checked"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не проверен"
+          }
+        }
+      }
+    },
+    "check_unasked_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app spaces its connection attempts out, and none got its turn in time. This says nothing about your network. Try again in a minute."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение подключается к серверам с паузами, и очередь не дошла ни до одного. О вашей сети это ничего не говорит. Повторите через минуту."
+          }
+        }
+      }
+    },
+    "check_unasked_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No route was checked"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ни один путь не проверен"
+          }
+        }
+      }
+    },
+    "check_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check is unavailable right now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка сейчас недоступна"
+          }
+        }
+      }
+    },
+    "check_unavailable_lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden’s server didn’t send the list of routes. This says nothing about your network. Try again in a few minutes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер Orden не прислал список путей. О вашей сети это ничего не говорит. Повторите через несколько минут."
+          }
+        }
+      }
+    },
+    "check_wait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold off on subscribing until a route delivers here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока пути здесь не доставляют, не покупайте подписку."
+          }
+        }
+      }
+    },
+    "check_when": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · checked at %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · проверено в %2$@"
           }
         }
       }
@@ -645,6 +1158,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Проверяем код…"
+          }
+        }
+      }
+    },
+    "code_fresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your access was just opened. The servers start accepting your code within a few minutes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ только что открыт. Серверы начнут принимать ваш код в течение нескольких минут."
           }
         }
       }
@@ -876,13 +1406,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not the sites you open or what you send. No ads, no analytics. The connection journal goes to Orden only if you allow it."
+            "value": "Orden doesn’t record the sites you open or what you send. No ads, no analytics. The connection journal goes to Orden only if you allow it."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сайты, которые вы открываете, и содержимое трафика Orden не видит и не хранит. Без рекламы и аналитики. Журнал подключений уходит в Orden, только если вы разрешите."
+            "value": "Сайты, которые вы открываете, и содержимое трафика Orden не записывает. Без рекламы и аналитики. Журнал подключений уходит в Orden, только если вы разрешите."
           }
         }
       }
@@ -1012,13 +1542,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your access code stops working, and Orden erases the account and its records at once. This can't be undone."
+            "value": "Your access code stops working, and Orden erases the account, its devices and its traffic records at once. Only the App Store's number of a purchase is kept, so that a renewal doesn't reopen the account. This can't be undone."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Код доступа перестанет работать, а Orden сразу сотрёт аккаунт и его записи. Отменить удаление нельзя."
+            "value": "Код доступа перестанет работать, а Orden сразу сотрёт аккаунт, его устройства и учёт трафика. Останется только номер покупки в App Store, чтобы продление не открыло аккаунт заново. Отменить удаление нельзя."
           }
         }
       }
@@ -1029,13 +1559,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your access code stops working, and Orden erases the account and its records at once. This can't be undone. Your App Store subscription is not cancelled by this: cancel it in your App Store account settings, or it keeps renewing. Restore purchases would then open a new account."
+            "value": "Your access code stops working, and Orden erases the account, its devices and its traffic records at once. Only the App Store's number of a purchase is kept, so that a renewal doesn't reopen the account. This can't be undone. Your App Store subscription is not cancelled by this: cancel it in your App Store account settings, or it keeps renewing. Restore purchases would then open a new account."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Код доступа перестанет работать, а Orden сразу сотрёт аккаунт и его записи. Отменить удаление нельзя. Подписка App Store при этом не отменяется: отмените её в настройках учётной записи App Store, иначе она продолжит продлеваться. «Восстановить покупки» после этого заведёт новый аккаунт."
+            "value": "Код доступа перестанет работать, а Orden сразу сотрёт аккаунт, его устройства и учёт трафика. Останется только номер покупки в App Store, чтобы продление не открыло аккаунт заново. Отменить удаление нельзя. Подписка App Store при этом не отменяется: отмените её в настройках учётной записи App Store, иначе она продолжит продлеваться. «Восстановить покупки» после этого заведёт новый аккаунт."
           }
         }
       }
@@ -1053,40 +1583,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Удалить аккаунт"
-          }
-        }
-      }
-    },
-    "delivered_amount": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your internet goes through the VPN"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Интернет идёт через VPN"
-          }
-        }
-      }
-    },
-    "delivered_metrics": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checked: %1$@ in %2$@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверено: %1$@ за %2$@"
           }
         }
       }
@@ -1114,13 +1610,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Changes apply when you switch to another tab: a running tunnel reconnects."
+            "value": "Changes apply when you leave this page. If the VPN is on, it reconnects."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Список сохранится, когда вы уйдёте с вкладки. Если VPN включён, он переподключится."
+            "value": "Список применится, когда вы закроете эту страницу. Если VPN включён, он переподключится."
           }
         }
       }
@@ -1165,7 +1661,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater One connects to these sites directly, over your own network, around every path: for banks and services that refuse foreign addresses. A site also covers its subdomains."
+            "value": "Farvater One connects to these sites directly, over your own network, around every route: for banks and services that refuse foreign addresses. A site also covers its subdomains."
           }
         },
         "ru": {
@@ -1176,19 +1672,36 @@
         }
       }
     },
+    "direct_list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites that go directly: %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сайты, которые идут напрямую: %lld"
+          }
+        }
+      }
+    },
     "direct_name": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Site, e.g. sberbank.ru"
+            "value": "Site, e.g. example.com"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сайт, например sberbank.ru"
+            "value": "Сайт, например example.com"
           }
         }
       }
@@ -1199,13 +1712,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Russian sites (.ru, .рф, .su and addresses in Russia) and the services that show your IP already go directly. Add the others here."
+            "value": "These sites already go directly, without the VPN: Russian zones (.ru, .рф, .su), addresses registered to Russia, and the services in the list below. Orden can update this list from its server. Add your own sites here."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Российские сайты (.ru, .рф, .su и адреса в России) и сервисы, которые показывают ваш IP, уже идут напрямую. Сюда добавляйте остальные."
+            "value": "Уже идут напрямую, без VPN: российские зоны (.ru, .рф, .su), адреса, зарегистрированные в России, и сервисы из списка ниже. Orden может обновить этот список со своего сервера. Свои сайты добавляйте здесь."
           }
         }
       }
@@ -1363,23 +1876,6 @@
         }
       }
     },
-    "enter_code": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter access code"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ввести код доступа"
-          }
-        }
-      }
-    },
     "export": {
       "extractionState": "manual",
       "localizations": {
@@ -1437,7 +1933,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The paths didn't load"
+            "value": "The routes didn't load"
           }
         },
         "ru": {
@@ -1658,7 +2154,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live chart of the paths"
+            "value": "Live chart of the routes"
           }
         },
         "ru": {
@@ -1695,13 +2191,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld more path in reserve"
+                  "value": "%lld more route in reserve"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld more paths in reserve"
+                  "value": "%lld more routes in reserve"
                 }
               }
             }
@@ -1883,7 +2379,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every connection leaves a receipt: how much arrived, how fast the first byte came, which path carried it, and how it ended."
+            "value": "Every connection leaves a receipt: how much arrived, how fast the first byte came, which route carried it, and how it ended."
           }
         },
         "ru": {
@@ -1900,7 +2396,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The path is chosen by receipts, not by ping. The one that delivers leads; the rest stand by, and scouting connections keep checking them."
+            "value": "The route is chosen by receipts, not by ping. The one that delivers leads; the rest stand by, and scouting connections keep checking them."
           }
         },
         "ru": {
@@ -1917,7 +2413,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When a path gets reset or throttled, it is bypassed for a while, and a timer shows when it will be tried again. No path is switched off for good."
+            "value": "When a route gets reset or throttled, it is bypassed for a while, and a timer shows when it will be tried again. No route is switched off for good."
           }
         },
         "ru": {
@@ -1945,19 +2441,19 @@
         }
       }
     },
-    "hub_retry": {
+    "hub_check": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Again"
+            "value": "Check"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ещё раз"
+            "value": "Проверить"
           }
         }
       }
@@ -2234,23 +2730,6 @@
         }
       }
     },
-    "key_copied": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copied"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Скопировано"
-          }
-        }
-      }
-    },
     "key_copy": {
       "extractionState": "manual",
       "localizations": {
@@ -2264,91 +2743,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скопировать"
-          }
-        }
-      }
-    },
-    "key_explain": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The access code Farvater One connects with. Keep it to yourself: it lets anyone use your access."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "По этому коду Farvater One подключается к сети. Никому его не показывайте: с ним можно пользоваться вашим доступом."
-          }
-        }
-      }
-    },
-    "key_hide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Скрыть"
-          }
-        }
-      }
-    },
-    "key_show": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show the key"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Показать ключ"
-          }
-        }
-      }
-    },
-    "key_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access key"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ключ доступа"
-          }
-        }
-      }
-    },
-    "key_unlock_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unlock to see the access key"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разблокируйте, чтобы увидеть ключ доступа"
           }
         }
       }
@@ -2376,7 +2770,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leading path"
+            "value": "Leading route"
           }
         },
         "ru": {
@@ -2393,7 +2787,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bypassing: the path shows signs of blocking"
+            "value": "Bypassing: the route shows signs of blocking"
           }
         },
         "ru": {
@@ -2421,23 +2815,6 @@
         }
       }
     },
-    "legend_cable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cable: a path through a call, raised when needed"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Кабель: путь через звонок, включается, когда нужен"
-          }
-        }
-      }
-    },
     "legend_delivered": {
       "extractionState": "manual",
       "localizations": {
@@ -2461,7 +2838,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dots: bytes moving along the path right now"
+            "value": "Dots: bytes moving along the route right now"
           }
         },
         "ru": {
@@ -2495,7 +2872,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leading path: your traffic goes this way"
+            "value": "Leading route: your traffic goes this way"
           }
         },
         "ru": {
@@ -2512,7 +2889,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In reserve: a path kept ready"
+            "value": "In reserve: a route kept ready"
           }
         },
         "ru": {
@@ -2546,7 +2923,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ring: the core scouting a reserve path"
+            "value": "Ring: the core scouting a reserve route"
           }
         },
         "ru": {
@@ -2727,6 +3104,57 @@
         }
       }
     },
+    "net_mobile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile data"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мобильная сеть"
+          }
+        }
+      }
+    },
+    "net_other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеть"
+          }
+        }
+      }
+    },
+    "net_wifi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        }
+      }
+    },
     "now": {
       "extractionState": "manual",
       "localizations": {
@@ -2784,7 +3212,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Path %1$lld"
+            "value": "Route %1$lld"
           }
         },
         "ru": {
@@ -2872,13 +3300,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld path"
+                  "value": "%lld route"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld paths"
+                  "value": "%lld routes"
                 }
               }
             }
@@ -2922,7 +3350,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to see how each path delivers."
+            "value": "Connect to see how each route delivers."
           }
         },
         "ru": {
@@ -2963,6 +3391,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Политика конфиденциальности"
+          }
+        }
+      }
+    },
+    "proof_head": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delivered through the VPN"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доставлено через VPN"
           }
         }
       }
@@ -3315,7 +3760,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden's server sent no paths this app supports"
+            "value": "Orden's server sent no routes this app supports"
           }
         },
         "ru": {
@@ -3349,7 +3794,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "one of the paths is written with a mistake"
+            "value": "one of the routes is written with a mistake"
           }
         },
         "ru": {
@@ -3394,19 +3839,70 @@
         }
       }
     },
+    "receipts_all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All receipts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все квитанции"
+          }
+        }
+      }
+    },
     "receipts_empty": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No receipts yet. Every connection your apps make leaves one: how much arrived, how fast the first byte came, and which path carried it."
+            "value": "No receipts yet. Every connection your apps make leaves one: how much arrived, how fast the first byte came, and which route carried it."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Квитанций пока нет. Они появятся, когда приложения начнут ходить в сеть через VPN."
+          }
+        }
+      }
+    },
+    "receipts_last": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last receipts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последние квитанции"
+          }
+        }
+      }
+    },
+    "receipts_none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No receipts yet. Open any site, and its receipt appears here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Квитанций пока нет. Откройте любой сайт, и она появится здесь."
           }
         }
       }
@@ -3655,7 +4151,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading the paths…"
+            "value": "Loading the routes…"
           }
         },
         "ru": {
@@ -3679,6 +4175,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не подключено"
+          }
+        }
+      }
+    },
+    "state_own_internet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your internet works as usual while the app checks."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока идёт проверка, интернет работает как обычно."
           }
         }
       }
@@ -3757,13 +4270,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your access code: %@. Keep it to sign in on another device."
+            "value": "The access code of your subscription: %@. If the app hasn’t signed in with it, tap “I have a code”."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваш код доступа: %@. Запишите его, чтобы войти на другом устройстве."
+            "value": "Код доступа к вашей подписке: %@. Если приложение не вошло с ним само, нажмите «У меня есть код»."
           }
         }
       }
@@ -3774,7 +4287,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every path of the network; the app switches between them itself"
+            "value": "Every route of the network; the app switches between them itself"
           }
         },
         "ru": {
@@ -3849,6 +4362,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подписка открывает все пути сети Orden. Farvater One подключается к ним по своему протоколу."
+          }
+        }
+      }
+    },
+    "sub_limits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "300 GB a month at full speed, then up to 5 Mbit/s until the 1st. Mobile reserve: 10 GB a month"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "300 ГБ в месяц на полной скорости, потом до 1-го числа до 5 Мбит/с. Мобильный резерв: 10 ГБ в месяц"
+          }
+        }
+      }
+    },
+    "sub_nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No active subscription on this Apple ID."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом Apple ID нет активной подписки."
           }
         }
       }
@@ -3972,6 +4519,23 @@
         }
       }
     },
+    "sub_retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
+          }
+        }
+      }
+    },
     "sub_server": {
       "extractionState": "manual",
       "localizations": {
@@ -3985,6 +4549,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Оплата прошла, но сервер её ещё не подтвердил. Приложение попробует снова само, или нажмите «Восстановить покупки»."
+          }
+        }
+      }
+    },
+    "sub_store": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The App Store didn’t complete the purchase. Try again later. If you were charged, tap Restore purchases."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store не завершил покупку. Попробуйте позже. Если деньги списались, нажмите «Восстановить покупки»."
           }
         }
       }
@@ -4036,6 +4617,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Store не отвечает. Попробуйте позже."
+          }
+        }
+      }
+    },
+    "sub_unread": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your subscription is paid. The new end date will show here once it loads."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписка оплачена. Новый срок появится здесь, когда загрузится."
+          }
+        }
+      }
+    },
+    "sub_unverified": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This phone couldn’t verify the App Store’s receipt. Restart it and tap Restore purchases. If you were charged and it doesn’t help, write to hello@ntsautosiga.com."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Телефон не смог проверить чек App Store. Перезагрузите его и нажмите «Восстановить покупки». Если деньги списались, а это не помогло, напишите на hello@ntsautosiga.com."
           }
         }
       }
@@ -4114,7 +4729,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paths"
+            "value": "Routes"
           }
         },
         "ru": {
@@ -4410,23 +5025,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Версия %1$@ · ядро %2$@"
-          }
-        }
-      }
-    },
-    "welcome_short": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One button. The app finds the best path itself."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Одна кнопка. Лучший путь приложение найдёт само."
           }
         }
       }

@@ -12,7 +12,7 @@ struct StatusView: View {
             }
             Spacer(minLength: 0)
             Text(title).fv(.title).foregroundStyle(Palette.onSurface).lineLimit(2).minimumScaleFactor(0.8)
-            ForEach(details, id: \.self) { Text($0).fv(.caption).foregroundStyle(Palette.onSurfaceVariant).lineLimit(1) }
+            ForEach(details, id: \.self) { Text($0).fv(.caption).foregroundStyle(Palette.onSurfaceVariant).lineLimit(1).minimumScaleFactor(0.7) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .widgetURL(shown == .locked ? URL(string: "farvater://account") : nil)

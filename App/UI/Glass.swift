@@ -47,9 +47,12 @@ struct LinkRow: View {
                     Image(systemName: symbol).symbolFont(14, .regular).foregroundStyle(Palette.onSurfaceVariant)
                         .frame(width: 22)
                 }
-                Text(title).fv(.body).foregroundStyle(Palette.onSurface).frame(maxWidth: .infinity, alignment: .leading)
-                if let detail, !detail.isEmpty {
-                    Text(detail).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant).lineLimit(1)
+                StackingRow(spacing: 12) {
+                    Text(title).fv(.body).foregroundStyle(Palette.onSurface).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let detail, !detail.isEmpty {
+                        Text(detail).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant).oneLine()
+                    }
                 }
                 Image(systemName: chevron ? "arrow.right" : "arrow.up.right").symbolFont(13, .medium).foregroundStyle(Palette.primary)
             }

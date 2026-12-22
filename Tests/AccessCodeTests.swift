@@ -1,4 +1,5 @@
 #if ORDEN_CODE
+import Foundation
 import Testing
 
 @testable import Farvater
@@ -43,13 +44,12 @@ struct AccessCodeTests {
         "https://viporden.online/hsub/ORDEN-K7M2P-X9H4C",
         "https://www.joinorden.com/hsub/ORDEN-K7M2P-X9H4C",
         "HTTPS://JOINORDEN.COM/hsub/ORDEN-K7M2P-X9H4C",
-        "https://cdn2.cdn-tvzvezda-ru.ru/api/hsub/ORDEN-K7M2P-X9H4C",
+        "https://viporden.online/api/hsub/ORDEN-K7M2P-X9H4C",
     ])
-    func anOrdenLinkGoesToTheMirrorFirst(_ input: String) {
-        // 14.11.2026: a catalogue is asked first under a name without the brand in it.
+    func anOrdenLinkGoesToTheServiceNameFirst(_ input: String) {
         #expect(OrdenMirror.urls(input) == [
-            "https://cdn2.cdn-tvzvezda-ru.ru/api/hsub/ORDEN-K7M2P-X9H4C", "https://my.larkfield.top/api/hsub/ORDEN-K7M2P-X9H4C",
-            "https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C", "https://viporden.online/hsub/ORDEN-K7M2P-X9H4C", link,
+            "https://viporden.online/api/hsub/ORDEN-K7M2P-X9H4C", "https://my.larkfield.top/api/hsub/ORDEN-K7M2P-X9H4C",
+            "https://myorden.ru/hsub/ORDEN-K7M2P-X9H4C", link,
         ])
     }
 
@@ -126,6 +126,8 @@ struct AccessCodeTests {
         for word in ["expired", "revoked", "monthly_limit", "daily_limit"] {
             #expect(OrdenMirror.refused(link, "catalogue: HTTP 403: \(word)"))
             #expect(OrdenMirror.refused(door, "catalogue: HTTP 403: \(word)"))
+            // As the Swift engine words it.
+            #expect(OrdenMirror.refused(door, "transport(\"subscription: HTTP 403: \(word)\")"))
         }
         #expect(OrdenMirror.refused("https://viporden.online/sub/0123456789abcdef0123456789abcdef", "catalogue: HTTP 404: revoked"))
         // A bare status (an older core, a firewall's page), another word, another failure: the saved copy is still tried.
@@ -146,20 +148,38 @@ struct AccessCodeTests {
         #expect(asked == [OrdenMirror.urls(link)[0]])
     }
 
-    @Test func aDoorTheMirrorsDoNotKnowIsNotKeptAsTheSource() {
-        let door = "https://cdn2.cdn-tvzvezda-ru.ru/api/hsub/ORDEN-K7M2P-X9H4C"
-        #expect(OrdenMirror.kept(link, fetchedFrom: "https://n.example/api/hsub/ORDEN-K7M2P-X9H4C") == door)
-        #expect(OrdenMirror.kept(link, fetchedFrom: "https://my.larkfield.top/api/hsub/ORDEN-K7M2P-X9H4C") == door)
-        for known in OrdenMirror.urls(link) where !known.contains("larkfield") { #expect(OrdenMirror.kept(link, fetchedFrom: known) == known) }
-        #expect(OrdenMirror.kept("https://sub.example.com/s/abc", fetchedFrom: "https://sub.example.com/s/abc") == "https://sub.example.com/s/abc")
+    @Test func aCatalogueIsKnownByItsLinkAtAnyDoor() {
+        // A tunnel configured by a build before 117 still asks the door it was given: it gets every name and door back.
+        let old = "https://door.example/api/hsub/ORDEN-K7M2P-X9H4C"
+        #expect(OrdenMirror.urls(old) == OrdenMirror.urls(link))
+        #expect(OrdenMirror.refused(old, "catalogue: HTTP 403: expired"))
+        #expect(JournalEvents.auth(old)?.value == "ORDEN-K7M2P-X9H4C")
+        for same in OrdenMirror.urls(link) + [old] { #expect(OrdenMirror.canonical(same) == link) }
+        #expect(OrdenMirror.canonical("https://sub.example.com/s/abc") == "https://sub.example.com/s/abc")
     }
 
-    @Test func theJournalGoesThroughTheUnbrandedDoorsFirst() {
+    /// Builds before 117 kept the address of the door a catalogue came from.
+    @Test @MainActor func aSourceSavedAsADoorsAddressBecomesOrdensLink() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let saved: [String: Any] = ["catalogues": [["source": "https://door.example/api/hsub/ORDEN-K7M2P-X9H4C", "paths": 3]]]
+        try JSONSerialization.data(withJSONObject: saved).write(to: file)
+        let store = CatalogueStore(file: file)
+        #expect(store.source == link)
+        #expect(store.code == "ORDEN-K7M2P-X9H4C")
+        // What a tunnel started by that build tells of its door is told of this catalogue.
+        store.refreshed(source: "https://door.example/api/hsub/ORDEN-K7M2P-X9H4C", title: "", paths: 7, atMs: 5)
+        #expect(store.paths == 7)
+        // A door's address handed in now is kept as the link too.
+        store.save(source: "https://viporden.online/api/hsub/ORDEN-K7M2P-X9H4C", fetched: Fetched(error: ""))
+        #expect(store.source == link)
+    }
+
+    /// my.larkfield.top is not among them: that CDN answers a POST with 413.
+    @Test func theJournalGoesToTheDoorsThatTakeAPost() {
         #expect(Journal.report == [
-            "https://cdn2.cdn-tvzvezda-ru.ru/api/report/farvater",
-            "https://my.larkfield.top/api/report/farvater",
-            "https://myorden.ru/api/report/farvater",
             "https://viporden.online/api/report/farvater",
+            "https://myorden.ru/api/report/farvater",
             "https://joinorden.com/api/report/farvater",
         ])
     }

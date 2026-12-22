@@ -65,78 +65,9 @@ struct PathsScreen: View {
     }
 }
 
-/// First run: the compass, one line and the two ways in, an access code or the subscription. The details live
-/// behind "How it works" and the privacy policy.
-struct WelcomeScreen: View {
-    let onCode: () -> Void
-    let onSubscribe: () -> Void
-    let onHow: () -> Void
-    /// Height of the welcome column besides the compass, and the height left above the bottom bar.
-    @State private var rest: CGFloat = 0
-    @State private var visible: CGFloat = 0
-    @State private var compass: CGFloat = 220
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                Masthead()
-                // The hub here leads to the code: there is nothing to connect to yet.
-                Compass(state: .off, status: .empty, nowMs: 0, onConnect: onCode, onStop: {}, onPaths: {})
-                    .frame(maxWidth: compass).padding(.top, 4)
-                Text(L("welcome_short")).fv(.headline).foregroundStyle(Palette.onSurface)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 16)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rest = $0 - compass; fit() }
-        }
-        // On short screens (iPad in iPhone mode, small iPhones) the line went under the bottom bar: the compass
-        // gives up height first, down to 120 pt, so the line stays in view.
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visible = $0; fit() }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 8) {
-                // Above the two ways in, never scrolled away: what Orden learns is said before any of them (5.4).
-                DataNotice()
-                Button(action: onCode) {
-                    HStack {
-                        Text(L("enter_code")).fv(.connectLabel)
-                        Spacer(minLength: 8)
-                        Image(systemName: "arrow.right").symbolFont(18, .semibold)
-                    }
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-                    .foregroundStyle(Palette.onPrimary)
-                    .background(Palette.primary, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Button(action: onSubscribe) {
-                    Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
-                }
-                .actionStyle(prominent: false)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 24) { links }
-                    VStack(spacing: 0) { links }
-                }
-            }
-            .bottomBar()
-        }
-    }
-
-    private func fit() {
-        guard rest > 0, visible > 0 else { return }
-        let side = min(220, max(120, (visible - rest).rounded(.down)))
-        if abs(side - compass) >= 1 { compass = side }
-    }
-
-    @ViewBuilder private var links: some View {
-        Button(L("how_it_works"), action: onHow).fv(.label).foregroundStyle(Palette.primary).frame(minHeight: 44)
-        Link(L("privacy"), destination: privacyURL).fv(.label).foregroundStyle(Palette.primary).frame(minHeight: 44)
-    }
-}
-
 /// What Orden's service learns, said before the person signs in or buys (App Store guideline 5.4): the same as the
 /// privacy policy's short version.
-private struct DataNotice: View {
+struct DataNotice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(L("data_title")).fv(.label).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)

@@ -41,6 +41,9 @@ enum Core {
     /// left out.
     static func directNames(_ input: String) -> [String] { DirectList.shown(input) }
 
+    /// The sites that go past the tunnel by themselves, as the person reads them.
+    static var homeSites: [String] { DirectList.home }
+
     // MARK: Running
 
     static var running: Bool { lock.withLock { run != nil } }
@@ -259,22 +262,10 @@ enum Core {
     /// `{ok, text, paths, title, error, provider}`.
     static func fetchCatalogue(_ address: String) -> String { json(fetch(address)) }
 
-    /// A catalogue from what the person typed or pasted (`resolve`): fetched when it is an address, read otherwise.
-    /// `{ok, text, paths, title, error, source, provider}`.
-    static func importCatalogue(_ input: String) -> String {
-        let source = resolve(input)
-        var out: [String: Any]
-        if source.isURL {
-            out = fetch(source)
-        } else {
-            do {
-                let l = try parse(source)
-                out = ["ok": true, "text": source, "paths": l.cards.count, "title": l.title]
-            } catch {
-                out = ["ok": false, "error": describe(error)]
-            }
-        }
-        out["source"] = source
+    /// The catalogue at `address`, with the address it came from. `{ok, text, paths, title, error, source, provider}`.
+    static func importCatalogue(_ address: String) -> String {
+        var out = fetch(address)
+        out["source"] = address
         return json(out)
     }
 
@@ -319,9 +310,8 @@ enum Core {
         var p: [String: Any] = [
             "title": a.title, "upload": a.uploaded, "download": a.downloaded, "total": a.total,
             "expire": a.expires.map { Int64($0.timeIntervalSince1970) } ?? 0, "update_hours": a.refreshHours,
-            "support_url": a.support, "web_url": a.site, "announce": a.notice, "renew_url": a.renew,
-            "info_text": a.info, "info_color": a.infoColour, "info_button_text": a.infoButton, "info_button_url": a.infoLink,
-            "invite_url": a.invite, "invite_days": a.inviteDays, "code": a.code,
+            "support_url": a.support,
+            "code": a.code,
         ]
         if let m = a.month { p["month"] = ["used": m.used, "cap": m.cap, "spent": m.spent] }
         if let w = a.white { p["white"] = ["used": w.used, "cap": w.cap, "spent": w.spent] }
@@ -337,64 +327,6 @@ enum Core {
             return Listing.joined(texts.compactMap { try? Listing(Data($0.utf8)) })
         }
         return try Listing(Data(text.utf8))
-    }
-
-    // MARK: What was pasted
-
-    private static let invisible: Set<Unicode.Scalar> = [
-        "\u{00AD}", "\u{200B}", "\u{200C}", "\u{200D}", "\u{200E}", "\u{200F}", "\u{2060}", "\u{FEFF}",
-        "\u{202A}", "\u{202B}", "\u{202C}", "\u{202D}", "\u{202E}",
-    ]
-    private static let shareSchemes = ["vless://", "vmess://", "trojan://", "ss://", "hysteria2://", "hy2://", "tuic://", "farvater://"]
-    private static let wrapping = CharacterSet(charactersIn: "\"'«»“”„()[]<>.,;:!?")
-
-    /// What a paste means: a catalogue as is (JSON, or lines of share links), the share links among other words,
-    /// the first subscription address in it, a bare address made https, or the text trimmed.
-    static func resolve(_ input: String) -> String {
-        let text = String(String.UnicodeScalarView(input.unicodeScalars.filter { !invisible.contains($0) }))
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.hasPrefix("{") || text.hasPrefix("[") { return text }
-        let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
-        if !lines.isEmpty, lines.allSatisfy({ $0.isEmpty || isShare($0) }) { return text }
-        let words = text.split(whereSeparator: { $0.isWhitespace })
-            .map { $0.trimmingCharacters(in: wrapping) }
-        let shares = words.filter(isShare)
-        if !shares.isEmpty { return shares.joined(separator: "\n") }
-        for w in words { if let s = subscription(in: w) { return s } }
-        if text.range(of: #"^[\p{L}\p{N}.-]+\.\p{L}{2,}(:\d+)?/\S*$"#, options: .regularExpression) != nil { return "https://" + text }
-        return text
-    }
-
-    private static func isShare(_ s: String) -> Bool {
-        let l = s.lowercased()
-        return shareSchemes.contains { l.hasPrefix($0) }
-    }
-
-    /// A subscription address inside one word: the word itself, its `url=`/`sub=` parameter, an address after
-    /// another app's scheme (plain or percent-encoded), or `sub://` with the address in base64.
-    private static func subscription(in word: String) -> String? {
-        let l = word.lowercased()
-        if l.hasPrefix("sub://"), let d = base64(String(word.dropFirst(6))), d.isURL { return d }
-        if let c = URLComponents(string: word),
-           let v = c.queryItems?.first(where: { ["url", "sub"].contains($0.name.lowercased()) })?.value, v.isURL
-        {
-            return v
-        }
-        if word.isURL { return word }
-        if let r = l.range(of: "://"), let h = l.range(of: "http", range: r.upperBound..<l.endIndex) {
-            let tail = String(word[h.lowerBound...])
-            if tail.isURL { return tail }
-        }
-        if let r = l.range(of: "https%3a%2f%2f") ?? l.range(of: "http%3a%2f%2f") {
-            return String(word[r.lowerBound...]).removingPercentEncoding
-        }
-        return nil
-    }
-
-    private static func base64(_ s: String) -> String? {
-        var t = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-        t += String(repeating: "=", count: (4 - t.count % 4) % 4)
-        return Data(base64Encoded: t).map { String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
     // MARK: Helpers
@@ -550,6 +482,7 @@ private final class Gate: Route, @unchecked Sendable {
     func turn(to route: Route) { lock.withLock { current = route } }
     func stream(to target: String) async throws -> ByteStream { try await lock.withLock { current }.stream(to: target) }
     func datagrams(to target: String) async throws -> DatagramPath { try await lock.withLock { current }.datagrams(to: target) }
+    func close() { lock.withLock { current }.close() }
 }
 
 /// The receipts as they are filed, for the screens and the journal: the latest few hundred and each path's counters.

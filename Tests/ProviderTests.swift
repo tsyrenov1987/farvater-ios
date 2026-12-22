@@ -1,3 +1,4 @@
+import Engine
 import Foundation
 import Testing
 
@@ -8,30 +9,25 @@ struct ProviderTests {
     @Test func readsTheCoreKeys() throws {
         let p = try #require(
             Provider(
-                json: #"{"title":"Orden","upload":5,"download":10,"total":100,"expire":1700000000,"support_url":"https://s","renew_url":"https://r","invite_url":"https://myorden.ru/join?ref=x","info_text":"t","info_color":"red"}"#
+                json: #"{"title":"Orden","upload":5,"download":10,"total":100,"expire":1700000000,"support_url":"https://s"}"#
             ))
         #expect(p.title == "Orden")
         #expect(p.used == 15)
         #expect(p.total == 100)
         #expect(p.expire == 1_700_000_000)
         #expect(p.supportURL?.absoluteString == "https://s")
-        #expect(p.renewURL?.absoluteString == "https://r")
-        #expect(p.inviteURL?.absoluteString == "https://myorden.ru/join?ref=x")
-        #expect(p.infoColor == "red")
-        #expect(p.webURL == nil)
     }
 
     @Test func readsTheAccountNumbers() throws {
         let p = try #require(
             Provider(
-                json: #"{"title":"Orden","invite_days":30,"code":"ORDEN-AB12C-DE34F","month":{"used":42,"cap":300,"spent":true},"white":{"used":7,"cap":0}}"#
+                json: #"{"title":"Orden","code":"ORDEN-AB12C-DE34F","month":{"used":42,"cap":300,"spent":true},"white":{"used":7,"cap":0}}"#
             ))
-        #expect(p.inviteDays == 30)
         #expect(p.code == "ORDEN-AB12C-DE34F")
         #expect(p.month == Provider.Allowance(used: 42, cap: 300, spent: true))
         #expect(p.white == Provider.Allowance(used: 7, cap: 0, spent: false))
         let bare = try #require(Provider(json: #"{"title":"x"}"#))
-        #expect(bare.month == nil && bare.white == nil && bare.code.isEmpty && bare.inviteDays == 0)
+        #expect(bare.month == nil && bare.white == nil && bare.code.isEmpty)
     }
 
     @Test func nothingOrGarbageIsNoProvider() {
@@ -40,26 +36,13 @@ struct ProviderTests {
         #expect(Provider(json: "{}") == nil)
     }
 
-    @Test func blankColourIsBlue() throws {
-        #expect(try #require(Provider(json: #"{"info_color":"","title":"x"}"#)).infoColor == "blue")
-    }
-
-    @Test func payLinkOnlyOnTheUSStorefront() {
-        #expect(PayLink.allowed(countryCode: "USA"))
-        #expect(!PayLink.allowed(countryCode: "RUS"))
-        #expect(!PayLink.allowed(countryCode: nil))
-    }
-
-    /// Orden's red notices ("access ends, renew" with a "Renew" button; "buy +100 GB" with "Buy traffic"): where
-    /// the button is withheld, the text would still call to buy, so the App Store build shows neither.
     @Test func supportChatFromTheAppCarriesTheMark() throws {
         let p = try #require(Provider(json: #"{"title":"x","support_url":"https://myorden.ru/support?start=help"}"#))
         #expect(p.supportURL?.absoluteString == "https://myorden.ru/support?start=help&from=ios")
         let other = URL(string: "https://example.com/help")!
-        #expect(PayLink.fromApp(other) == other)
+        #expect(SupportLink.fromApp(other) == other)
         let marked = URL(string: "https://myorden.ru/support?from=x")!
-        #expect(PayLink.fromApp(marked) == marked)
-        #expect(!PayLink.providerLinks)
+        #expect(SupportLink.fromApp(marked) == marked)
     }
 
     @Test func accountDeletionReadsTheServer() {
@@ -82,13 +65,14 @@ struct ProviderTests {
         #expect(!CatalogueStore(file: file).present)
     }
 
-    @Test func aNoticeWithAWithheldButtonIsLeftOut() throws {
-        let pitch = try #require(Provider(json: #"{"title":"x","info_text":"Renew","info_button_text":"Renew","info_button_url":"https://r"}"#))
-        #expect(!PayLink.showsNotice(pitch, payLink: false))
-        #expect(PayLink.showsNotice(pitch, payLink: true))
-        let plain = try #require(Provider(json: #"{"title":"x","info_text":"Maintenance tonight"}"#))
-        #expect(PayLink.showsNotice(plain, payLink: false))
-        #expect(!PayLink.showsNotice(try #require(Provider(json: #"{"title":"x"}"#)), payLink: true))
+    /// Orden's notices call to renew and to buy traffic outside the App Store, by their text alone: the engine reads them,
+    /// the app never gets them.
+    @Test func theServersWordsNeverReachTheApp() {
+        var a = Engine.Account()
+        (a.title, a.info, a.infoColour, a.infoLink) = ("x", "Renew", "red", "https://r")
+        let handed = Core.provider(a)
+        #expect(handed["title"] as? String == "x")
+        #expect(!handed.keys.contains { $0.hasPrefix("info") } && !handed.values.contains { $0 as? String == "Renew" })
     }
 
     @Test func daysLeftRoundsUpAndStopsAtZero() {

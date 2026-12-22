@@ -20,8 +20,8 @@ private var sampleAccount: Provider? {
     let gb: Int64 = 1 << 30
     return Provider(json: """
         {"title":"Demo","expire":\(Int64(Date().timeIntervalSince1970) + 23 * 86_400),"support_url":"https://example.com",
-        "invite_url":"https://example.com","invite_days":7,"code":"DEMO-0000",
-        "month":{"used":\(38 * gb),"cap":\(100 * gb),"spent":false},"white":{"used":\(3 * gb),"cap":\(10 * gb),"spent":false}}
+        "code":"DEMO-0000",
+        "month":{"used":\(38 * gb),"cap":\(300 * gb),"spent":false},"white":{"used":\(3 * gb),"cap":\(10 * gb),"spent":false}}
         """)
     #else
     return nil
@@ -66,18 +66,24 @@ private enum RoseDemo {
         s.leader = "demo-\(lead)"
         s.paths = paths
         s.flows = 6
+        let now = Int64(date.timeIntervalSince1970 * 1000)
+        s.recent = [("mail.example.com", 41_800, 74, 212, 3), ("news.example.org", 186_400, 88, 460, 0), ("photos.example.net", 1_240_000, 69, 1_380, 0)]
+            .enumerated().map { i, r in
+                Receipt(
+                    atMs: now - Int64(9 - i * 3) * 1000, path: "demo-\(r.4)", end: "done", wireMs: r.2 / 2, firstByteMs: r.2, up: 2_100, down: r.1,
+                    durMs: r.3, dst: r.0)
+            }
         return s
     }
 }
 #endif
 
-private enum Pushed: Hashable { case more, log, paths, reach, direct }
+/// `check` and `checked`: the check of the network and all its routes.
+private enum Pushed: Hashable { case more, log, paths, reach, direct, check, checked }
 
 private enum Sheet: Identifiable {
     /// `code`: the text the sign-in sheet starts with; `auto`: check it at once (a one-tap link from the bot or the site).
     case code(String, auto: Bool = false), subscribe, how, licenses, rules, traffic
-    /// The invite link whose QR code is open.
-    case invite(URL)
 
     var id: String {
         switch self {
@@ -87,7 +93,6 @@ private enum Sheet: Identifiable {
         case .licenses: return "licenses"
         case .rules: return "rules"
         case .traffic: return "traffic"
-        case .invite: return "invite"
         }
     }
 }
@@ -98,6 +103,8 @@ struct RootView: View {
     @Environment(SubscriptionStore.self) private var subscription
     @Environment(RulesStore.self) private var rules
     @Environment(DirectStore.self) private var direct
+    @Environment(RouteCheck.self) private var check
+    @Environment(Addresses.self) private var addresses
     @Environment(\.scenePhase) private var scenePhase
     @State private var sheet: Sheet?
     /// "More" and the pages under it, or the paths from the rose, opened from the one screen.
@@ -107,36 +114,55 @@ struct RootView: View {
     @State private var fairwayOpen = false
     /// When the provider's details were last fetched for the subscription card.
     @State private var providerAt = Date.distantPast
+    /// A code opened by a purchase reaches the servers with their next sync: until then a connection may fail, and the
+    /// screen says why.
+    @State private var codeFresh = false
+    /// The link in use, when it was paid on and its catalogue didn't load: the card still shows the old end.
+    /// Kept, as the app may be closed before it does.
+    @AppStorage("unread") private var unread: String?
+    @AppStorage("unreadSince") private var unreadSince = 0.0
 
     var body: some View {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-        Group {
-            if !catalogue.present && tunnel.state == .off && !tabsForced {
-                WelcomeScreen(onCode: { sheet = .code("") }, onSubscribe: { sheet = .subscribe }, onHow: { sheet = .how })
+        NavigationStack(path: $pushed) {
+            Group {
+                if !catalogue.present && tunnel.state == .off && !tabsForced {
+                    // Before a code or a purchase: whether the routes get through on this network.
+                    CheckScreen(
+                        onMore: { pushed = [.more] }, onCode: { sheet = .code("") }, onSubscribe: { sheet = .subscribe },
+                        onRoutes: { pushed = [.checked] }
+                    )
                     .background(Palette.surface.ignoresSafeArea())
-            } else {
-                NavigationStack(path: $pushed) {
+                } else {
                     home(nowMs: nowMs)
-                    .toolbar(.hidden, for: .navigationBar)
-                    .navigationDestination(for: Pushed.self) { p in
-                        Group {
-                            switch p {
-                            case .more:
-                                more.backBar(L("more"))
-                            case .log:
-                                JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }.backBar(L("tab_log"))
-                            case .paths:
-                                PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
-                                    .backBar(L("tab_paths"))
-                            case .reach:
-                                ReachScreen(on: tunnel.state.isOn || reachForced).backBar(L("reach_title"))
-                            case .direct:
-                                DirectScreen(apply: cataloguesChanged).backBar(L("direct"))
-                            }
-                        }
-                        .background(Palette.surface.ignoresSafeArea())
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Pushed.self) { p in
+                Group {
+                    switch p {
+                    case .more:
+                        more.backBar(L("more"))
+                    case .log:
+                        JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }.backBar(L("tab_log"))
+                    case .paths:
+                        PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
+                            .backBar(L("tab_paths"))
+                    case .reach:
+                        ReachScreen(on: tunnel.state.isOn || reachForced).backBar(L("reach_title"))
+                    case .direct:
+                        DirectScreen(apply: cataloguesChanged).backBar(L("direct"))
+                    case .check:
+                        CheckScreen(
+                            saved: catalogue.entries.first?.saved, onCode: { sheet = .code("") }, onSubscribe: { sheet = .subscribe },
+                            onConnect: { pushed = []; connect() }, onRoutes: { pushed.append(.checked) }
+                        )
+                        .backBar(L("check_button"))
+                    case .checked:
+                        CheckRoutesScreen().backBar(L("check_routes"))
                     }
                 }
+                .background(Palette.surface.ignoresSafeArea())
             }
         }
         .tint(Palette.primary)
@@ -146,12 +172,11 @@ struct RootView: View {
             case .code(let initial, let auto):
                 CodeSheet(initial: initial, autoCheck: auto) { source, fetched in signedIn(source, fetched) }
             case .subscribe:
-                SubscribeSheet { sheet = .code("") }
+                SubscribeSheet { sheet = .code(subscription.lastCode ?? "") }
             case .how: HowItWorksSheet()
             case .licenses: LicensesSheet()
             case .rules: RulesSheet { Task { await tunnel.setOnDemand(rules.rules) } }
             case .traffic: TrafficSheet(refresh: tunnel.noteTraffic)
-            case .invite(let link): InviteSheet(link: link)
             }
         }
         .onChange(of: tunnel.status, initial: true) { if tunnel.state.live { fairway.feed(tunnel.status) } }
@@ -167,6 +192,32 @@ struct RootView: View {
         }
         // The card's details as of now: days and traffic change while the catalogue stays the same.
         .onChange(of: scenePhase, initial: true) { if scenePhase == .active { refreshProvider() } }
+        // The address sites see, asked anew when the tunnel comes up or goes down and when the app is opened.
+        .task(id: [String(catalogue.present), String(scenePhase == .active), String(tunnel.state.isOn), String(tunnel.down), tunnel.status.leader, addresses.network]) {
+            guard catalogue.present, scenePhase == .active else { return }
+            await addresses.refresh(on: tunnel.state.isOn, off: tunnel.down && !tunnel.state.isOn)
+        }
+        .task { await addresses.watch() }
+        // Auto-connect or iOS's own switch brought the tunnel up during a check: from here on it would measure the VPN.
+        .onChange(of: tunnel.down) {
+            guard !tunnel.down else { return }
+            check.stop()
+            pushed.removeAll { $0 == .check || $0 == .checked }
+        }
+        .task(id: codeFresh) {
+            guard codeFresh else { return }
+            try? await Task.sleep(for: .seconds(300))
+            if !Task.isCancelled { codeFresh = false }
+        }
+        .task(id: [unread ?? "", String(scenePhase == .active), String(tunnel.state.isOn), addresses.network]) {
+            var wait = 10
+            while scenePhase == .active, let source = unread {
+                try? await Task.sleep(for: .seconds(wait))
+                guard !Task.isCancelled else { return }
+                await fetchProvider(source)
+                wait = min(wait * 2, 600)
+            }
+        }
         // The widget, before a code is entered, leads here.
         .onOpenURL { url in
             if url.scheme == "farvater" && url.host == "account" && !catalogue.present { sheet = .code("") }
@@ -179,13 +230,28 @@ struct RootView: View {
         // A bought plan comes back from Orden's server as a code: the app signs in with it like with one typed in.
         .task {
             subscription.currentCode = { [catalogue] in catalogue.code }
-            subscription.onCode = { code in
-                let f = await CoreBridge.importCatalogue(code)
-                guard f.ok, f.paths > 0 else { return false }
-                signedIn(f.source, f)
+            subscription.currentLink = { [catalogue] in catalogue.source }
+            subscription.onCode = { code, fresh, asked, before in
+                guard
+                    let f = await SubscriptionStore.accepted(
+                        code, asked: asked, before: before, current: { catalogue.source },
+                        fetch: { await CoreBridge.importCatalogue($0) })
+                else {
+                    guard code == catalogue.code else { return false }
+                    // Paid on for the code in use, only its catalogue didn't load: it is asked for until it does.
+                    if fresh { codeFresh = true }
+                    unread = catalogue.source
+                    unreadSince = Date().timeIntervalSince1970
+                    if asked, case .subscribe = sheet { sheet = nil }
+                    return true
+                }
+                if fresh { codeFresh = true }
+                // Paid on for the code in use: calls and downloads through its tunnel go on.
+                signedIn(f.source, f, restart: f.source != catalogue.source)
                 if case .subscribe = sheet { sheet = nil }
                 return true
             }
+            subscription.listen()
         }
         .onChange(of: catalogue.present, initial: true) {
             WidgetShared.access = catalogue.present
@@ -207,13 +273,14 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -push more|log|paths|reach|sites and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
+                // -push more|log|paths|reach|sites|check and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
                 switch UserDefaults.standard.string(forKey: "push") {
                 case "more": pushed = [.more]
                 case "log": pushed = [.more, .log]
                 case "paths": pushed = [.paths]
                 case "reach": pushed = [.more, .reach]
                 case "sites": pushed = [.more, .direct]
+                case "check": pushed = [.more, .check]
                 default: break
                 }
                 switch UserDefaults.standard.string(forKey: "sheet") {
@@ -233,7 +300,11 @@ struct RootView: View {
         #if DEBUG
             if RoseDemo.on {
                 TimelineView(.periodic(from: .now, by: 2)) { t in
-            homeScreen(state: .on(proof: Proof(ok: true, bytes: 262_144, ms: 412, firstByteMs: 96, rail: "kilvater"), sinceMs: nowMs, fromSaved: false), status: RoseDemo.status(t.date), nowMs: nowMs)
+                    homeScreen(
+                        state: .on(
+                            proof: Proof(ok: true, bytes: 262_144, ms: 412, firstByteMs: 96, path: "demo-0", rail: "kilvater"), sinceMs: nowMs,
+                            fromSaved: false),
+                        status: RoseDemo.status(t.date), nowMs: nowMs)
                 }
             } else {
                 homeScreen(state: tunnel.state, status: tunnel.status, nowMs: nowMs)
@@ -243,16 +314,28 @@ struct RootView: View {
         #endif
     }
 
+    private func note(_ key: String) -> some View {
+        Text(L(key)).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            .multilineTextAlignment(.center).frame(maxWidth: .infinity).fixedSize(horizontal: false, vertical: true)
+    }
+
     private func homeScreen(state: TunnelState, status: CoreStatus, nowMs: Int64) -> some View {
         HomeScreen(
             state: state, status: status, progress: tunnel.progress, nowMs: nowMs,
             onConnect: connect, onStop: tunnel.disconnect,
             onPaths: { pushed = [.paths] }, onMore: { pushed = [.more] }
         ) {
+            if case .on(let proof, _, _) = state {
+                ConnectedDetails(proof: proof, status: status, own: shownOwn, seen: shownSeen) { pushed = [.more, .log] }
+            } else if codeFresh {
+                note("code_fresh")
+            }
+            if unread != nil { note("sub_unread") }
             if let sample = sampleAccount {
-                AccountCard(provider: sample, title: "Demo", code: nil, onInvite: { sheet = .invite($0) })
+                AccountCard(provider: sample, title: "Demo", code: nil, onSubscribe: { sheet = .subscribe })
             } else if catalogue.present {
-                AccountCard(provider: provider, title: catalogue.entries.first?.title ?? "", code: catalogue.code, onInvite: { sheet = .invite($0) })
+                AccountCard(
+                    provider: provider, title: catalogue.entries.first?.title ?? "", code: catalogue.code, onSubscribe: { sheet = .subscribe })
             } else {
                 RowPanel { LinkRow(symbol: "key", title: L("code_title")) { sheet = .code("") } }
             }
@@ -260,14 +343,19 @@ struct RootView: View {
         .background(Palette.surface.ignoresSafeArea())
     }
 
+    /// The two addresses of the screen; made up, out of the ranges kept for examples, with the made-up account.
+    private var shownOwn: Addresses.Seen? { sampleAccount == nil ? addresses.own : .init(ip: "203.0.113.24", country: "US") }
+    private var shownSeen: Addresses.Seen? { sampleAccount == nil ? addresses.seen : .init(ip: "198.51.100.7", country: "NL") }
+
     /// What the subscription's provider said about the account, as the catalogue last brought it.
     private var provider: Provider? { sampleAccount ?? Provider(json: catalogue.entries.first?.provider ?? "") }
 
     /// The "More" page: the paths and the pages under it are pushed over it and come back to it.
     private var more: some View {
         MoreScreen(
-            status: tunnel.status, live: tunnel.state.live, source: catalogue.source ?? "", provider: provider,
-            coreVersion: tunnel.coreVersion,
+            status: tunnel.status, live: tunnel.state.live, canCheck: tunnel.down && !tunnel.state.working && !tunnel.state.live, signedIn: catalogue.present || tunnel.state != .off,
+            provider: provider, coreVersion: tunnel.coreVersion,
+            onCheck: { pushed.append(.check) },
             onPaths: { pushed.append(.paths) }, onFairway: { fairwayOpen = true },
             onReach: { pushed.append(.reach) }, onDirect: { pushed.append(.direct) },
             onRules: { sheet = .rules }, onTraffic: { sheet = .traffic },
@@ -294,27 +382,44 @@ struct RootView: View {
     /// The account was deleted on Orden's server: the tunnel and its configuration go, the code is forgotten, and the
     /// app is back at its first screen.
     private func accountDeleted() async {
-        await tunnel.forget()
+        // What was saved goes first: stopping the tunnel takes seconds, and the app may be closed meanwhile.
+        subscription.accountDeleted()
         catalogue.clear()
+        check.forget()
+        codeFresh = false
+        unread = nil
         pushed = []
         sheet = nil
+        await tunnel.forget()
     }
 
-    /// A code entered or bought was taken: it replaces the one before, and a running tunnel restarts with it.
-    private func signedIn(_ source: String, _ fetched: Fetched) {
+    /// A code entered or bought was taken: it replaces the one before, and a running tunnel restarts with it. Without
+    /// `restart` one that carries traffic is left alone: it fetches the changes of its catalogue by itself.
+    private func signedIn(_ source: String, _ fetched: Fetched, restart: Bool = true) {
+        if !catalogue.present {
+            // The first screen's pages and its check of the guest's routes are over.
+            pushed = []
+            check.forget()
+        }
         catalogue.save(source: source, fetched: fetched)
+        subscription.signedIn()
         providerAt = Date()
-        cataloguesChanged()
+        unread = nil
+        if restart || !tunnel.state.isOn { cataloguesChanged() }
     }
 
     /// The provider's details for the subscription card, fetched again at most every 15 minutes the app is in use.
     private func refreshProvider() {
         guard let source = catalogue.source, !source.isEmpty, Date().timeIntervalSince(providerAt) > 15 * 60 else { return }
         providerAt = Date()
-        Task {
-            let f = await CoreBridge.importCatalogue(source)
-            if f.ok { catalogue.providerFetched(source: source, provider: f.provider) }
-        }
+        Task { await fetchProvider(source) }
+    }
+
+    private func fetchProvider(_ source: String) async {
+        let f = await CoreBridge.importCatalogue(source)
+        if f.ok { catalogue.providerFetched(source: source, provider: f.provider) }
+        let justPaid = Date().timeIntervalSince1970 - unreadSince < 300
+        if unread == source, SubscriptionStore.settled(source, f, justPaid: justPaid) { unread = nil }
     }
 
     /// A running tunnel takes changed catalogues or direct sites by restarting; a stopped one keeps them for its
@@ -366,6 +471,8 @@ struct FarvaterApp: App {
     @State private var subscription = SubscriptionStore()
     @State private var rules = RulesStore()
     @State private var direct = DirectStore()
+    @State private var check = RouteCheck()
+    @State private var addresses = Addresses()
 
     var body: some Scene {
         WindowGroup {
@@ -375,7 +482,8 @@ struct FarvaterApp: App {
                 .environment(subscription)
                 .environment(rules)
                 .environment(direct)
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .environment(check)
+                .environment(addresses)
         }
     }
 }

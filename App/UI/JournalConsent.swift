@@ -67,17 +67,16 @@ import SwiftUI
         }
     }
 
-    /// The journal's words, in the app's language. They live here and not in Localizable.xcstrings, so the App Store
-    /// build, which has no journal, carries no word of it either.
+    /// The journal's words, in the app's language, kept beside the only screens that use them.
     func J(_ key: String) -> String {
         (Bundle.main.preferredLocalizations.first == "ru" ? journalRu : journalEn)[key] ?? key
     }
 
     private let journalEn = [
         "title": "Connection journal for Orden",
-        "what": "So that Orden’s support can see how your connection works, Farvater One can send Orden a technical journal: when the tunnel came up or failed to, which path (Orden server and protocol) carried traffic and how many bytes went through each, when a path was blocked and how, the network type (Wi-Fi or mobile) and, if the tunnel crashed, where in its code. The journal is tied to your Orden subscription code.",
+        "what": "So that Orden’s support can see how your connection works, Farvater One can send Orden a technical journal: when the tunnel came up or failed to, which route (Orden server and protocol) carried traffic and how many bytes went through each, when a route was blocked and how, the network type (Wi-Fi or mobile) and, if the tunnel crashed, where in its code. The journal is tied to your Orden subscription code.",
         "never": "Never sent: the sites and addresses you open, the contents of your traffic, which Wi-Fi you are on, your contacts or location.",
-        "where": "The journal goes only to Orden, a service of the same owner as Farvater One. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer on the main screen at any time.",
+        "where": "The journal goes only to Orden, a service of the same owner as Farvater One. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer at any time in More, under Help.",
         "allow": "Allow",
         "deny": "Don’t send",
         "row_on": "Journal for Orden: on",
@@ -88,7 +87,7 @@ import SwiftUI
         "title": "Журнал подключения для Orden",
         "what": "Чтобы поддержка Orden могла разобраться, если связь плохая, Farvater One может отправлять ей технический журнал. В нём: когда VPN включился или не смог, какой путь (сервер Orden и протокол) вёз трафик и сколько через него прошло, когда и как путь блокировали, тип сети (Wi-Fi или мобильная), а если туннель упал, то в каком месте кода. Журнал привязан к коду вашей подписки Orden.",
         "never": "Что в журнал не попадает никогда: сайты и адреса, которые вы открываете, содержимое трафика, имя вашей сети Wi-Fi, контакты и местоположение.",
-        "where": "Журнал получает только Orden, у него тот же владелец, что и у Farvater One. Журнал никому не продаётся и не передаётся, хранится 30 дней. Если откажетесь, всё будет работать так же. Передумать можно в любой момент на главном экране.",
+        "where": "Журнал получает только Orden, у него тот же владелец, что и у Farvater One. Журнал никому не продаётся и не передаётся, хранится 30 дней. Если откажетесь, всё будет работать так же. Ответ можно поменять в любой момент: «Ещё», раздел «Помощь».",
         "allow": "Разрешить",
         "deny": "Не отправлять",
         "row_on": "Журнал для Orden: включён",

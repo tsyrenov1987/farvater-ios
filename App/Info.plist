@@ -42,8 +42,6 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Farvater One asks for Face ID before it shows your access key.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Geologica.ttf</string>

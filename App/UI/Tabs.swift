@@ -39,9 +39,13 @@ struct DirectScreen: View {
 struct MoreScreen: View {
     let status: CoreStatus
     let live: Bool
-    let source: String
+    /// No tunnel is up or coming up: the check runs outside it, and with the VPN on would measure the VPN.
+    let canCheck: Bool
+    /// An access code is in: before that there is no connection to set up, and the page is the ways in and the help.
+    let signedIn: Bool
     let provider: Provider?
     let coreVersion: String
+    let onCheck: () -> Void
     let onPaths: () -> Void
     let onFairway: () -> Void
     let onReach: () -> Void
@@ -63,29 +67,37 @@ struct MoreScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                GroupLabel(L("more_connection"))
-                RowPanel {
-                    LinkRow(symbol: "arrow.triangle.branch", title: L("tab_paths"), detail: live && !status.paths.isEmpty ? pathsAndRails(status) : nil, action: onPaths)
-                    if live {
+                if signedIn {
+                    GroupLabel(L("more_connection"))
+                    RowPanel {
+                        if canCheck {
+                            LinkRow(symbol: "scope", title: L("check_button"), action: onCheck)
+                            RowDivider()
+                        }
+                        LinkRow(symbol: "arrow.triangle.branch", title: L("tab_paths"), detail: live && !status.paths.isEmpty ? pathsAndRails(status) : nil, action: onPaths)
+                        if live {
+                            RowDivider()
+                            LinkRow(symbol: "point.topleft.down.to.point.bottomright.curvepath", title: L("fairway"), action: onFairway)
+                        }
                         RowDivider()
-                        LinkRow(symbol: "point.topleft.down.to.point.bottomright.curvepath", title: L("fairway"), action: onFairway)
+                        LinkRow(symbol: "checkmark.circle", title: L("reach_title"), action: onReach)
+                        RowDivider()
+                        LinkRow(symbol: "globe", title: L("direct"), action: onDirect)
+                        RowDivider()
+                        LinkRow(symbol: "dot.radiowaves.left.and.right", title: L("rules"), action: onRules)
+                        RowDivider()
+                        LinkRow(symbol: "chart.bar.xaxis", title: L("traffic_title"), action: onTraffic)
                     }
-                    RowDivider()
-                    LinkRow(symbol: "checkmark.circle", title: L("reach_title"), action: onReach)
-                    RowDivider()
-                    LinkRow(symbol: "globe", title: L("direct"), action: onDirect)
-                    RowDivider()
-                    LinkRow(symbol: "dot.radiowaves.left.and.right", title: L("rules"), action: onRules)
-                    RowDivider()
-                    LinkRow(symbol: "chart.bar.xaxis", title: L("traffic_title"), action: onTraffic)
                 }
                 GroupLabel(L("more_account"))
-                AccountMore(source: source, provider: provider, onCode: onCode, onSubscribe: onSubscribe, onDeleted: onDeleted)
+                AccountMore(provider: provider, onCode: onCode, onSubscribe: onSubscribe, onDeleted: onDeleted)
                 GroupLabel(L("more_help"))
                 RowPanel {
                     LinkRow(symbol: "info.circle", title: L("how_it_works"), action: onHow)
-                    RowDivider()
-                    LinkRow(symbol: "receipt", title: L("tab_log"), action: onLog)
+                    if signedIn {
+                        RowDivider()
+                        LinkRow(symbol: "receipt", title: L("tab_log"), action: onLog)
+                    }
                     #if ORDEN_CODE
                         if JournalConsent.applies(catalogue.entries.map(\.source)) {
                             RowDivider()
@@ -147,6 +159,7 @@ struct BackBar: View {
         }
         .padding(.horizontal, 8)
         .frame(minHeight: 52)
+        .barTextSize()
         .background(Palette.surface)
     }
 }

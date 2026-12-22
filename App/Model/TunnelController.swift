@@ -48,6 +48,9 @@ final class TunnelController {
             #endif
         }
     }
+    /// iOS itself says no tunnel is up. `state` is off sooner: from the launch until the configuration is read, and
+    /// from the tap of Disconnect until the tunnel is gone.
+    private(set) var down = false
     private(set) var status = CoreStatus.empty
     private(set) var progress = Progress.none
     private(set) var coreVersion = ""
@@ -60,13 +63,21 @@ final class TunnelController {
     nonisolated static let silenceLimit: TimeInterval = 6
 
     private var manager: NETunnelProviderManager?
-    /// Reading the saved configuration; connecting waits for it, or it would add a second one.
+    /// Reading the saved configuration; connecting waits for it, or it would add a second one. nil once a reading
+    /// failed: whoever needs the configuration next starts another.
     private var loading: Task<Void, Never>?
+    private var loaded = false
+    /// The one configuration is changed by one piece of work at a time.
+    private let turns = Turns()
     private var poller: Task<Void, Never>?
     private var lastAnswer = Date.distantPast
     /// When the app last asked; a long gap means it was suspended in the background.
     private var lastAsk = Date.distantPast
     private var userStopped = false
+    /// A Connect is under way and has not asked iOS for the tunnel yet: an end reported meanwhile is the old one's.
+    private var raising = false
+    /// A Disconnect is under way: whatever iOS reports meanwhile, the state stays off.
+    private var stopping = false
     /// Whether this app session saw the tunnel start, so a later stop is worth explaining.
     private var sawStart = false
 
@@ -78,23 +89,49 @@ final class TunnelController {
     }
 
     private func load() async {
-        let all = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
+        // Preferences that did not open are no "none saved": the tunnel may be up, so it is asked again.
+        var read = try? await NETunnelProviderManager.loadAllFromPreferences()
+        for _ in 0..<3 where read == nil {
+            try? await Task.sleep(for: .seconds(1))
+            read = try? await NETunnelProviderManager.loadAllFromPreferences()
+        }
+        var all = read ?? []
+        if read != nil, UserDefaults.standard.bool(forKey: Self.forgetKey) { all = await removed(all) }
         #if DEBUG
             let onDemand = all.first.map { "\($0.isOnDemandEnabled) \($0.onDemandRules?.count ?? 0)" } ?? ""
             DebugLog.write(["ev": "configs", "n": all.count, "on_demand": onDemand])
         #endif
         // One configuration only: extra copies would make iOS juggle profiles. The one carrying a tunnel
         // stays; removing it would stop the tunnel.
-        let idle = { (m: NETunnelProviderManager) in [.disconnected, .invalid].contains(m.connection.status) }
-        manager = all.first { !idle($0) } ?? all.first
-        for extra in all where extra !== manager && idle(extra) { try? await extra.removeFromPreferences() }
+        manager = all.first { !Self.isDown($0) } ?? all.first
+        for extra in all where extra !== manager && Self.isDown(extra) { try? await extra.removeFromPreferences() }
+        loaded = read != nil
+        if !loaded { loading = nil }
         statusChanged()
     }
+
+    /// Finishes `forget` where it could not reach the configuration; the ones iOS would not remove are returned.
+    private func removed(_ all: [NETunnelProviderManager]) async -> [NETunnelProviderManager] {
+        var left: [NETunnelProviderManager] = []
+        for m in all {
+            m.connection.stopVPNTunnel()
+            do { try await m.removeFromPreferences() } catch { left.append(m) }
+        }
+        if left.isEmpty { UserDefaults.standard.removeObject(forKey: Self.forgetKey) }
+        return left
+    }
+
+    private static let forgetKey = "vpn.forget"
 
     /// The configuration as saved now: the Shortcuts actions change it from outside, and iOS refuses to save
     /// a stale copy.
     private func fresh() async -> NETunnelProviderManager? {
-        await loading?.value
+        // One that did not open at the launch gets another try.
+        for _ in 0..<2 where !loaded {
+            let reading = loading ?? Task { await load() }
+            loading = reading
+            await reading.value
+        }
         guard let m = manager else { return nil }
         try? await m.loadFromPreferences()
         return m
@@ -106,19 +143,26 @@ final class TunnelController {
         #if DEBUG
             DebugLog.write(["t": Self.nowMs, "ev": "connect", "catalogues": catalogues.count, "rules": rules.count])
         #endif
+        let wish = turns.wish()
+        (raising, stopping) = (true, false)
+        state = .loading
+        await turns.run {
+            await self.raise(catalogues: catalogues, direct: direct, rules: rules, wish: wish)
+            if self.turns.stands(wish) { self.raising = false }
+        }
+    }
+
+    /// Gives up as soon as a Disconnect, another Connect or the account's deletion came after it.
+    private func raise(catalogues: [CatalogueEntry], direct: [String], rules: [NEOnDemandRule], wish: Int) async {
+        guard turns.stands(wish) else { return }
         let current = await fresh()
-        // A running tunnel takes a new catalogue by restarting: stop it first. With auto-connect on, iOS would
-        // bring the old configuration straight back, so its rules rest until the new one is saved.
-        if let m = current, [.connecting, .connected, .reasserting].contains(m.connection.status) {
+        guard turns.stands(wish) else { return }
+        // A running tunnel takes a new catalogue by restarting: stop it first. One still going down goes first too, or
+        // its end would pass for the new one's.
+        if let m = current, !Self.isDown(m) {
             userStopped = true
-            if m.isOnDemandEnabled {
-                m.isOnDemandEnabled = false
-                try? await m.saveToPreferences()
-            }
-            m.connection.stopVPNTunnel()
-            for _ in 0..<50 where ![.disconnected, .invalid].contains(m.connection.status) {
-                try? await Task.sleep(for: .milliseconds(100))
-            }
+            await halt(m)
+            guard turns.stands(wish) else { return }
         }
         userStopped = false
         state = .loading
@@ -137,46 +181,94 @@ final class TunnelController {
             try await m.saveToPreferences()
             try await m.loadFromPreferences()
             manager = m
+            loaded = true
+            // What came after this Connect finds the configuration here and stops it, auto-connect with it.
+            guard turns.stands(wish) else { return }
+            UserDefaults.standard.removeObject(forKey: Self.forgetKey)
             sawStart = true
             // With auto-connect on, iOS may already be starting it from the rules.
             if ![.connecting, .connected].contains(m.connection.status) { try m.connection.startVPNTunnel() }
         } catch {
-            state = .failed(.permission, detail: error.localizedDescription)
+            if turns.stands(wish) { state = .failed(.permission, detail: error.localizedDescription) }
         }
     }
 
-    /// With auto-connect on, iOS would start the tunnel again at once: the rules rest until the next Connect.
     func disconnect() {
+        let wish = turns.wish()
+        (raising, stopping) = (false, true)
         userStopped = true
         state = .off
+        // At once, whatever the turn before is waiting for; auto-connect would bring it back, so it is put to rest first.
+        if let m = manager, (m.onDemandRules ?? []).isEmpty { m.connection.stopVPNTunnel() }
         Task {
-            guard let m = await fresh() else { return }
-            if m.isOnDemandEnabled {
-                m.isOnDemandEnabled = false
-                try? await m.saveToPreferences()
+            await turns.run {
+                if let m = await self.fresh() { await self.halt(m) }
+                self.stopped(wish)
             }
-            m.connection.stopVPNTunnel()
         }
     }
 
-    /// The account was deleted: the tunnel stops and its configuration leaves iOS Settings, auto-connect with it.
+    /// The Disconnect is done. With the tunnel down, one started from outside the app after this is not the one that was
+    /// stopped; one brought up again meanwhile is shown as it is.
+    private func stopped(_ wish: Int) {
+        guard turns.stands(wish) else { return }
+        stopping = false
+        guard let m = manager, !Self.isDown(m) else {
+            (userStopped, sawStart) = (false, false)
+            state = .off
+            return
+        }
+        statusChanged()
+    }
+
+    /// Stops the tunnel and waits for its end. With auto-connect on, iOS would start it again at once: the rules rest
+    /// until the next Connect.
+    private func halt(_ m: NETunnelProviderManager) async {
+        if m.isOnDemandEnabled {
+            m.isOnDemandEnabled = false
+            try? await m.saveToPreferences()
+        }
+        m.connection.stopVPNTunnel()
+        for _ in 0..<50 where !Self.isDown(m) { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
+    private static func isDown(_ m: NETunnelProviderManager) -> Bool {
+        [.disconnected, .invalid].contains(m.connection.status)
+    }
+
+    /// The account was deleted: the tunnel stops and its configuration leaves iOS Settings, auto-connect with it. What
+    /// iOS would not do now is done when the app next reads the configuration.
     func forget() async {
+        let wish = turns.wish()
+        (raising, stopping) = (false, true)
         userStopped = true
         state = .off
-        guard let m = await fresh() else { return }
-        m.isOnDemandEnabled = false
-        m.connection.stopVPNTunnel()
-        for _ in 0..<50 where ![.disconnected, .invalid].contains(m.connection.status) {
-            try? await Task.sleep(for: .milliseconds(100))
+        UserDefaults.standard.set(true, forKey: Self.forgetKey)
+        await turns.run {
+            await self.takeAway()
+            self.stopped(wish)
         }
-        try? await m.removeFromPreferences()
-        manager = nil
+    }
+
+    private func takeAway() async {
+        guard let m = await fresh() else {
+            if loaded { UserDefaults.standard.removeObject(forKey: Self.forgetKey) }
+            down = loaded
+            return
+        }
+        await halt(m)
+        manager = await removed([m]).first
+        down = manager.map(Self.isDown) ?? true
     }
 
     /// The auto-connect rules changed, or Pro went away: saved into the configuration at once, so iOS follows
     /// them with the app closed. Rules paused by Disconnect stay paused until Connect. Before the first
     /// connection there is no configuration; Connect saves them.
     func setOnDemand(_ rules: [NEOnDemandRule]) async {
+        await turns.run { await self.save(rules) }
+    }
+
+    private func save(_ rules: [NEOnDemandRule]) async {
         guard let m = await fresh() else { return }
         let paused = !m.isOnDemandEnabled && !(m.onDemandRules ?? []).isEmpty
         if rules.isEmpty && (m.onDemandRules ?? []).isEmpty && !m.isOnDemandEnabled { return }
@@ -188,6 +280,10 @@ final class TunnelController {
     /// Catalogues or direct sites changed while the tunnel is down: with auto-connect on, or from iOS's own VPN
     /// switch, it may start at any moment, so the saved configuration takes them at once.
     func setCatalogues(_ catalogues: [CatalogueEntry], direct: [String]) async {
+        await turns.run { await self.save(catalogues, direct: direct) }
+    }
+
+    private func save(_ catalogues: [CatalogueEntry], direct: [String]) async {
         guard let m = await fresh(), let proto = m.protocolConfiguration as? NETunnelProviderProtocol else { return }
         let conf = Self.configuration(catalogues, direct: direct)
         if NSDictionary(dictionary: proto.providerConfiguration ?? [:]).isEqual(to: conf) { return }
@@ -218,7 +314,15 @@ final class TunnelController {
     }
 
     private func statusChanged() {
-        switch manager?.connection.status ?? .invalid {
+        down = loaded && [.disconnected, .invalid].contains(manager?.connection.status ?? .invalid)
+        if stopping {
+            stopPolling()
+            return
+        }
+        let tunnel = manager?.connection.status ?? .invalid
+        // Up again after a Disconnect whose end was not seen: this one was not asked to go.
+        if !raising, [.connecting, .reasserting, .connected].contains(tunnel) { userStopped = false }
+        switch tunnel {
         case .connecting, .reasserting:
             if !state.working { state = .loading }
             sawStart = true
@@ -232,6 +336,7 @@ final class TunnelController {
             break
         case .disconnected, .invalid:
             stopPolling()
+            if raising { return }
             if userStopped || !sawStart {
                 let asked = userStopped
                 userStopped = false
@@ -240,18 +345,21 @@ final class TunnelController {
                 return
             }
             sawStart = false
-            Task { await explainStop() }
+            let wish = turns.newest
+            Task { await explainStop(wish) }
         @unknown default:
             break
         }
     }
 
-    /// Why the tunnel went down without being asked to: the extension's own error, read back from iOS.
-    private func explainStop() async {
-        guard let connection = manager?.connection else { return }
+    /// Why the tunnel went down without being asked to: the extension's own error, read back from iOS. Not shown once
+    /// something newer than `wish` was asked for, or iOS has started the tunnel again.
+    private func explainStop(_ wish: Int) async {
+        guard let m = manager else { return }
+        var stands: Bool { turns.stands(wish) && Self.isDown(m) }
         do {
-            try await connection.fetchLastDisconnectError()
-            state = .off
+            try await m.connection.fetchLastDisconnectError()
+            if stands { state = .off }
         } catch let e as NSError {
             #if DEBUG
                 let u = e.userInfo[NSUnderlyingErrorKey] as? NSError
@@ -261,9 +369,10 @@ final class TunnelController {
                 ])
             #endif
             if e.domain == TunnelIPC.errorDomain {
+                guard stands else { return }
                 state = e.code == TunnelIPC.stoppedCode ? .off : .failed(FailReason(rawValue: e.code) ?? .tunnel, detail: e.localizedDescription)
             } else {
-                state = .failed(.tunnel, detail: "")
+                if stands { state = .failed(.tunnel, detail: "") }
                 noteLost(e)
             }
         }
@@ -323,7 +432,7 @@ final class TunnelController {
         if let data = await Self.send(session, TunnelIPC.request(op)) {
             lastAnswer = .now
             apply(JSONObject(data: data), full: op == .state)
-        } else if Self.silent(connected: session.status == .connected, lastAnswer: lastAnswer, now: .now) {
+        } else if !userStopped, Self.silent(connected: session.status == .connected, lastAnswer: lastAnswer, now: .now) {
             state = .silent
         }
     }
@@ -383,6 +492,11 @@ final class TunnelController {
                 return
             }
             state = .on(proof: proof, sinceMs: Self.nowMs, fromSaved: false)
+            Task.detached {
+                for page in ["https://www.gnu.org/", "https://www.debian.org/", "https://www.rfc-editor.org/", "https://www.gutenberg.org/"] {
+                    _ = Core.proveDelivery(page, timeoutMs: 10_000)
+                }
+            }
             while !Task.isCancelled {
                 status = CoreStatus(JSONObject(json: Core.screenStatusJSON()))
                 try? await Task.sleep(for: .seconds(2))
