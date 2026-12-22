@@ -65,7 +65,19 @@ enum WidgetShared {
         set { write(newValue, "traffic") }
     }
 
-    // The three share a keychain access group (`keychain-access-groups`, the team's own prefix): unlike an
+    /// The minutes nothing came through by day (`DayLog`'s JSON): the tunnel writes, the app reads.
+    static var days: Data? {
+        get { read("days") }
+        set { write(newValue, "days") }
+    }
+
+    /// What Orden's server answered about those days (`DayCredit`): whichever of the tunnel and the app asked writes it.
+    static var credit: Data? {
+        get { read("credit") }
+        set { write(newValue, "credit") }
+    }
+
+    // They share a keychain access group (`keychain-access-groups`, the team's own prefix): unlike an
     // App Group, it needs no registering with Apple. Readable after the first unlock, as the tunnel runs locked.
     private static let accessGroup = Bundle.main.object(forInfoDictionaryKey: "FarvaterKeychainGroup") as? String ?? ""
 

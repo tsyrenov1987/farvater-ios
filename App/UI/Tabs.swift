@@ -52,6 +52,7 @@ struct MoreScreen: View {
     let onDirect: () -> Void
     let onRules: () -> Void
     let onTraffic: () -> Void
+    let onDays: () -> Void
     let onCode: () -> Void
     let onSubscribe: () -> Void
     let onDeleted: () async -> Void
@@ -87,6 +88,12 @@ struct MoreScreen: View {
                         LinkRow(symbol: "dot.radiowaves.left.and.right", title: L("rules"), action: onRules)
                         RowDivider()
                         LinkRow(symbol: "chart.bar.xaxis", title: L("traffic_title"), action: onTraffic)
+                        #if ORDEN_CODE
+                            if JournalConsent.applies(catalogue.entries.map(\.source)) {
+                                RowDivider()
+                                LinkRow(symbol: "calendar", title: L("days_title"), detail: L("days_rule_head"), action: onDays)
+                            }
+                        #endif
                     }
                 }
                 GroupLabel(L("more_account"))

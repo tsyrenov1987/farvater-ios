@@ -136,7 +136,7 @@ struct TrafficSheet: View {
                 }
                 .frame(height: 120)
                 HStack {
-                    Text(Self.date(days[0].day))
+                    Text(Fmt.day(Int(days[0].day)))
                     Spacer()
                     Text(L("traffic_today", Fmt.bytes(days[days.count - 1].down + days[days.count - 1].up)))
                 }
@@ -149,14 +149,5 @@ struct TrafficSheet: View {
             await refresh()
             log = TrafficLog(json: WidgetShared.traffic)
         }
-    }
-
-    /// "22 Nov": the day is a count of days in the phone's zone, so it is written as a date in UTC.
-    private static func date(_ day: Int64) -> String {
-        let f = DateFormatter()
-        f.locale = Fmt.uiLocale
-        f.timeZone = TimeZone(identifier: "UTC")
-        f.setLocalizedDateFormatFromTemplate("d MMM")
-        return f.string(from: Date(timeIntervalSince1970: TimeInterval(day) * 86400))
     }
 }

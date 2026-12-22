@@ -41,6 +41,28 @@ enum Fmt {
         Date(timeIntervalSince1970: TimeInterval(ms) / 1000).formatted(date: .omitted, time: .shortened)
     }
 
+    /// "22 Nov" and the like for a day counted from 1970, whatever the zone it was counted in.
+    static func day(_ day: Int, _ template: String = "dMMM") -> String {
+        let f = DateFormatter()
+        f.locale = uiLocale
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.setLocalizedDateFormatFromTemplate(template)
+        return f.string(from: Date(timeIntervalSince1970: TimeInterval(day) * 86400))
+    }
+
+    /// "Mon", "Tue"…, from the day the phone's weeks start with.
+    static var weekdays: [String] {
+        var c = Calendar(identifier: .gregorian)
+        c.locale = uiLocale
+        let first = Calendar.current.firstWeekday - 1
+        return (0..<7).map { c.shortStandaloneWeekdaySymbols[(first + $0) % 7] }
+    }
+
+    /// "2 h 10 min"
+    static func minutes(_ n: Int) -> String {
+        Duration.seconds(n * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated).locale(uiLocale))
+    }
+
     /// "Delivered 256 KB in 0.9 s via Hysteria 2"
     static func proofLine(_ p: Proof) -> String { L("proof_line", bytes(p.bytes), millis(p.ms), railNames[p.rail] ?? p.rail) }
 }

@@ -79,7 +79,7 @@ private enum RoseDemo {
 #endif
 
 /// `check` and `checked`: the check of the network and all its routes.
-private enum Pushed: Hashable { case more, log, paths, reach, direct, check, checked }
+private enum Pushed: Hashable { case more, log, paths, reach, direct, days, check, checked }
 
 private enum Sheet: Identifiable {
     /// `code`: the text the sign-in sheet starts with; `auto`: check it at once (a one-tap link from the bot or the site).
@@ -121,6 +121,11 @@ struct RootView: View {
     /// Kept, as the app may be closed before it does.
     @AppStorage("unread") private var unread: String?
     @AppStorage("unreadSince") private var unreadSince = 0.0
+    #if ORDEN_CODE
+        /// What Orden said about the days the VPN was silent, and the last one given back that was seen in the calendar.
+        @State private var credit = DayCredit(json: WidgetShared.credit)
+        @AppStorage("daysSeen") private var daysSeen = ""
+    #endif
 
     var body: some View {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
@@ -152,6 +157,11 @@ struct RootView: View {
                         ReachScreen(on: tunnel.state.isOn || reachForced).backBar(L("reach_title"))
                     case .direct:
                         DirectScreen(apply: cataloguesChanged).backBar(L("direct"))
+                    case .days:
+                        #if ORDEN_CODE
+                            DaysScreen(credit: credit, note: tunnel.noteTraffic) { await syncDays(anyway: true) }.backBar(L("days_title"))
+                                .onChange(of: credit, initial: true) { daysSeen = max(daysSeen, credit.lastGiven) }
+                        #endif
                     case .check:
                         CheckScreen(
                             saved: catalogue.entries.first?.saved, onCode: { sheet = .code("") }, onSubscribe: { sheet = .subscribe },
@@ -191,7 +201,13 @@ struct RootView: View {
             FairwayScreen(fairway: fairway, sea: tunnel.state.isOn ? .on : .proving, onClose: { fairwayOpen = false })
         }
         // The card's details as of now: days and traffic change while the catalogue stays the same.
-        .onChange(of: scenePhase, initial: true) { if scenePhase == .active { refreshProvider() } }
+        .onChange(of: scenePhase, initial: true) {
+            guard scenePhase == .active else { return }
+            refreshProvider()
+            #if ORDEN_CODE
+                Task { await syncDays() }
+            #endif
+        }
         // The address sites see, asked anew when the tunnel comes up or goes down and when the app is opened.
         .task(id: [String(catalogue.present), String(scenePhase == .active), String(tunnel.state.isOn), String(tunnel.down), tunnel.status.leader, addresses.network]) {
             guard catalogue.present, scenePhase == .active else { return }
@@ -273,13 +289,14 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -push more|log|paths|reach|sites|check and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
+                // -push more|log|paths|reach|sites|days|check and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
                 switch UserDefaults.standard.string(forKey: "push") {
                 case "more": pushed = [.more]
                 case "log": pushed = [.more, .log]
                 case "paths": pushed = [.paths]
                 case "reach": pushed = [.more, .reach]
                 case "sites": pushed = [.more, .direct]
+                case "days": pushed = [.more, .days]
                 case "check": pushed = [.more, .check]
                 default: break
                 }
@@ -331,6 +348,10 @@ struct RootView: View {
                 note("code_fresh")
             }
             if unread != nil { note("sub_unread") }
+            #if ORDEN_CODE
+                let news = DayCalendar.news(credit, seen: daysSeen)
+                if !news.isEmpty { DaysNews(days: news) { pushed = [.more, .days] } }
+            #endif
             if let sample = sampleAccount {
                 AccountCard(provider: sample, title: "Demo", code: nil, onSubscribe: { sheet = .subscribe })
             } else if catalogue.present {
@@ -358,7 +379,7 @@ struct RootView: View {
             onCheck: { pushed.append(.check) },
             onPaths: { pushed.append(.paths) }, onFairway: { fairwayOpen = true },
             onReach: { pushed.append(.reach) }, onDirect: { pushed.append(.direct) },
-            onRules: { sheet = .rules }, onTraffic: { sheet = .traffic },
+            onRules: { sheet = .rules }, onTraffic: { sheet = .traffic }, onDays: { pushed.append(.days) },
             onCode: { sheet = .code(catalogue.code ?? "") }, onSubscribe: { sheet = .subscribe },
             onDeleted: { await accountDeleted() },
             onHow: { sheet = .how }, onLog: { pushed.append(.log) }, onLicenses: { sheet = .licenses })
@@ -386,6 +407,10 @@ struct RootView: View {
         subscription.accountDeleted()
         catalogue.clear()
         check.forget()
+        #if ORDEN_CODE
+            WidgetShared.credit = nil
+            credit = DayCredit()
+        #endif
         codeFresh = false
         unread = nil
         pushed = []
@@ -406,7 +431,25 @@ struct RootView: View {
         providerAt = Date()
         unread = nil
         if restart || !tunnel.state.isOn { cataloguesChanged() }
+        #if ORDEN_CODE
+            Task { await syncDays() }
+        #endif
     }
+
+    #if ORDEN_CODE
+        /// Sends the days the server has not judged yet and takes its word; one given back made the term longer.
+        private func syncDays(anyway: Bool = false) async {
+            #if DEBUG
+                if DayDemo.on { return credit = DayDemo.credit }
+            #endif
+            guard let source = catalogue.source else { return }
+            await DayCredit.sync(catalogue.entries.map(\.source), anyway: anyway)
+            let now = DayCredit(json: WidgetShared.credit)
+            let more = now.lastGiven > credit.lastGiven
+            credit = now
+            if more { await fetchProvider(source) }
+        }
+    #endif
 
     /// The provider's details for the subscription card, fetched again at most every 15 minutes the app is in use.
     private func refreshProvider() {

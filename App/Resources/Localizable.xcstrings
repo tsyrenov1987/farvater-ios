@@ -1451,6 +1451,567 @@
         }
       }
     },
+    "days_breaks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interruptions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Были перебои"
+          }
+        }
+      }
+    },
+    "days_breaks_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under two hours without a connection, so the day isn’t given back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без связи меньше двух часов, такой день не возвращаем."
+          }
+        }
+      }
+    },
+    "days_caption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last 30 days, Moscow time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последние 30 дней, время московское"
+          }
+        }
+      }
+    },
+    "days_counting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a trial run: days are counted but not given back yet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас идёт проверка: дни считаем, но пока не возвращаем."
+          }
+        }
+      }
+    },
+    "days_given": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day given back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "День вернули"
+          }
+        }
+      }
+    },
+    "days_given_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your subscription now lasts a day longer."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписка стала на сутки длиннее."
+          }
+        }
+      }
+    },
+    "days_how": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once a minute the phone looks whether anything has answered through the VPN. Silence is counted in half hours in which the phone was awake, had internet of its own, tried at least five connections and got no answer. A day is counted by Moscow time."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раз в минуту телефон смотрит, пришёл ли через VPN хоть один ответ. Тишину считаем по полчаса: телефон не спал, свой интернет у него был, соединений пробовал не меньше пяти, и ни одно не ответило. Сутки берём московские."
+          }
+        }
+      }
+    },
+    "days_limits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 10 days in 30 are given back automatically; for more, write to support. Trial days don’t count. If you pay through the App Store, the charge date moves once three days have added up, or after half a year."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматически возвращаем до 10 дней за 30, про остальные напишите в поддержку. Пробный период не считается. Если платите через App Store, дату списания сдвинем, когда наберётся три дня или пройдёт полгода."
+          }
+        }
+      }
+    },
+    "days_news": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VPN didn’t work on %@. We gave the day back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ VPN не работал. День вернули"
+          }
+        }
+      }
+    },
+    "days_news_many": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VPN didn’t work on %@. We gave the days back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ VPN не работал. Дни вернули"
+          }
+        }
+      }
+    },
+    "days_none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No data"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет данных"
+          }
+        }
+      }
+    },
+    "days_none_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VPN was off, or the app wasn’t counting days yet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN был выключен, или приложение ещё не считало дни."
+          }
+        }
+      }
+    },
+    "days_off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone had no internet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У телефона не было интернета"
+          }
+        }
+      }
+    },
+    "days_on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN on, phone awake"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN включён, телефон не спит"
+          }
+        }
+      }
+    },
+    "days_privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden gets your code, the date and the times without a connection. No sites or addresses."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden получает ваш код, дату и промежутки без связи. Сайтов и адресов там нет."
+          }
+        }
+      }
+    },
+    "days_quiet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answers through the VPN"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без связи через VPN"
+          }
+        }
+      }
+    },
+    "days_rule": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the VPN gives no connection for two hours or more in a day, we extend your subscription by a day. You don’t need to ask."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если за день связи через VPN не было два часа и больше, мы продлеваем подписку на сутки. Просить об этом не нужно."
+          }
+        }
+      }
+    },
+    "days_rule_head": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No service, no charge"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не работал, не платишь"
+          }
+        }
+      }
+    },
+    "days_silent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN didn’t work"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN не работал"
+          }
+        }
+      }
+    },
+    "days_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дни"
+          }
+        }
+      }
+    },
+    "days_today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today, %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня, %@"
+          }
+        }
+      }
+    },
+    "days_wait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked by Orden yet. The phone will ask by itself."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden ещё не проверил этот день. Телефон спросит сам."
+          }
+        }
+      }
+    },
+    "days_why_cap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten days in thirty have already been given back. Write to support about this one."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За 30 дней уже вернули десять. Про этот день напишите в поддержку."
+          }
+        }
+      }
+    },
+    "days_why_counted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day is counted. For now we only count such days and don’t give them back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "День посчитан. Пока мы только считаем такие дни и не возвращаем их."
+          }
+        }
+      }
+    },
+    "days_why_date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden didn’t accept this day. If you disagree, write to support."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orden не принял этот день. Если не согласны, напишите в поддержку."
+          }
+        }
+      }
+    },
+    "days_why_expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The subscription had already ended."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписка к этому дню уже закончилась."
+          }
+        }
+      }
+    },
+    "days_why_forever": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your access has no end date, so there is nothing to extend."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У вашего доступа нет срока, продлевать нечего."
+          }
+        }
+      }
+    },
+    "days_why_free": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day fell in the trial, and trial days aren’t given back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "День пришёлся на пробный период, такие не возвращаем."
+          }
+        }
+      }
+    },
+    "days_why_off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access with this code is turned off."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ по этому коду выключен."
+          }
+        }
+      }
+    },
+    "days_why_other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this day the app was using another code."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этот день в приложении был другой код."
+          }
+        }
+      }
+    },
+    "days_why_paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access was paused because of torrents."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ стоял на паузе из-за торрентов."
+          }
+        }
+      }
+    },
+    "days_why_traffic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your code was carrying traffic during those hours, so the day wasn’t given back."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В эти часы через ваш код шёл трафик, поэтому день не вернули."
+          }
+        }
+      }
+    },
+    "days_worked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN worked"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN работал"
+          }
+        }
+      }
+    },
     "delete_busy": {
       "extractionState": "manual",
       "localizations": {
@@ -4277,6 +4838,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Код доступа к вашей подписке: %@. Если приложение не вошло с ним само, нажмите «У меня есть код»."
+          }
+        }
+      }
+    },
+    "sub_feature_days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection for two hours or more in a day? We add a day to your subscription, up to 10 days in 30"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связи не было два часа за день или дольше? Продлим подписку на сутки, до 10 дней за 30"
           }
         }
       }

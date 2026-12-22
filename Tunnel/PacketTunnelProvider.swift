@@ -66,6 +66,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         /// Orden's connection journal, when every catalogue is Orden's (`Journal`). Guarded by lock.
         private var journal: Journal?
         private var journalTimer: DispatchSourceTimer?
+        /// The count of the days nothing came through (`DayLog`), when every catalogue is Orden's. Used on daysQueue.
+        private var dayLog = DayLog()
+        private var daySaved = Date.distantPast
+        private var dayTimer: DispatchSourceTimer?
+        private let daysQueue = DispatchQueue(label: "app.farvater.tunnel.days")
     #endif
     #if DEBUG
         private var pressure: DispatchSourceMemoryPressure?
@@ -129,6 +134,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         switch op {
         case .traffic:
             noteTraffic()
+            #if ORDEN_CODE
+                daysQueue.sync { if dayTimer != nil { daysLook(save: true) } }
+            #endif
             out = [:]
         case .receipts:
             out = ["receipts": JSONObject.array(json: Core.receiptsJSON()).map(\.raw)]
@@ -272,6 +280,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         lock.withLock { toldNetwork = net }
         journalNetwork(net)
+        daysStart(catalogues.map(\.source))
         // The phone may have moved while the core was starting.
         networkChanged(paths.currentPath)
 
@@ -548,6 +557,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private func teardown(_ why: String) {
         breath.stop(why)
         noteTraffic()
+        daysStop()
         journalDown(why)
         watchdog?.cancel()
         watchdog = nil
@@ -773,6 +783,53 @@ extension PacketTunnelProvider {
             _ = sent.wait(timeout: .now() + 3)
         #endif
     }
+
+    /// Looks at the core once a minute from its start on, while it is still proving too: a VPN that cannot come up is
+    /// silent as well.
+    private func daysStart(_ sources: [String]) {
+        #if ORDEN_CODE
+            guard let auth = JournalEvents.auth(sources) else { return }
+            daysQueue.sync {
+                guard !isStopping else { return }
+                _ = DayCredit.kept(for: auth.value)
+                dayLog = DayLog(json: WidgetShared.days)
+                let timer = DispatchSource.makeTimerSource(queue: daysQueue)
+                timer.schedule(deadline: .now(), repeating: DayLog.every, leeway: .seconds(5))
+                timer.setEventHandler { [weak self] in
+                    guard let self, !self.isStopping else { return }
+                    self.daysLook()
+                    guard self.dayLog.days.values.contains(where: { $0.quietMinutes >= DayLog.credit }) else { return }
+                    Task.detached { await DayCredit.sync(sources) }
+                }
+                dayTimer = timer
+                timer.resume()
+            }
+        #endif
+    }
+
+    private func daysStop() {
+        #if ORDEN_CODE
+            daysQueue.sync {
+                guard let timer = dayTimer else { return }
+                timer.cancel()
+                dayTimer = nil
+                daysLook(save: true)
+            }
+        #endif
+    }
+
+    #if ORDEN_CODE
+        /// On daysQueue. A day that goes well is written down every five minutes, a silence at every look, and either
+        /// when the app asks.
+        private func daysLook(save: Bool = false) {
+            guard let look = Core.look() else { return }
+            let watched = dayLog.watching
+            dayLog.look(look)
+            guard save || watched || dayLog.watching || look.at.timeIntervalSince(daySaved) >= 300 else { return }
+            daySaved = look.at
+            WidgetShared.days = dayLog.json
+        }
+    #endif
 
     /// Why iOS stopped the tunnel, in the journal's words.
     private static func why(_ reason: NEProviderStopReason) -> String {

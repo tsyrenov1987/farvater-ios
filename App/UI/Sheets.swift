@@ -152,6 +152,9 @@ struct SubscribeSheet: View {
                 feature("point.3.connected.trianglepath.dotted", L("sub_feature_paths"))
                 feature("receipt", L("sub_feature_receipts"))
                 feature("gauge.with.dots.needle.67percent", L("sub_limits"))
+                #if ORDEN_CODE
+                    feature("calendar.badge.plus", L("sub_feature_days"))
+                #endif
             }
             DataNotice()
             if store.products.isEmpty {

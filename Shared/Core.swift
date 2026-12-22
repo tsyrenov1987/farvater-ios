@@ -191,6 +191,14 @@ enum Core {
         ])
     }
 
+    /// What the count of silent days looks at, once a minute (`DayLog`).
+    static func look() -> DayLog.Look? {
+        guard let r = lock.withLock({ run }) else { return nil }
+        let at = Date()
+        let heard = r.book.heard
+        return DayLog.Look(at: at, tries: heard.tries, answered: heard.at, network: r.fan.pilot.networkUpAt)
+    }
+
     /// The legs of a bond as the journal counts them; empty for any other path.
     private static func bondLegs(_ route: Engine.Route?) -> [[String: Any]] {
         guard let bond = route as? BondClient else { return [] }
@@ -425,6 +433,7 @@ private final class Run: @unchecked Sendable {
 
     private func watch(_ fan: Fan) {
         fan.pilot.witness = { [book] r in book.file(r) }
+        fan.heard = { [book] in book.hear() }
     }
 
     func attach(mtu: Int, output: @escaping ([Data]) -> Void) -> PacketStack {
@@ -485,6 +494,17 @@ private final class Gate: Route, @unchecked Sendable {
     func close() { lock.withLock { current }.close() }
 }
 
+extension Engine.Receipt {
+    /// The app asked and nothing came back, the destination's fault, the phone's sleep and a change of network left
+    /// out. With every path dead the pilot waives them ("netdown"), yet the app was asking.
+    var unheard: Bool {
+        if answer != nil || (ready != nil && !asked) || straddled || end == .refused { return false }
+        // The app gave up within a second: it may have been about to answer.
+        if end == .local && lasted < 1 { return false }
+        return waived.isEmpty || waived == "netdown"
+    }
+}
+
 /// The receipts as they are filed, for the screens and the journal: the latest few hundred and each path's counters.
 private final class Book: @unchecked Sendable {
     struct Entry {
@@ -515,6 +535,10 @@ private final class Book: @unchecked Sendable {
     /// Answered flows by the bytes that came down, on the steps of the volume ladder: cut by a reset, stalled, ended.
     private var vol: [String: [String: [Int]]] = [:]
     private(set) var slept = 0
+    /// For `DayLog`: connections that heard nothing back (`unheard`), and the last answer on any.
+    private var tries = 0, heardAt: Date?
+    var heard: (tries: Int, at: Date?) { lock.withLock { (tries, heardAt) } }
+    func hear() { lock.withLock { heardAt = Date() } }
     /// Under 4 KB, 12 KB, 28 KB, 256 KB, 4 MB, 32 MB, 128 MB, and beyond.
     private static let ladder = [4 << 10, 12 << 10, 28 << 10, 256 << 10, 4 << 20, 32 << 20, 128 << 20]
 
@@ -531,6 +555,7 @@ private final class Book: @unchecked Sendable {
                 if p.answers.count > 64 { p.answers.removeFirst() }
             }
             per[r.path] = p
+            if r.unheard { tries += 1 }
             if r.straddled { slept += 1 }
             if r.answer != nil, !r.straddled {
                 let kind = r.end == .reset ? "flow_reset" : (r.end == .timeout || r.end == .abandoned || r.stalls > 0 ? "flow_stall" : "flow_ended")
