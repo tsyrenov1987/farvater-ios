@@ -7,10 +7,13 @@
     /// `-killcore <seconds>` then stops the extension's core that much later, leaving its packet loop up:
     /// the watchdog must take the tunnel down. `-demo YES` runs the core in the app instead of connecting, for the
     /// simulator, and opens a few pages through it for the receipts. With no code signed in it takes the guest
-    /// catalogue of the check.
+    /// catalogue of the check. `-codeanswer "catalogue: HTTP 403: expired"` with `-sheet code` has the sign-in sheet take
+    /// that for the server's answer to the code.
     enum DebugHooks {
         /// SwiftUI reruns the view's task when iOS rebuilds the scene; the arguments act once per launch.
         @MainActor private static var ran = false
+
+        static var codeAnswer: Fetched? { UserDefaults.standard.string(forKey: "codeanswer").map { Fetched(error: $0) } }
 
         @MainActor
         static func run(

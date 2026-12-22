@@ -13,13 +13,15 @@ private var reachForced: Bool {
     #endif
 }
 
-/// -sampleaccount YES puts a made-up account under the compass (code DEMO-0000), for screenshots of its rows.
+/// -sampleaccount YES puts a made-up account under the compass (code DEMO-0000), for screenshots of its rows;
+/// with -sampleended YES its term is over.
 private var sampleAccount: Provider? {
     #if DEBUG
     guard UserDefaults.standard.bool(forKey: "sampleaccount") else { return nil }
     let gb: Int64 = 1 << 30
+    let left: Int64 = UserDefaults.standard.bool(forKey: "sampleended") ? -2 : 23
     return Provider(json: """
-        {"title":"Demo","expire":\(Int64(Date().timeIntervalSince1970) + 23 * 86_400),"support_url":"https://example.com",
+        {"title":"Demo","expire":\(Int64(Date().timeIntervalSince1970) + left * 86_400),"support_url":"https://example.com",
         "code":"DEMO-0000",
         "month":{"used":\(38 * gb),"cap":\(300 * gb),"spent":false},"white":{"used":\(3 * gb),"cap":\(10 * gb),"spent":false}}
         """)
@@ -40,6 +42,7 @@ private var tabsForced: Bool {
 #if DEBUG
 /// -rosedemo YES: a made-up switchboard on the compass, for the simulator. Every two seconds the shares drift, every
 /// eight the lead passes on, one path in turn sits on the bench, and the leader and two others carry bytes.
+/// The log and the paths show it as it was when they were opened.
 private enum RoseDemo {
     static var on: Bool { UserDefaults.standard.bool(forKey: "rosedemo") }
 
@@ -149,9 +152,9 @@ struct RootView: View {
                     case .more:
                         more.backBar(L("more"))
                     case .log:
-                        JournalScreen(status: tunnel.status, nowMs: nowMs) { exportButton }.backBar(L("tab_log"))
+                        JournalScreen(status: shown.status, nowMs: nowMs) { exportButton }.backBar(L("tab_log"))
                     case .paths:
-                        PathsScreen(status: tunnel.status, live: tunnel.state.live, catalogue: catalogue, nowMs: nowMs)
+                        PathsScreen(status: shown.status, live: shown.live, catalogue: catalogue, nowMs: nowMs)
                             .backBar(L("tab_paths"))
                     case .reach:
                         ReachScreen(on: tunnel.state.isOn || reachForced).backBar(L("reach_title"))
@@ -301,7 +304,7 @@ struct RootView: View {
                 default: break
                 }
                 switch UserDefaults.standard.string(forKey: "sheet") {
-                case "code": sheet = .code(catalogue.code ?? "")
+                case "code": sheet = .code(catalogue.code ?? DebugHooks.codeAnswer.map { _ in "DEMO-0000" } ?? "", auto: DebugHooks.codeAnswer != nil)
                 case "subscribe": sheet = .subscribe
                 case "how": sheet = .how
                 case "licenses": sheet = .licenses
@@ -311,6 +314,14 @@ struct RootView: View {
                 }
             }
         #endif
+    }
+
+    /// What the log and the paths show.
+    private var shown: (status: CoreStatus, live: Bool) {
+        #if DEBUG
+            if RoseDemo.on { return (RoseDemo.status(Date()), true) }
+        #endif
+        return (tunnel.status, tunnel.state.live)
     }
 
     @ViewBuilder private func home(nowMs: Int64) -> some View {

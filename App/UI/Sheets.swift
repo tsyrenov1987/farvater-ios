@@ -83,7 +83,11 @@ struct CodeSheet: View {
     private func check() async {
         guard !source.isEmpty, !checking else { return }
         checking = true
-        let r = await CoreBridge.importCatalogue(source)
+        #if DEBUG
+            let r = if let answer = DebugHooks.codeAnswer { answer } else { await CoreBridge.importCatalogue(source) }
+        #else
+            let r = await CoreBridge.importCatalogue(source)
+        #endif
         checking = false
         if r.ok && r.paths > 0 {
             onSave(r.source, r)
