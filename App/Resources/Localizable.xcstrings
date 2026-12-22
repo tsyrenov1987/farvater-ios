@@ -1831,13 +1831,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ten days in thirty have already been given back. Write to support about this one."
+            "value": "Ten days have already been given back automatically. Write to support about this one."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "За 30 дней уже вернули десять. Про этот день напишите в поддержку."
+            "value": "Десять дней мы уже вернули автоматически. Про этот день напишите в поддержку."
           }
         }
       }
@@ -1974,6 +1974,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Доступ стоял на паузе из-за торрентов."
+          }
+        }
+      }
+    },
+    "days_why_refund": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were refunded for this period, so the day isn’t added."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За этот период вам вернули деньги, поэтому день не добавили."
           }
         }
       }

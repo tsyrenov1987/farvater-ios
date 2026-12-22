@@ -44,7 +44,7 @@
             (today - 7...today).filter { credit.word($0) == DayCredit.given && DayLog.name($0) > seen }
         }
 
-        private static let whys = ["counted", "traffic", "cap", "paused", "free", "expired", "forever", "off", DayCredit.other]
+        private static let whys = ["counted", "traffic", "cap", "paused", "free", "refund", "expired", "forever", "off", DayCredit.other]
 
         /// Why a silent day was not given back, or not yet: the text's key.
         static func why(_ word: String?) -> String {

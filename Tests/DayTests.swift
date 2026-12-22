@@ -284,7 +284,7 @@ struct DaysScreenTests {
     }
 
     @Test func everyWordOfTheServerHasItsText() {
-        for word in ["counted", "traffic", "cap", "paused", "free", "expired", "forever", "off", "short", "date", "other", "new-word", nil] {
+        for word in ["counted", "traffic", "cap", "paused", "free", "refund", "expired", "forever", "off", "short", "date", "other", "new-word", nil] {
             let key = DayCalendar.why(word)
             #expect(L(key) != key, "\(word ?? "nil")")
         }
