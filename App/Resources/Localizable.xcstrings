@@ -1984,13 +1984,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You were refunded for this period, so the day isn’t added."
+            "value": "You got a refund after this day, so the day isn’t added."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "За этот период вам вернули деньги, поэтому день не добавили."
+            "value": "После этого дня вам вернули деньги, поэтому день не добавили."
           }
         }
       }
