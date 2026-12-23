@@ -63,6 +63,14 @@ struct MoreScreen: View {
     @Environment(\.openURL) private var openURL
     #if ORDEN_CODE
         @State private var consent = JournalConsent.shared
+
+        /// Orden's subscription: its days without the VPN are counted.
+        private var daysCounted: Bool {
+            #if DEBUG
+                if DayDemo.on { return true }
+            #endif
+            return JournalConsent.applies(catalogue.entries.map(\.source))
+        }
     #endif
 
     var body: some View {
@@ -89,9 +97,9 @@ struct MoreScreen: View {
                         RowDivider()
                         LinkRow(symbol: "chart.bar.xaxis", title: L("traffic_title"), action: onTraffic)
                         #if ORDEN_CODE
-                            if JournalConsent.applies(catalogue.entries.map(\.source)) {
+                            if daysCounted {
                                 RowDivider()
-                                LinkRow(symbol: "calendar", title: L("days_title"), detail: L("days_rule_head"), action: onDays)
+                                LinkRow(symbol: "calendar", title: L("days_rule_head"), action: onDays)
                             }
                         #endif
                     }

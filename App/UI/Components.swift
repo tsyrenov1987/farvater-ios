@@ -22,18 +22,22 @@ struct RailTag: View {
             .foregroundStyle(Palette.onSurfaceVariant)
             .padding(.horizontal, 5).padding(.vertical, 2)
             .overlay(RoundedRectangle(cornerRadius: Radius.xs).strokeBorder(Palette.outline, lineWidth: 1))
+            // Next to a long name the name is cut, not the tag.
+            .layoutPriority(1)
     }
 }
 
-/// Side by side; at the accessibility text sizes, where the parts no longer fit next to each other, one under another.
+/// Side by side; from the text size where the parts no longer fit next to each other, one under another.
 struct StackingRow<Content: View>: View {
     var spacing: CGFloat = 8
+    var from = DynamicTypeSize.accessibility1
+    var centered = false
     @ViewBuilder let content: Content
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: spacing))
-        layout { content }.frame(maxWidth: .infinity, alignment: .leading)
+        let layout = typeSize >= from ? AnyLayout(VStackLayout(alignment: centered ? .center : .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: spacing))
+        layout { content }.frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }
 }
 
@@ -54,12 +58,13 @@ extension View {
 /// Delivered is a dot, a failure a hollow square: the shape tells them apart, not only the colour.
 struct Marker: View {
     let ok: Bool
+    var scale: CGFloat = 1
 
     var body: some View {
         if ok {
-            Circle().fill(Palette.success).frame(width: 8, height: 8)
+            Circle().fill(Palette.success).frame(width: 8 * scale, height: 8 * scale)
         } else {
-            RoundedRectangle(cornerRadius: 1.5).strokeBorder(Palette.error, lineWidth: 2).frame(width: 9, height: 9)
+            RoundedRectangle(cornerRadius: 1.5 * scale).strokeBorder(Palette.error, lineWidth: 2 * scale).frame(width: 9 * scale, height: 9 * scale)
         }
     }
 }
@@ -209,7 +214,7 @@ struct ReceiptRow: View {
                 }
                 .frame(width: 12)
                 StackingRow(spacing: 12) {
-                    HStack(spacing: 6) {
+                    StackingRow(spacing: 6, from: .xLarge) {
                         Text(receipt.dst).fv(.bodySmall).foregroundStyle(Palette.onSurface).truncationMode(.middle).oneLine()
                         if !rail.isEmpty { RailTag(rail: rail) }
                     }
@@ -273,7 +278,7 @@ struct PathCard: View {
         let share = path.servedShare
         VStack(alignment: .leading, spacing: 8) {
             StackingRow(spacing: 8) {
-                HStack(spacing: 8) {
+                StackingRow(spacing: 8, from: .xLarge) {
                     Text(path.label ?? L("path_n", index)).fv(.bodySmall).foregroundStyle(Palette.onSurface).oneLine()
                     RailTag(rail: path.rail)
                 }
@@ -312,6 +317,8 @@ struct Ticket: View {
     let firstByteMs: Int64
     let rail: String
     let host: String
+    /// The stub's height: the ticket tears under its head, however tall the text makes it.
+    @State private var stub: CGFloat = 18
 
     @ViewBuilder private var amount: some View {
         Text(Fmt.bytes(bytes)).fv(.metricLarge).foregroundStyle(Palette.onSurface)
@@ -319,13 +326,17 @@ struct Ticket: View {
     }
 
     var body: some View {
+        let tear = 16 + stub + 3
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Marker(ok: true)
-                Text(head.uppercased()).fv(.stateLabel).foregroundStyle(Palette.success).oneLine()
-                Spacer(minLength: 0)
+            StackingRow(from: .xLarge) {
+                HStack(spacing: 8) {
+                    Marker(ok: true)
+                    Text(head.uppercased()).fv(.stateLabel).foregroundStyle(Palette.success).oneLine()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 RailTag(rail: rail)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stub = $0 }
             .padding(.bottom, 2)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) { amount }
@@ -335,14 +346,14 @@ struct Ticket: View {
         }
         .padding(.horizontal, 20).padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.surfaceContainerLow, in: TicketShape(at: 0.3))
-        .overlay(TicketShape(at: 0.3).stroke(Palette.outline, lineWidth: 1))
+        .background(Palette.surfaceContainerLow, in: TicketShape(tear: tear))
+        .overlay(TicketShape(tear: tear).stroke(Palette.outline, lineWidth: 1))
         // The tear line between the stub and the body.
         .overlay {
             GeometryReader { g in
                 Path { p in
-                    p.move(to: CGPoint(x: 12, y: g.size.height * 0.3))
-                    p.addLine(to: CGPoint(x: g.size.width - 12, y: g.size.height * 0.3))
+                    p.move(to: CGPoint(x: 12, y: tear))
+                    p.addLine(to: CGPoint(x: g.size.width - 12, y: tear))
                 }
                 .stroke(Palette.outlineVariant, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
             }

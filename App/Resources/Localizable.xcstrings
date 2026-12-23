@@ -1213,19 +1213,70 @@
         }
       }
     },
-    "code_refused": {
+    "code_ended": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The code isn't working right now: its term is over or its limit is used up."
+            "value": "This code's term is over."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Код не работает: кончился срок или трафик."
+            "value": "Срок этого кода закончился."
+          }
+        }
+      }
+    },
+    "code_unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no such code, or it was turned off. Check the letters and digits."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Такого кода нет, или его отключили. Проверьте буквы и цифры."
+          }
+        }
+      }
+    },
+    "code_month_spent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code's traffic for the month is used up. The count starts again on the 1st."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Месячный трафик по этому коду закончился. Счётчик обнулится 1-го числа."
+          }
+        }
+      }
+    },
+    "code_day_spent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code's traffic for today is used up."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик по этому коду на сегодня закончился."
           }
         }
       }

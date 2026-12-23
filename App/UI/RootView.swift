@@ -183,7 +183,7 @@ struct RootView: View {
         .sheet(item: $sheet) { s in
             switch s {
             case .code(let initial, let auto):
-                CodeSheet(initial: initial, autoCheck: auto) { source, fetched in signedIn(source, fetched) }
+                CodeSheet(initial: initial, autoCheck: auto, onSubscribe: { sheet = .subscribe }) { source, fetched in signedIn(source, fetched) }
             case .subscribe:
                 SubscribeSheet { sheet = .code(subscription.lastCode ?? "") }
             case .how: HowItWorksSheet()
@@ -385,7 +385,7 @@ struct RootView: View {
     /// The "More" page: the paths and the pages under it are pushed over it and come back to it.
     private var more: some View {
         MoreScreen(
-            status: tunnel.status, live: tunnel.state.live, canCheck: tunnel.down && !tunnel.state.working && !tunnel.state.live, signedIn: catalogue.present || tunnel.state != .off,
+            status: tunnel.status, live: tunnel.state.live, canCheck: tunnel.down && !tunnel.state.working && !tunnel.state.live, signedIn: catalogue.present || tunnel.state != .off || sampleAccount != nil,
             provider: provider, coreVersion: tunnel.coreVersion,
             onCheck: { pushed.append(.check) },
             onPaths: { pushed.append(.paths) }, onFairway: { fairwayOpen = true },

@@ -76,7 +76,8 @@
                 VStack(alignment: .leading, spacing: 16) {
                     ScreenHead(L("days_title"), caption: L("days_caption"))
                     VStack(spacing: 0) {
-                        calendar.padding(.horizontal, 8).padding(.vertical, 10)
+                        // Seven numbers in a row: at the two largest sizes they would run into each other.
+                        calendar.dynamicTypeSize(...DynamicTypeSize.accessibility3).padding(.horizontal, 8).padding(.vertical, 10)
                         RowDivider()
                         details(shown).padding(14)
                     }
@@ -204,20 +205,25 @@
     /// A day's mark: a shape for each state, so that they differ without colour too.
     private struct DayMark: View {
         let state: DayState
+        /// The marks grow with the text, all alike, as far as a seventh of the screen's width lets them.
+        @ScaledMetric private var text = 1.0
 
         var body: some View {
+            let scale = min(text, 1.6)
             Group {
                 switch state {
-                case .worked: Marker(ok: true)
-                case .breaks: Image(systemName: "circle.lefthalf.filled").symbolFont(10, .semibold).foregroundStyle(Palette.tertiary)
-                case .silent: Marker(ok: false)
+                case .worked: Marker(ok: true, scale: scale)
+                case .breaks:
+                    Image(systemName: "circle.lefthalf.filled").resizable().fontWeight(.semibold)
+                        .frame(width: 11 * scale, height: 11 * scale).foregroundStyle(Palette.tertiary)
+                case .silent: Marker(ok: false, scale: scale)
                 case .given:
                     Text(verbatim: "+1").fv(.railTag).foregroundStyle(Palette.onPrimary).padding(.horizontal, 5)
                         .background(Palette.primary, in: Capsule()).barTextSize()
-                case .none: Rectangle().fill(Palette.outline).frame(width: 7, height: 1.5)
+                case .none: Rectangle().fill(Palette.outline).frame(width: 7 * scale, height: 1.5 * scale)
                 }
             }
-            .frame(minHeight: 14)
+            .frame(height: 14 * scale)
             .accessibilityHidden(true)
         }
     }

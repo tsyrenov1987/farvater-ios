@@ -94,12 +94,12 @@ struct CropMarks: Shape {
 /// A ticket's outline: notches cut into both sides where it tears off the roll.
 struct TicketShape: Shape {
     var notch: CGFloat = 7
-    /// Where the notches sit, from the top, as a share of the height.
-    var at: CGFloat = 0.5
+    /// How far from the top the notches sit.
+    let tear: CGFloat
     var radius: CGFloat = Radius.lg
 
     func path(in r: CGRect) -> Path {
-        let y = r.minY + r.height * at
+        let y = r.minY + tear
         var p = Path()
         p.move(to: CGPoint(x: r.minX + radius, y: r.minY))
         p.addLine(to: CGPoint(x: r.maxX - radius, y: r.minY))

@@ -53,7 +53,7 @@ enum OrdenMirror {
     }
 
     /// Orden's server refusing the code in words: the core puts the one-word body after the status (catalogue.refusalWord).
-    private static let refusal = #/HTTP 40[34]: (?:expired|revoked|monthly_limit|daily_limit)(?:"\))?$/#
+    private static let refusal = #/HTTP 40[34]: (expired|revoked|monthly_limit|daily_limit)(?:"\))?$/#
 
     /// Whether a failed fetch of the Orden link `source` is Orden's own refusal of the code: its term is over, it was
     /// revoked, or it ran into the month's or the day's limit. Every mirror is the same server and says the same, and a
@@ -61,7 +61,13 @@ enum OrdenMirror {
     /// retried the saved copy 1774 times in a week, never told why. Only the word counts, not the bare status: a
     /// firewall's or a hosting's 403 says nothing about the code; nor does any other provider's answer.
     static func refused(_ source: String, _ error: String) -> Bool {
-        path(source) != nil && error.trimmingCharacters(in: .whitespacesAndNewlines).firstMatch(of: refusal) != nil
+        refusalWord(source, error) != nil
+    }
+
+    /// The word of that refusal, nil when it is none. An unknown code is "revoked" too.
+    static func refusalWord(_ source: String, _ error: String) -> String? {
+        guard path(source) != nil else { return nil }
+        return error.trimmingCharacters(in: .whitespacesAndNewlines).firstMatch(of: refusal).map { String($0.1) }
     }
 
     /// Whether that refusal is for good: the term is over or the code was revoked. One at its month's or day's limit

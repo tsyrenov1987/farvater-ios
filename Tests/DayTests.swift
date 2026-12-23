@@ -236,25 +236,26 @@ struct DayCreditTests {
 }
 
 struct DaysScreenTests {
-    private func day(on: Int = 0, off: Int = 0, quiet: Int = 0) -> DayLog.Day {
+    private func day(on: Int = 0, off: Int = 0, quiet: Int = 0) throws -> DayLog.Day {
         let spans = quiet > 0 ? "[600,\(600 + quiet)]" : ""
-        return DayLog(json: Data(#"{"days":{"1":{"on":\#(on),"off":\#(off),"quiet":[\#(spans)]}}}"#.utf8)).days[1] ?? DayLog.Day()
+        let json = #"{"days":{"1":{"on":\#(on),"off":\#(off),"quiet":[\#(spans)]}},"half":{"parts":[],"tries":0}}"#
+        return try #require(DayLog(json: Data(json.utf8)).days[1])
     }
 
-    @Test func aDaysStateIsTheMinutesAndTheServersWord() {
-        #expect(DayState(day(on: 40_000), nil) == .worked)
-        #expect(DayState(day(on: 40_000, quiet: 119), nil) == .breaks)
-        #expect(DayState(day(on: 40_000, quiet: 120), nil) == .silent)
-        #expect(DayState(day(on: 40_000, quiet: 120), "counted") == .silent)
-        #expect(DayState(day(on: 40_000, quiet: 120), DayCredit.given) == .given)
+    @Test func aDaysStateIsTheMinutesAndTheServersWord() throws {
+        #expect(try DayState(day(on: 40_000), nil) == .worked)
+        #expect(try DayState(day(on: 40_000, quiet: 119), nil) == .breaks)
+        #expect(try DayState(day(on: 40_000, quiet: 120), nil) == .silent)
+        #expect(try DayState(day(on: 40_000, quiet: 120), "counted") == .silent)
+        #expect(try DayState(day(on: 40_000, quiet: 120), DayCredit.given) == .given)
         // The day was counted by another phone of the same code, or the app was put in again.
         #expect(DayState(nil, DayCredit.given) == .given)
         #expect(DayState(nil, "traffic") == .silent)
         // Without a record, or with the phone offline all day, nothing is claimed about the VPN.
         #expect(DayState(nil, nil) == .none)
         #expect(DayState(nil, DayCredit.other) == .none)
-        #expect(DayState(day(off: 3600), nil) == .none)
-        #expect(DayState(day(on: 40_000), DayCredit.other) == .worked)
+        #expect(try DayState(day(off: 3600), nil) == .none)
+        #expect(try DayState(day(on: 40_000), DayCredit.other) == .worked)
     }
 
     @Test func theCalendarHoldsThirtyDaysInWeeks() {

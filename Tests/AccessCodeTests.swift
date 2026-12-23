@@ -130,6 +130,14 @@ struct AccessCodeTests {
             #expect(OrdenMirror.refused(door, "transport(\"subscription: HTTP 403: \(word)\")"))
         }
         #expect(OrdenMirror.refused("https://viporden.online/sub/0123456789abcdef0123456789abcdef", "catalogue: HTTP 404: revoked"))
+        // Each word has its own text, and only a code that will not come back by itself offers a new subscription.
+        let texts = ["expired": "code_ended", "revoked": "code_unknown", "monthly_limit": "code_month_spent", "daily_limit": "code_day_spent"]
+        for (word, key) in texts {
+            let r = Fetched(error: "catalogue: HTTP 403: \(word)")
+            #expect(CodeSheet.problem(r) == L(key))
+            #expect(CodeSheet.ended(r) == !word.hasSuffix("_limit"))
+        }
+        #expect(!CodeSheet.ended(Fetched(error: "catalogue: HTTP 403")))
         // A bare status (an older core, a firewall's page), another word, another failure: the saved copy is still tried.
         for error in ["catalogue: HTTP 403", "catalogue: HTTP 404", "catalogue: HTTP 403: forbidden", "catalogue: HTTP 502: expired",
                       "catalogue: HTTP 409: expired_soon", "Get \"https://joinorden.com/hsub/x\": EOF", ""] {

@@ -398,9 +398,11 @@ struct StateLine: View {
             case .silent: (Palette.error, L("state_silent"))
             }
         VStack(spacing: 6) {
-            HStack(spacing: 8) {
-                Rectangle().fill(tone).frame(width: 8, height: 8)
-                Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).oneLine()
+            StackingRow(from: .xLarge, centered: true) {
+                HStack(spacing: 8) {
+                    Rectangle().fill(tone).frame(width: 8, height: 8)
+                    Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).oneLine()
+                }
                 if case .on(let proof, _, _) = state, !proof.rail.isEmpty { RailTag(rail: proof.rail) }
             }
             content

@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 struct CodeSheet: View {
     let initial: String
     var autoCheck = false
+    let onSubscribe: () -> Void
     let onSave: (String, Fetched) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
@@ -18,55 +19,66 @@ struct CodeSheet: View {
     private var source: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(L("code_title")).fv(.title).foregroundStyle(Palette.onSurface)
-                Text(L("code_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                HStack(spacing: 8) {
-                    TextField("ORDEN-XXXXX-XXXXX", text: $input)
-                        .accessibilityLabel(L("code_title"))
-                        .fv(.metric).foregroundStyle(Palette.onSurface)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                        .submitLabel(.go).onSubmit { Task { await check() } }
-                        .focused($focused)
-                        .onChange(of: input) { result = nil }
-                    PasteButton(payloadType: String.self) { strings in
-                        guard let text = strings.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
-                        input = text
-                        Task { await check() }
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(L("code_title")).fv(.title).foregroundStyle(Palette.onSurface)
+                    Text(L("code_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                    HStack(spacing: 8) {
+                        TextField("ORDEN-XXXXX-XXXXX", text: $input)
+                            .accessibilityLabel(L("code_title"))
+                            .fv(.metric).foregroundStyle(Palette.onSurface)
+                            .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                            .submitLabel(.go).onSubmit { Task { await check() } }
+                            .focused($focused)
+                            .onChange(of: input) { result = nil }
+                        PasteButton(payloadType: String.self) { strings in
+                            guard let text = strings.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
+                            input = text
+                            Task { await check() }
+                        }
+                        .buttonBorderShape(.capsule).labelStyle(.iconOnly).tint(Palette.secondaryContainer)
+                        .accessibilityLabel(L("paste"))
                     }
-                    .buttonBorderShape(.capsule).labelStyle(.iconOnly).tint(Palette.secondaryContainer)
-                    .accessibilityLabel(L("paste"))
-                }
-                .padding(.horizontal, 14).padding(.vertical, 12)
-                .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                        .strokeBorder(focused ? Palette.primary : Palette.outline, lineWidth: focused ? 2 : 1)
-                )
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .background(Palette.surfaceContainerLowest, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                            .strokeBorder(focused ? Palette.primary : Palette.outline, lineWidth: focused ? 2 : 1)
+                    )
 
-                Group {
-                    if checking {
-                        Text(L("code_checking")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                    } else if let r = result, !r.ok || r.paths == 0 {
-                        HStack(alignment: .top, spacing: 8) {
-                            Marker(ok: false).padding(.top, 5)
-                            Text(Self.problem(r)).fv(.bodySmall).foregroundStyle(Palette.error)
+                    VStack(alignment: .leading, spacing: 16) {
+                        Group {
+                            if checking {
+                                Text(L("code_checking")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                            } else if let r = result, !r.ok || r.paths == 0 {
+                                HStack(alignment: .top, spacing: 8) {
+                                    Marker(ok: false).padding(.top, 5)
+                                    Text(Self.problem(r)).fv(.bodySmall).foregroundStyle(Palette.error)
+                                }
+                            }
+                        }
+                        .frame(minHeight: 20)
+                        if let r = result, Self.ended(r) {
+                            Button(action: onSubscribe) { Text(L("subscribe")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52) }
+                                .actionStyle(prominent: false)
                         }
                     }
-                }
-                .frame(minHeight: 20)
+                    .id("answer")
 
-                Button {
-                    Task { await check() }
-                } label: {
-                    Text(L("code_sign_in")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
+                    Button {
+                        Task { await check() }
+                    } label: {
+                        Text(L("code_sign_in")).fv(.connectLabel).frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
+                    .disabled(source.isEmpty || checking)
+                    DataNotice()
                 }
-                .actionStyle(prominent: true).tint(Palette.primary).foregroundStyle(Palette.onPrimary)
-                .disabled(source.isEmpty || checking)
-                DataNotice()
+                .padding(24)
             }
-            .padding(24)
+            // At the largest text sizes the answer is below the edge of the sheet.
+            .onChange(of: result != nil) { if result != nil { withAnimation { scroll.scrollTo("answer") } } }
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(Palette.surfaceContainerHigh)
@@ -97,12 +109,27 @@ struct CodeSheet: View {
         }
     }
 
-    /// Why the code was not taken, in plain words: no code in what was entered, Orden refused it (unknown or ended),
-    /// or the network.
+    /// Whether the code will not work again by itself, so that a new subscription is offered; one at its limit will.
+    static func ended(_ r: Fetched) -> Bool {
+        #if ORDEN_CODE
+            OrdenMirror.ended("https://joinorden.com/hsub/", r.error)
+        #else
+            false
+        #endif
+    }
+
+    /// Why the code was not taken, in plain words: no code in what was entered, Orden refused it (ended, unknown, or at
+    /// its limit), or the network.
     static func problem(_ r: Fetched) -> String {
         if r.error == CoreBridge.notACode { return L("code_invalid") }
         #if ORDEN_CODE
-            if OrdenMirror.refused("https://joinorden.com/hsub/", r.error) { return L("code_refused") }
+            switch OrdenMirror.refusalWord("https://joinorden.com/hsub/", r.error) {
+            case "expired": return L("code_ended")
+            case "revoked": return L("code_unknown")
+            case "monthly_limit": return L("code_month_spent")
+            case "daily_limit": return L("code_day_spent")
+            default: break
+            }
         #endif
         if r.ok { return L("reason_no_paths") }
         return CatalogueProblem(error: r.error).map { L("import_failed", $0.reason) } ?? L("reason_other")
