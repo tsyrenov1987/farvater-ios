@@ -1,20 +1,17 @@
 import SwiftUI
 import UIKit
 
-/// The subscription on the main screen: whose it is and until when, the code to copy, what is left of the traffic and
-/// support; once the term is over, the way to subscribe. The mobile reserve is on the "More" page. Nothing here leads to
-/// a purchase outside the App Store.
+/// The subscription on the main screen: whose it is and until when, what is left of the traffic and support; once the
+/// term is over, the way to subscribe. The code and the mobile reserve are on the "More" page. Nothing here leads to a
+/// purchase outside the App Store.
 struct AccountCard: View {
     let provider: Provider?
     let title: String
-    /// The access code when the provider does not send one: the one in the link.
-    var code: String?
     let onSubscribe: () -> Void
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         let now = Int64(Date().timeIntervalSince1970)
-        let shown = provider.map { $0.code.isEmpty ? code : $0.code } ?? code
         VStack(alignment: .leading, spacing: 0) {
             StackingRow(spacing: 8) {
                 Text(heading).fv(.title).foregroundStyle(Palette.onSurface).oneLine()
@@ -23,10 +20,6 @@ struct AccountCard: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
             if let p = provider {
-                if let shown, !shown.isEmpty {
-                    RowDivider()
-                    CodeRow(code: shown)
-                }
                 AccountLeft(p: p)
                 if p.expire != 0 && p.expire <= now {
                     RowDivider()
@@ -41,10 +34,6 @@ struct AccountCard: View {
                 RowDivider()
                 Text(L("account_no_provider")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
                     .padding(.horizontal, 14).padding(.vertical, 12)
-                if let shown, !shown.isEmpty {
-                    RowDivider()
-                    CodeRow(code: shown)
-                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,7 +46,7 @@ struct AccountCard: View {
     }
 }
 
-/// The account's group on the "More" page: the mobile reserve, a new code and the in-app subscription.
+/// The account's group on the "More" page: the code to copy, the mobile reserve, a new code and the in-app subscription.
 struct AccountMore: View {
     let provider: Provider?
     let onCode: () -> Void
@@ -72,10 +61,17 @@ struct AccountMore: View {
     @State private var failed = false
     @State private var notFromApp = false
 
+    /// The access code: the provider's, or the one in the link.
+    private var code: String? { provider.flatMap { $0.code.isEmpty ? nil : $0.code } ?? catalogue.code }
+
     var body: some View {
         RowPanel {
+            if let code, !code.isEmpty {
+                CodeRow(code: code)
+                RowDivider()
+            }
             if let w = provider?.white {
-                LeftRow(title: L("account_white"), a: w, note: w.spent ? L("account_white_spent") : nil)
+                LeftRow(title: L(w.cap > 0 ? "account_white" : "account_white_used"), a: w, note: w.spent ? L("account_white_spent") : nil)
                 RowDivider()
             }
             LinkRow(symbol: "key", title: L(catalogue.code == nil ? "sub_have_code" : "code_change"), action: onCode)
@@ -154,10 +150,10 @@ private struct AccountLeft: View {
         RowDivider()
         if let m = p.month {
             LeftRow(
-                title: L("account_left"), a: m,
+                title: L(m.cap > 0 ? "account_left" : "account_used"), a: m,
                 note: m.spent ? L("account_month_spent") : m.cap > 0 ? L("account_month_reset") : nil)
         } else {
-            LeftRow(title: L("account_left"), a: Provider.Allowance(used: p.used, cap: p.total, spent: p.total > 0 && p.used >= p.total), note: nil)
+            LeftRow(title: L(p.total > 0 ? "account_left" : "account_used"), a: Provider.Allowance(used: p.used, cap: p.total, spent: p.total > 0 && p.used >= p.total), note: nil)
         }
     }
 }

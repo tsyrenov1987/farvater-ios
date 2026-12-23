@@ -1,9 +1,33 @@
 #if ORDEN_CODE
     import SwiftUI
 
-    /// What stands under the compass while the VPN is on: the proof it came up with, the address sites see, and the last
-    /// receipts.
-    struct ConnectedDetails: View {
+    /// The connection's details, one tap from the home screen: the proof the VPN came up with, the address sites see, and
+    /// the last receipts. With the VPN off there is nothing to tell.
+    struct DetailsScreen: View {
+        let state: TunnelState
+        let status: CoreStatus
+        let own: Addresses.Seen?
+        let seen: Addresses.Seen?
+        let onLog: () -> Void
+
+        var body: some View {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    ScreenHead(L("details_title"), caption: nil)
+                    if case .on(let proof, _, _) = state {
+                        ConnectedDetails(proof: proof, status: status, own: own, seen: seen, onLog: onLog)
+                    } else {
+                        EmptyNote(text: L("state_off"))
+                    }
+                }
+                .frame(maxWidth: 560)
+                .padding(.horizontal, 20).padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private struct ConnectedDetails: View {
         let proof: Proof
         let status: CoreStatus
         let own: Addresses.Seen?

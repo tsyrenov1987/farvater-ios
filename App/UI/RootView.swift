@@ -82,7 +82,7 @@ private enum RoseDemo {
 #endif
 
 /// `check` and `checked`: the check of the network and all its routes.
-private enum Pushed: Hashable { case more, log, paths, reach, direct, days, check, checked }
+private enum Pushed: Hashable { case more, details, log, paths, reach, direct, days, check, checked }
 
 private enum Sheet: Identifiable {
     /// `code`: the text the sign-in sheet starts with; `auto`: check it at once (a one-tap link from the bot or the site).
@@ -151,6 +151,10 @@ struct RootView: View {
                     switch p {
                     case .more:
                         more.backBar(L("more"))
+                    case .details:
+                        let now = shownState(nowMs: nowMs)
+                        DetailsScreen(state: now, status: shown.status, own: shownOwn, seen: shownSeen) { pushed.append(.log) }
+                            .backBar(L("details_title"))
                     case .log:
                         JournalScreen(status: shown.status, nowMs: nowMs) { exportButton }.backBar(L("tab_log"))
                     case .paths:
@@ -292,8 +296,9 @@ struct RootView: View {
         #if DEBUG
             .task {
                 await DebugHooks.run(catalogue: catalogue, connect: connect, killCore: tunnel.killCore, demo: tunnel.demo)
-                // -push more|log|paths|reach|sites|days|check and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
+                // -push details|more|log|paths|reach|sites|days|check and -sheet code|subscribe|how|licenses|rules|traffic open a screen for screenshots.
                 switch UserDefaults.standard.string(forKey: "push") {
+                case "details": pushed = [.details]
                 case "more": pushed = [.more]
                 case "log": pushed = [.more, .log]
                 case "paths": pushed = [.paths]
@@ -324,18 +329,34 @@ struct RootView: View {
         return (tunnel.status, tunnel.state.live)
     }
 
+    /// What the home screen and its details show.
+    private func shownState(nowMs: Int64) -> TunnelState {
+        #if DEBUG
+            if RoseDemo.on {
+                return .on(
+                    proof: Proof(ok: true, bytes: 262_144, ms: 412, firstByteMs: 96, path: "demo-0", rail: "kilvater"), sinceMs: nowMs,
+                    fromSaved: false)
+            }
+            // -samplestate loading|proving|failed|silent: a state the simulator can't reach without a VPN, for screenshots.
+            switch UserDefaults.standard.string(forKey: "samplestate") {
+            case "loading": return .loading
+            case "proving": return .proving(attempt: 2, error: "")
+            case "failed": return .failed(.tunnel, detail: "")
+            case "silent": return .silent
+            default: break
+            }
+        #endif
+        return tunnel.state
+    }
+
     @ViewBuilder private func home(nowMs: Int64) -> some View {
         #if DEBUG
             if RoseDemo.on {
                 TimelineView(.periodic(from: .now, by: 2)) { t in
-                    homeScreen(
-                        state: .on(
-                            proof: Proof(ok: true, bytes: 262_144, ms: 412, firstByteMs: 96, path: "demo-0", rail: "kilvater"), sinceMs: nowMs,
-                            fromSaved: false),
-                        status: RoseDemo.status(t.date), nowMs: nowMs)
+                    homeScreen(state: shownState(nowMs: nowMs), status: RoseDemo.status(t.date), nowMs: nowMs)
                 }
             } else {
-                homeScreen(state: tunnel.state, status: tunnel.status, nowMs: nowMs)
+                homeScreen(state: shownState(nowMs: nowMs), status: tunnel.status, nowMs: nowMs)
             }
         #else
             homeScreen(state: tunnel.state, status: tunnel.status, nowMs: nowMs)
@@ -349,12 +370,12 @@ struct RootView: View {
 
     private func homeScreen(state: TunnelState, status: CoreStatus, nowMs: Int64) -> some View {
         HomeScreen(
-            state: state, status: status, progress: tunnel.progress, nowMs: nowMs,
+            state: state, status: status, progress: tunnel.progress, country: shownSeen?.country, nowMs: nowMs,
             onConnect: connect, onStop: tunnel.disconnect,
             onPaths: { pushed = [.paths] }, onMore: { pushed = [.more] }
         ) {
-            if case .on(let proof, _, _) = state {
-                ConnectedDetails(proof: proof, status: status, own: shownOwn, seen: shownSeen) { pushed = [.more, .log] }
+            if case .on = state {
+                RowPanel { LinkRow(symbol: "list.bullet.rectangle", title: L("details_more")) { pushed = [.details] } }
             } else if codeFresh {
                 note("code_fresh")
             }
@@ -364,10 +385,9 @@ struct RootView: View {
                 if !news.isEmpty { DaysNews(days: news) { pushed = [.more, .days] } }
             #endif
             if let sample = sampleAccount {
-                AccountCard(provider: sample, title: "Demo", code: nil, onSubscribe: { sheet = .subscribe })
+                AccountCard(provider: sample, title: "Demo", onSubscribe: { sheet = .subscribe })
             } else if catalogue.present {
-                AccountCard(
-                    provider: provider, title: catalogue.entries.first?.title ?? "", code: catalogue.code, onSubscribe: { sheet = .subscribe })
+                AccountCard(provider: provider, title: catalogue.entries.first?.title ?? "", onSubscribe: { sheet = .subscribe })
             } else {
                 RowPanel { LinkRow(symbol: "key", title: L("code_title")) { sheet = .code("") } }
             }

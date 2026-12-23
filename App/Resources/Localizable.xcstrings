@@ -428,36 +428,19 @@
         }
       }
     },
-    "catalogue": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Routes"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пути"
-          }
-        }
-      }
-    },
     "catalogue_saved_copy": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden's server didn't answer; using the saved routes."
+            "value": "Orden’s server didn’t answer, so the app is using the saved settings."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сервер Orden не ответил. Работаю по сохранённым путям."
+            "value": "Сервер Orden не ответил. Работаю по сохранённым настройкам."
           }
         }
       }
@@ -1396,23 +1379,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вкл"
-          }
-        }
-      }
-    },
-    "counter_of": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "of %1$@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "из %1$@"
           }
         }
       }
@@ -2562,13 +2528,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The routes didn't load"
+            "value": "The connection settings didn’t load"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пути не загрузились"
+            "value": "Настройки подключения не загрузились"
           }
         }
       }
@@ -2596,13 +2562,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The tunnel stopped: the core stopped answering"
+            "value": "The VPN turned itself off"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN выключен: ядро перестало отвечать"
+            "value": "VPN выключился"
           }
         }
       }
@@ -2613,13 +2579,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farvater One doesn’t keep the VPN on when nothing carries the traffic. Tap “Try again”."
+            "value": "Data stopped going through it, so the app turned it off. Your internet works as usual. Tap “Try again”."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Без ядра трафик не идёт, поэтому VPN выключен. Нажмите «Повторить»."
+            "value": "Данные через него перестали идти, и приложение его выключило. Интернет работает как обычно. Нажмите «Повторить»."
           }
         }
       }
@@ -2630,7 +2596,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS didn’t set up the tunnel"
+            "value": "iOS couldn’t turn the VPN on"
           }
         },
         "ru": {
@@ -2732,7 +2698,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The packet tunnel didn’t start"
+            "value": "The VPN didn’t start"
           }
         },
         "ru": {
@@ -2947,40 +2913,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "hero_on": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected · since %1$@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подключено · с %1$@"
-          }
-        }
-      }
-    },
-    "hero_proving": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proving delivery · attempt %1$lld"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверяю связь · попытка %1$lld"
           }
         }
       }
@@ -4848,13 +4780,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The tunnel isn’t answering"
+            "value": "The VPN isn’t answering"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Туннель не отвечает"
+            "value": "VPN не отвечает"
           }
         }
       }
@@ -4865,13 +4797,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS shows the VPN as on, but the tunnel stopped reporting. Disconnect and connect again."
+            "value": "iOS shows the VPN as on, but it stopped answering. Disconnect and connect again."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS показывает, что VPN включён, но туннель молчит. Выключите и включите снова."
+            "value": "iOS показывает, что VPN включён, но он не отвечает. Выключите и включите снова."
           }
         }
       }
@@ -5807,6 +5739,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет свежих данных"
+          }
+        }
+      }
+    },
+    "hero_since": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN · since %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN · с %1$@"
+          }
+        }
+      }
+    },
+    "hero_attempt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN · attempt %1$lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN · попытка %1$lld"
+          }
+        }
+      }
+    },
+    "hero_country": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites see this country: %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сайты видят страну: %1$@"
+          }
+        }
+      }
+    },
+    "state_connecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключаюсь…"
+          }
+        }
+      }
+    },
+    "state_checking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the connection…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяю связь…"
+          }
+        }
+      }
+    },
+    "details_more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробнее"
+          }
+        }
+      }
+    },
+    "details_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробности"
+          }
+        }
+      }
+    },
+    "account_used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traffic used"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Израсходовано трафика"
+          }
+        }
+      }
+    },
+    "account_white_used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile reserve used"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Израсходовано мобильного резерва"
           }
         }
       }

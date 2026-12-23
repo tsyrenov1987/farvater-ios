@@ -382,28 +382,27 @@ private struct HubPress: ButtonStyle {
     }
 }
 
-/// Under the rose: what the tunnel is doing in one headline, and a line of figures or what to do next.
+/// Under the rose: whether the VPN is on, in words anyone knows, and one plain line on what it means or what to do next.
+/// Routes, addresses and figures are on the "Details" page.
 struct StateLine: View {
     let state: TunnelState
-    let progress: Progress
+    /// The country sites see while the VPN is on, a two-letter code; nil until it is known.
+    let country: String?
 
     var body: some View {
         let (tone, label): (Color, String) =
             switch state {
             case .off: (Palette.onSurfaceVariant, "VPN")
-            case .loading: (Palette.tertiary, L("catalogue"))
-            case .proving(let attempt, _): (Palette.tertiary, L("hero_proving", attempt))
-            case .on(_, let sinceMs, _): (Palette.success, L("hero_on", Fmt.clock(sinceMs)))
+            case .loading: (Palette.tertiary, "VPN")
+            case .proving(let attempt, _): (Palette.tertiary, attempt > 1 ? L("hero_attempt", attempt) : "VPN")
+            case .on(_, let sinceMs, _): (Palette.success, L("hero_since", Fmt.clock(sinceMs)))
             case .failed: (Palette.error, L("state_failed"))
-            case .silent: (Palette.error, L("state_silent"))
+            case .silent: (Palette.error, "VPN")
             }
         VStack(spacing: 6) {
-            StackingRow(from: .xLarge, centered: true) {
-                HStack(spacing: 8) {
-                    Rectangle().fill(tone).frame(width: 8, height: 8)
-                    Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).oneLine()
-                }
-                if case .on(let proof, _, _) = state, !proof.rail.isEmpty { RailTag(rail: proof.rail) }
+            HStack(spacing: 8) {
+                Rectangle().fill(tone).frame(width: 8, height: 8)
+                Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).oneLine()
             }
             content
         }
@@ -423,18 +422,16 @@ struct StateLine: View {
         case .off:
             Text(L("state_off")).fv(.headline).foregroundStyle(Palette.onSurface)
         case .loading:
-            Text(L("state_loading")).fv(.headline).foregroundStyle(Palette.onSurfaceVariant)
+            Text(L("state_connecting")).fv(.headline).foregroundStyle(Palette.onSurface)
             ownInternet
         case .proving:
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Fmt.bytes(progress.bytes)).fv(.metricLarge).foregroundStyle(Palette.onSurface).contentTransition(.numericText())
-                if progress.total > 0 {
-                    Text(L("counter_of", Fmt.bytes(progress.total))).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
-                }
-            }
+            Text(L("state_checking")).fv(.headline).foregroundStyle(Palette.onSurface)
             ownInternet
         case .on(_, _, let fromSaved):
-            // What was delivered is on the receipt right below.
+            Text(L("widget_on")).fv(.headline).foregroundStyle(Palette.onSurface)
+            if let name = country.flatMap({ Fmt.uiLocale.localizedString(forRegionCode: $0) }) {
+                Text(L("hero_country", name)).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            }
             if fromSaved { Text(L("catalogue_saved_copy")).fv(.caption).foregroundStyle(Palette.tertiary) }
         case .failed(let reason, let detail):
             let (title, hint): (String, String) =
@@ -452,17 +449,20 @@ struct StateLine: View {
             Text([because.map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }, hint].compactMap { $0 }.joined(separator: " "))
                 .fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
         case .silent:
+            Text(L("state_silent")).fv(.headline).foregroundStyle(Palette.onSurface)
             Text(L("state_silent_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
         }
     }
 }
 
-/// The one screen: the masthead with "More", the rose with its button, the state, and under it the details: the
-/// receipt of the connection while it is on, then the account. Everything else is on the "More" page.
+/// The one screen: the masthead with "More", the rose with its button, the state in plain words, and under it one row to
+/// the connection's details while it is on, then the account. Everything else is on the "More" page.
 struct HomeScreen<Details: View>: View {
     let state: TunnelState
     let status: CoreStatus
     let progress: Progress
+    /// The country sites see while the VPN is on, a two-letter code.
+    let country: String?
     let nowMs: Int64
     let onConnect: () -> Void
     let onStop: () -> Void
@@ -488,7 +488,7 @@ struct HomeScreen<Details: View>: View {
                 )
                 .frame(maxWidth: 340)
                 .frame(maxWidth: .infinity)
-                StateLine(state: state, progress: progress)
+                StateLine(state: state, country: country)
                 details
             }
             .frame(maxWidth: 560)
