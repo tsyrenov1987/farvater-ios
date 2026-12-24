@@ -22,7 +22,17 @@ struct Provider: Equatable {
         var used: Int64
         var cap: Int64
         var spent: Bool
+
+        /// What is left of the cap; nothing once the provider says it is reached.
+        var left: Int64 { spent ? 0 : max(cap - used, 0) }
+        /// The same as a share of the cap, 0…1.
+        var share: Double { cap > 0 ? min(Double(left) / Double(cap), 1) : 0 }
+        /// A tenth of the cap or less is left.
+        var low: Bool { cap > 0 && share <= 0.1 }
     }
+
+    /// How long the subscription runs, as it is said in one figure.
+    enum Term: Equatable { case forever, ended, days(Int), years(Int) }
 
     /// From the core's JSON; nil when the provider says nothing.
     init?(json: String) {
@@ -45,6 +55,26 @@ struct Provider: Equatable {
 
     /// Whole days from `now` to the end, rounded up so the last day still counts; never below zero.
     static func daysLeft(expire: Int64, now: Int64) -> Int64 { expire <= now ? 0 : (expire - now + 86_399) / 86_400 }
+
+    /// Days; from two years on, whole years: nobody counts three thousand days.
+    func term(now: Int64) -> Term {
+        if expire == 0 { return .forever }
+        if expire <= now { return .ended }
+        let days = Int(Self.daysLeft(expire: expire, now: now))
+        return days >= 730 ? .years(days / 365) : .days(days)
+    }
+
+    /// The month's traffic, or the whole plan's when the provider counts no months.
+    var traffic: Allowance { month ?? Allowance(used: used, cap: total, spent: total > 0 && used >= total) }
+
+    /// The day the month's count starts again, counted from 1970: the 1st by UTC, as Orden's server has it.
+    static func nextReset(now: Int64) -> Int {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        let date = Date(timeIntervalSince1970: TimeInterval(now))
+        let next = c.dateInterval(of: .month, for: date)?.end ?? date
+        return Int(next.timeIntervalSince1970) / 86_400
+    }
 }
 
 /// Orden's support chat opened from this app carries `from=ios`: the chat then shows no "Cabinet" link to its own

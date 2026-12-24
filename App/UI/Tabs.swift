@@ -45,6 +45,7 @@ struct MoreScreen: View {
     let signedIn: Bool
     let provider: Provider?
     let coreVersion: String
+    let onAccount: () -> Void
     let onCheck: () -> Void
     let onPaths: () -> Void
     let onFairway: () -> Void
@@ -105,7 +106,7 @@ struct MoreScreen: View {
                     }
                 }
                 GroupLabel(L("more_account"))
-                AccountMore(provider: provider, onCode: onCode, onSubscribe: onSubscribe, onDeleted: onDeleted)
+                AccountMore(provider: provider, onOpen: onAccount, onCode: onCode, onSubscribe: onSubscribe, onDeleted: onDeleted)
                 GroupLabel(L("more_help"))
                 RowPanel {
                     LinkRow(symbol: "info.circle", title: L("how_it_works"), action: onHow)

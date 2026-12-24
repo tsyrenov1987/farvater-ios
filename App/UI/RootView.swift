@@ -19,11 +19,15 @@ private var sampleAccount: Provider? {
     #if DEBUG
     guard UserDefaults.standard.bool(forKey: "sampleaccount") else { return nil }
     let gb: Int64 = 1 << 30
-    let left: Int64 = UserDefaults.standard.bool(forKey: "sampleended") ? -2 : 23
+    let d = UserDefaults.standard
+    // -sampledays N: the days left; -sampleused N: gigabytes of the month's 300; -samplefree YES: no end and no cap.
+    let left = d.bool(forKey: "sampleended") ? -2 : d.object(forKey: "sampledays") == nil ? 23 : d.integer(forKey: "sampledays")
+    let used = Int64(d.object(forKey: "sampleused") == nil ? 38 : d.integer(forKey: "sampleused"))
+    let free = d.bool(forKey: "samplefree")
     return Provider(json: """
-        {"title":"Demo","expire":\(Int64(Date().timeIntervalSince1970) + left * 86_400),"support_url":"https://example.com",
+        {"title":"Demo","expire":\(free ? 0 : Int64(Date().timeIntervalSince1970) + Int64(left) * 86_400),"support_url":"https://example.com",
         "code":"DEMO-0000",
-        "month":{"used":\(38 * gb),"cap":\(300 * gb),"spent":false},"white":{"used":\(3 * gb),"cap":\(10 * gb),"spent":false}}
+        "month":{"used":\(used * gb),"cap":\(free ? 0 : 300 * gb),"spent":\(!free && used >= 300)},"white":{"used":\(3 * gb),"cap":\(10 * gb),"spent":false}}
         """)
     #else
     return nil
@@ -82,7 +86,7 @@ private enum RoseDemo {
 #endif
 
 /// `check` and `checked`: the check of the network and all its routes.
-private enum Pushed: Hashable { case more, details, log, paths, reach, direct, days, check, checked }
+private enum Pushed: Hashable { case more, account, details, log, paths, reach, direct, days, check, checked }
 
 private enum Sheet: Identifiable {
     /// `code`: the text the sign-in sheet starts with; `auto`: check it at once (a one-tap link from the bot or the site).
@@ -151,6 +155,12 @@ struct RootView: View {
                     switch p {
                     case .more:
                         more.backBar(L("more"))
+                    case .account:
+                        AccountScreen(
+                            provider: provider, refresh: { await refreshProvider(after: 60) }, onTraffic: { sheet = .traffic },
+                            onSubscribe: { sheet = .subscribe }
+                        )
+                        .backBar(L("account_title"))
                     case .details:
                         let now = shownState(nowMs: nowMs)
                         DetailsScreen(state: now, status: shown.status, own: shownOwn, seen: shownSeen) { pushed.append(.log) }
@@ -210,7 +220,7 @@ struct RootView: View {
         // The card's details as of now: days and traffic change while the catalogue stays the same.
         .onChange(of: scenePhase, initial: true) {
             guard scenePhase == .active else { return }
-            refreshProvider()
+            Task { await refreshProvider(after: 15 * 60) }
             #if ORDEN_CODE
                 Task { await syncDays() }
             #endif
@@ -300,6 +310,7 @@ struct RootView: View {
                 switch UserDefaults.standard.string(forKey: "push") {
                 case "details": pushed = [.details]
                 case "more": pushed = [.more]
+                case "account": pushed = [.account]
                 case "log": pushed = [.more, .log]
                 case "paths": pushed = [.paths]
                 case "reach": pushed = [.more, .reach]
@@ -385,9 +396,11 @@ struct RootView: View {
                 if !news.isEmpty { DaysNews(days: news) { pushed = [.more, .days] } }
             #endif
             if let sample = sampleAccount {
-                AccountCard(provider: sample, title: "Demo", onSubscribe: { sheet = .subscribe })
+                AccountCard(provider: sample, title: "Demo", onOpen: { pushed = [.account] }, onSubscribe: { sheet = .subscribe })
             } else if catalogue.present {
-                AccountCard(provider: provider, title: catalogue.entries.first?.title ?? "", onSubscribe: { sheet = .subscribe })
+                AccountCard(
+                    provider: provider, title: catalogue.entries.first?.title ?? "", onOpen: { pushed = [.account] },
+                    onSubscribe: { sheet = .subscribe })
             } else {
                 RowPanel { LinkRow(symbol: "key", title: L("code_title")) { sheet = .code("") } }
             }
@@ -407,7 +420,7 @@ struct RootView: View {
         MoreScreen(
             status: tunnel.status, live: tunnel.state.live, canCheck: tunnel.down && !tunnel.state.working && !tunnel.state.live, signedIn: catalogue.present || tunnel.state != .off || sampleAccount != nil,
             provider: provider, coreVersion: tunnel.coreVersion,
-            onCheck: { pushed.append(.check) },
+            onAccount: { pushed.append(.account) }, onCheck: { pushed.append(.check) },
             onPaths: { pushed.append(.paths) }, onFairway: { fairwayOpen = true },
             onReach: { pushed.append(.reach) }, onDirect: { pushed.append(.direct) },
             onRules: { sheet = .rules }, onTraffic: { sheet = .traffic }, onDays: { pushed.append(.days) },
@@ -483,10 +496,10 @@ struct RootView: View {
     #endif
 
     /// The provider's details for the subscription card, fetched again at most every 15 minutes the app is in use.
-    private func refreshProvider() {
-        guard let source = catalogue.source, !source.isEmpty, Date().timeIntervalSince(providerAt) > 15 * 60 else { return }
+    private func refreshProvider(after seconds: TimeInterval) async {
+        guard let source = catalogue.source, !source.isEmpty, Date().timeIntervalSince(providerAt) > seconds else { return }
         providerAt = Date()
-        Task { await fetchProvider(source) }
+        await fetchProvider(source)
     }
 
     private func fetchProvider(_ source: String) async {

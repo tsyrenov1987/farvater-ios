@@ -1,27 +1,42 @@
 import SwiftUI
 import UIKit
 
-/// The subscription on the main screen: whose it is and until when, what is left of the traffic and support; once the
-/// term is over, the way to subscribe. The code and the mobile reserve are on the "More" page. Nothing here leads to a
-/// purchase outside the App Store.
+/// The subscription on the main screen, read at a glance: how many days are left and how much traffic, in two large
+/// figures, with the end's date and the cap under them. A tap opens the "Subscription" page. Once the term is over, the
+/// way to subscribe. Nothing here leads to a purchase outside the App Store.
 struct AccountCard: View {
     let provider: Provider?
     let title: String
+    let onOpen: () -> Void
     let onSubscribe: () -> Void
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         let now = Int64(Date().timeIntervalSince1970)
         VStack(alignment: .leading, spacing: 0) {
-            StackingRow(spacing: 8) {
-                Text(heading).fv(.title).foregroundStyle(Palette.onSurface).oneLine()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let p = provider { Term(expire: p.expire, now: now) }
+            Button(action: onOpen) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 12) {
+                        Text(heading).fv(.body).foregroundStyle(Palette.onSurface).oneLine()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "arrow.right").symbolFont(13, .medium).foregroundStyle(Palette.primary)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    RowDivider()
+                    if let p = provider {
+                        AccountFigures(p: p, now: now)
+                    } else {
+                        Text(L("account_no_provider")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                            .multilineTextAlignment(.leading).padding(.horizontal, 14).padding(.vertical, 12)
+                    }
+                }
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             if let p = provider {
-                AccountLeft(p: p)
-                if p.expire != 0 && p.expire <= now {
+                if p.term(now: now) == .ended {
                     RowDivider()
                     LinkRow(symbol: "creditcard", title: L("subscribe"), action: onSubscribe)
                 }
@@ -30,10 +45,6 @@ struct AccountCard: View {
                     RowDivider()
                     LinkRow(symbol: "bubble.left.and.text.bubble.right", title: L("account_support"), chevron: false) { openURL(s) }
                 }
-            } else {
-                RowDivider()
-                Text(L("account_no_provider")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
-                    .padding(.horizontal, 14).padding(.vertical, 12)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,9 +57,196 @@ struct AccountCard: View {
     }
 }
 
-/// The account's group on the "More" page: the code to copy, the mobile reserve, a new code and the in-app subscription.
+/// The two figures side by side, one under the other at the accessibility sizes. An ended term stands alone: what is
+/// left of the traffic is of no use then.
+private struct AccountFigures: View {
+    let p: Provider
+    let now: Int64
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let term = p.term(now: now)
+        VStack(alignment: .leading, spacing: 0) {
+            if term == .ended {
+                Figure(value: L("account_ended"), caption: Fmt.date(p.expire, now: now), urgent: true)
+            } else {
+                let t = p.traffic
+                let days = Figure(
+                    value: term.text, caption: term == .forever ? nil : L("account_until_short", Fmt.date(p.expire, now: now)),
+                    urgent: term.urgent)
+                let traffic = Figure(
+                    value: Fmt.bytes(t.cap > 0 ? t.left : t.used),
+                    caption: t.cap > 0 ? L("account_left_short", Fmt.bytes(t.cap)) : L("account_used_short"),
+                    urgent: t.low, share: t.cap > 0 ? t.share : nil)
+                if typeSize.isAccessibilitySize {
+                    days
+                    RowDivider()
+                    traffic
+                } else {
+                    HStack(alignment: .top, spacing: 0) {
+                        days
+                        Rectangle().fill(Palette.outlineVariant).frame(width: 1)
+                        traffic
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                if let note = p.spentNote(now: now) {
+                    RowDivider()
+                    Text(note).fv(.bodySmall).foregroundStyle(Palette.error).multilineTextAlignment(.leading)
+                        .padding(.horizontal, 14).padding(.vertical, 10)
+                }
+            }
+        }
+    }
+}
+
+/// One large figure with what it means under it, and the share that is left as a bar.
+private struct Figure: View {
+    let value: String
+    var caption: String?
+    var urgent = false
+    var share: Double?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value).fv(.headline).foregroundStyle(urgent ? Palette.error : Palette.onSurface)
+                .oneLine().minimumScaleFactor(0.7)
+            if let caption {
+                Text(caption).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            if let share {
+                Meter(fraction: share, color: urgent ? Palette.error : Palette.primary).padding(.top, 4).accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension Provider.Term {
+    /// "23 days", "9 years", "No end date".
+    var text: String {
+        switch self {
+        case .forever: return L("account_forever")
+        case .ended: return L("account_ended")
+        case .days(let n): return L("account_days", n)
+        case .years(let n): return L("account_years", n)
+        }
+    }
+
+    /// Over, or three days or less from it.
+    var urgent: Bool {
+        switch self {
+        case .ended: return true
+        case .days(let n): return n <= 3
+        case .forever, .years: return false
+        }
+    }
+}
+
+extension Provider {
+    /// Which cap is used up and until when; nil while there is something left of both.
+    func spentNote(now: Int64) -> String? {
+        let reset = Fmt.day(Self.nextReset(now: now), "dMMMM")
+        if let m = month, m.spent { return L("account_month_spent", reset) }
+        if let w = white, w.spent { return L("account_white_spent", reset) }
+        return nil
+    }
+}
+
+/// The "Subscription" page: the end to the minute, the traffic with what was used and the day the count starts again,
+/// the mobile reserve, the days, the code and support. `refresh` asks the server for the numbers as of now.
+struct AccountScreen: View {
+    let provider: Provider?
+    let refresh: () async -> Void
+    let onTraffic: () -> Void
+    let onSubscribe: () -> Void
+    @Environment(CatalogueStore.self) private var catalogue
+    @Environment(\.openURL) private var openURL
+
+    /// The access code: the provider's, or the one in the link.
+    private var code: String? { provider.flatMap { $0.code.isEmpty ? nil : $0.code } ?? catalogue.code }
+
+    var body: some View {
+        let now = Int64(Date().timeIntervalSince1970)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let p = provider {
+                    term(p, now)
+                    traffic(p, now)
+                } else {
+                    Text(L("account_no_provider")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
+                }
+                RowPanel {
+                    if let code, !code.isEmpty {
+                        CodeRow(code: code)
+                        if provider?.supportURL != nil { RowDivider() }
+                    }
+                    if let s = provider?.supportURL {
+                        LinkRow(symbol: "bubble.left.and.text.bubble.right", title: L("account_support"), chevron: false) { openURL(s) }
+                    }
+                }
+            }
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 24)
+        }
+        .refreshable { await refresh() }
+        .task { await refresh() }
+    }
+
+    private func term(_ p: Provider, _ now: Int64) -> some View {
+        let term = p.term(now: now)
+        return RowPanel {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(term.text).fv(.display).foregroundStyle(term.urgent ? Palette.error : Palette.onSurface)
+                    .oneLine().minimumScaleFactor(0.6)
+                if term != .forever {
+                    Text(L(term == .ended ? "account_ended_at" : "account_until_at", Fmt.date(p.expire, now: now), Fmt.clock(p.expire * 1000)))
+                        .fv(.body).foregroundStyle(Palette.onSurfaceVariant)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14).padding(.vertical, 14)
+            .accessibilityElement(children: .combine)
+            if term == .ended {
+                RowDivider()
+                LinkRow(symbol: "creditcard", title: L("subscribe"), action: onSubscribe)
+            }
+        }
+    }
+
+    private func traffic(_ p: Provider, _ now: Int64) -> some View {
+        let t = p.traffic
+        let reset = Fmt.day(Provider.nextReset(now: now), "dMMMM")
+        // Only a month's count starts again; a whole plan's does not.
+        let again = p.month != nil && t.cap > 0
+        return RowPanel {
+            LeftRow(
+                title: L(t.cap > 0 ? "account_left" : "account_used"), a: t,
+                note: again ? L(t.spent ? "account_month_spent" : "account_month_reset", reset) : nil)
+            if t.cap > 0 {
+                RowDivider()
+                HStack(spacing: 12) {
+                    Text(L("account_used")).fv(.body).foregroundStyle(Palette.onSurface).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(Fmt.bytes(t.used)).fv(.metric).foregroundStyle(Palette.onSurfaceVariant)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 48)
+                .accessibilityElement(children: .combine)
+            }
+            if let w = p.white {
+                RowDivider()
+                LeftRow(title: L(w.cap > 0 ? "account_white" : "account_white_used"), a: w, note: w.spent ? L("account_white_spent", reset) : nil)
+            }
+            RowDivider()
+            LinkRow(symbol: "chart.bar.xaxis", title: L("account_by_day"), action: onTraffic)
+        }
+    }
+}
+
+/// The account's group on the "More" page: the "Subscription" page, a new code and the in-app subscription.
 struct AccountMore: View {
     let provider: Provider?
+    let onOpen: () -> Void
     let onCode: () -> Void
     let onSubscribe: () -> Void
     /// The account was deleted on Orden's server: the app forgets the code.
@@ -61,22 +259,17 @@ struct AccountMore: View {
     @State private var failed = false
     @State private var notFromApp = false
 
-    /// The access code: the provider's, or the one in the link.
-    private var code: String? { provider.flatMap { $0.code.isEmpty ? nil : $0.code } ?? catalogue.code }
-
     var body: some View {
         RowPanel {
-            if let code, !code.isEmpty {
-                CodeRow(code: code)
-                RowDivider()
-            }
-            if let w = provider?.white {
-                LeftRow(title: L(w.cap > 0 ? "account_white" : "account_white_used"), a: w, note: w.spent ? L("account_white_spent") : nil)
+            if provider != nil || catalogue.present {
+                LinkRow(
+                    symbol: "person.text.rectangle", title: L("account_title"),
+                    detail: provider?.term(now: Int64(Date().timeIntervalSince1970)).text, action: onOpen)
                 RowDivider()
             }
             LinkRow(symbol: "key", title: L(catalogue.code == nil ? "sub_have_code" : "code_change"), action: onCode)
             RowDivider()
-            LinkRow(symbol: "creditcard", title: L("sub_title"), detail: subscription.subscribed ? L("sub_active") : nil, action: onSubscribe)
+            LinkRow(symbol: "creditcard", title: L("sub_appstore"), detail: subscription.subscribed ? L("sub_active") : nil, action: onSubscribe)
             // App Store 5.1.1(v): an account made in the app can be deleted in the app.
             if let code = catalogue.code {
                 RowDivider()
@@ -119,45 +312,6 @@ struct AccountMore: View {
     }
 }
 
-/// The end as a tag: the date while more than a month is left, then the days; red once it has ended or is three days
-/// or less from it.
-private struct Term: View {
-    let expire: Int64
-    let now: Int64
-
-    var body: some View {
-        let days = Int(Provider.daysLeft(expire: expire, now: now))
-        let (text, urgent): (String, Bool) =
-            expire == 0
-            ? (L("account_forever"), false)
-            : expire <= now
-                ? (L("account_ended"), true)
-                : days > 30
-                    ? (L("account_until_short", Date(timeIntervalSince1970: TimeInterval(expire)).formatted(date: .numeric, time: .omitted)), false)
-                    : (L("account_days_left", days), days <= 3)
-        Text(text.uppercased()).fv(.chipLabel).lineLimit(1).fixedSize()
-            .foregroundStyle(urgent ? Palette.error : Palette.primary)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .overlay(RoundedRectangle(cornerRadius: Radius.xs).strokeBorder(urgent ? Palette.error : Palette.outline, lineWidth: 1))
-    }
-}
-
-/// What is left of the traffic: the month's, or the plan's, or with no cap what was used.
-private struct AccountLeft: View {
-    let p: Provider
-
-    var body: some View {
-        RowDivider()
-        if let m = p.month {
-            LeftRow(
-                title: L(m.cap > 0 ? "account_left" : "account_used"), a: m,
-                note: m.spent ? L("account_month_spent") : m.cap > 0 ? L("account_month_reset") : nil)
-        } else {
-            LeftRow(title: L(p.total > 0 ? "account_left" : "account_used"), a: Provider.Allowance(used: p.used, cap: p.total, spent: p.total > 0 && p.used >= p.total), note: nil)
-        }
-    }
-}
-
 /// The account's code, copied with one tap: what support asks for first.
 private struct CodeRow: View {
     let code: String
@@ -185,39 +339,30 @@ private struct CodeRow: View {
     }
 }
 
-/// What is left of a cap, with its bar; with no cap, what was used.
+/// What is left of a cap, large, with its bar; with no cap, what was used.
 private struct LeftRow: View {
     let title: String
     let a: Provider.Allowance
     let note: String?
+
     var body: some View {
-        let left = max(a.cap - a.used, 0)
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(title).fv(.body).foregroundStyle(Palette.onSurface)
-                        Spacer(minLength: 8)
-                        figure(left)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title).fv(.body).foregroundStyle(Palette.onSurface)
-                        figure(left)
-                    }
-                }
-                if a.cap > 0 {
-                    let f = min(max(Double(left) / Double(a.cap), 0), 1)
-                    Meter(fraction: a.spent ? 0 : f, color: a.spent || f <= 0.1 ? Palette.error : Palette.primary)
-                }
-                if let note { Text(note).fv(.caption).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant) }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            // The figure and its cap on one line, the cap under it when the text is large.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { figures }
+                VStack(alignment: .leading, spacing: 2) { figures }
             }
+            if a.cap > 0 { Meter(fraction: a.share, color: a.low ? Palette.error : Palette.primary).accessibilityHidden(true) }
+            if let note { Text(note).fv(.bodySmall).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14).padding(.vertical, 12)
         .accessibilityElement(children: .combine)
     }
 
-    private func figure(_ left: Int64) -> some View {
-        Text(a.cap > 0 ? L("account_left_of", Fmt.bytes(left), Fmt.bytes(a.cap)) : L("account_traffic_unlimited", Fmt.bytes(a.used)))
-            .fv(.metricSmall).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant)
+    @ViewBuilder private var figures: some View {
+        Text(Fmt.bytes(a.cap > 0 ? a.left : a.used)).fv(.headline).foregroundStyle(a.low ? Palette.error : Palette.onSurface)
+        Text(a.cap > 0 ? L("account_of", Fmt.bytes(a.cap)) : L("account_no_limit")).fv(.body).foregroundStyle(Palette.onSurfaceVariant)
     }
 }

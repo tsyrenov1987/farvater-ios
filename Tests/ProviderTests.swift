@@ -30,6 +30,68 @@ struct ProviderTests {
         #expect(bare.month == nil && bare.white == nil && bare.code.isEmpty)
     }
 
+    /// 24 December 2026, 04:05 UTC.
+    private let now: Int64 = 1_798_085_100
+
+    @Test func theTermIsOneFigure() throws {
+        let day: Int64 = 86_400
+        func term(_ expire: Int64) throws -> Provider.Term { try #require(Provider(json: #"{"title":"x","expire":\#(expire)}"#)).term(now: now) }
+        #expect(try term(0) == .forever)
+        #expect(try term(now) == .ended)
+        #expect(try term(now - day) == .ended)
+        // The last hours still count as a day.
+        #expect(try term(now + 60) == .days(1))
+        #expect(try term(now + 23 * day) == .days(23))
+        #expect(try term(now + 729 * day) == .days(729))
+        #expect(try term(now + 730 * day) == .years(2))
+        #expect(try term(now + 3650 * day) == .years(10))
+        // Red from three days on.
+        #expect(Provider.Term.days(3).urgent && !Provider.Term.days(4).urgent && Provider.Term.ended.urgent && !Provider.Term.forever.urgent)
+    }
+
+    @Test func whatIsLeftOfACap() {
+        let a = Provider.Allowance(used: 38, cap: 300, spent: false)
+        #expect(a.left == 262 && abs(a.share - 262.0 / 300) < 1e-9 && !a.low)
+        #expect(Provider.Allowance(used: 270, cap: 300, spent: false).low)
+        // Over the cap, or the provider says it is reached: nothing is left.
+        #expect(Provider.Allowance(used: 310, cap: 300, spent: false).left == 0)
+        #expect(Provider.Allowance(used: 299, cap: 300, spent: true).left == 0)
+        // No cap: nothing runs out.
+        let free = Provider.Allowance(used: 38, cap: 0, spent: false)
+        #expect(free.share == 0 && !free.low)
+    }
+
+    @Test func theMonthOutranksTheWholePlan() throws {
+        let month = try #require(Provider(json: #"{"title":"x","download":5,"total":10,"month":{"used":1,"cap":300}}"#))
+        #expect(month.traffic == Provider.Allowance(used: 1, cap: 300, spent: false))
+        let plan = try #require(Provider(json: #"{"title":"x","upload":4,"download":6,"total":10}"#))
+        #expect(plan.traffic == Provider.Allowance(used: 10, cap: 10, spent: true))
+        let none = try #require(Provider(json: #"{"title":"x","download":5}"#))
+        #expect(none.traffic == Provider.Allowance(used: 5, cap: 0, spent: false))
+    }
+
+    @Test func theCountStartsAgainOnTheFirstByUTC() {
+        // 1 January 2027 is day 20 819.
+        #expect(Provider.nextReset(now: now) == 20_819)
+        #expect(Provider.nextReset(now: 20_819 * 86_400 - 1) == 20_819)
+        #expect(Provider.nextReset(now: 20_819 * 86_400) == 20_850)
+    }
+
+    @Test func aSpentCapIsSaidWithItsDay() throws {
+        let day = Fmt.day(20_819, "dMMMM")
+        func note(_ json: String) throws -> String? { try #require(Provider(json: json)).spentNote(now: now) }
+        #expect(try note(#"{"title":"x","month":{"used":1,"cap":300},"white":{"used":1,"cap":10}}"#) == nil)
+        #expect(try note(#"{"title":"x","month":{"used":300,"cap":300,"spent":true}}"#) == L("account_month_spent", day))
+        #expect(try note(#"{"title":"x","month":{"used":1,"cap":300},"white":{"used":10,"cap":10,"spent":true}}"#) == L("account_white_spent", day))
+    }
+
+    @Test func aDateNamesItsYearOnlyWhenItIsInDoubt() {
+        // Late in December the next month is another year, and nobody takes it for the last one.
+        #expect(!Fmt.date(now + 40 * 86_400, now: now).contains("2027"))
+        #expect(Fmt.date(now + 400 * 86_400, now: now).contains("2028"))
+        #expect(Fmt.date(now - 400 * 86_400, now: now).contains("2025"))
+    }
+
     @Test func nothingOrGarbageIsNoProvider() {
         #expect(Provider(json: "") == nil)
         #expect(Provider(json: "not json") == nil)

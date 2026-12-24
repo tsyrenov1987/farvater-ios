@@ -109,13 +109,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The count starts again on the 1st."
+            "value": "The count starts again on %@."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Счётчик обнулится 1-го числа."
+            "value": "Счётчик обнулится %@."
           }
         }
       }
@@ -126,13 +126,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Limit reached: the speed is lowered until the 1st."
+            "value": "The month’s limit is used up. The speed is lower until %@."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Месячный лимит кончился. До 1-го числа скорость ниже."
+            "value": "Месячный лимит кончился. До %@ скорость ниже."
           }
         }
       }
@@ -262,13 +262,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reserve used up: it is paused until the 1st."
+            "value": "The mobile reserve is used up. It is paused until %@."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мобильный резерв кончился. До 1-го числа он на паузе."
+            "value": "Мобильный резерв кончился. До %@ он на паузе."
           }
         }
       }
@@ -5860,7 +5860,7 @@
         }
       }
     },
-    "account_days_left": {
+    "account_days": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -5869,13 +5869,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld day left"
+                  "value": "%lld day"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld days left"
+                  "value": "%lld days"
                 }
               }
             }
@@ -5887,25 +5887,25 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "ещё %lld день"
+                  "value": "%lld день"
                 }
               },
               "few": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "ещё %lld дня"
+                  "value": "%lld дня"
                 }
               },
               "many": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "ещё %lld дней"
+                  "value": "%lld дней"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "ещё %lld дня"
+                  "value": "%lld дня"
                 }
               }
             }
@@ -5913,36 +5913,191 @@
         }
       }
     },
-    "account_left_of": {
+    "account_years": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ of %2$@"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld year"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld years"
+                }
+              }
+            }
           }
         },
         "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ из %2$@"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld год"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld года"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld лет"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld года"
+                }
+              }
+            }
           }
         }
       }
     },
-    "account_traffic_unlimited": {
+    "account_left_short": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · no limit"
+            "value": "left of %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · без лимита"
+            "value": "осталось из %@"
+          }
+        }
+      }
+    },
+    "account_used_short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "used"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "израсходовано"
+          }
+        }
+      }
+    },
+    "account_of": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "из %@"
+          }
+        }
+      }
+    },
+    "account_no_limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no limit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "без лимита"
+          }
+        }
+      }
+    },
+    "account_until_at": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs until %1$@, %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действует до %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "account_ended_at": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "account_by_day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traffic by day"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик по дням"
+          }
+        }
+      }
+    },
+    "sub_appstore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store subscription"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписка в App Store"
           }
         }
       }

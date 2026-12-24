@@ -50,6 +50,16 @@ enum Fmt {
         return f.string(from: Date(timeIntervalSince1970: TimeInterval(day) * 86400))
     }
 
+    /// "15 January", with the year only when it is far enough off to be in doubt: the day a moment falls on where the
+    /// phone is.
+    static func date(_ seconds: Int64, now: Int64 = Int64(Date().timeIntervalSince1970)) -> String {
+        let date = Date(timeIntervalSince1970: TimeInterval(seconds))
+        let f = DateFormatter()
+        f.locale = uiLocale
+        f.setLocalizedDateFormatFromTemplate(abs(seconds - now) > 300 * 86_400 ? "dMMMMy" : "dMMMM")
+        return f.string(from: date)
+    }
+
     /// "Mon", "Tue"…, from the day the phone's weeks start with.
     static var weekdays: [String] {
         var c = Calendar(identifier: .gregorian)
