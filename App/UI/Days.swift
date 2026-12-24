@@ -85,7 +85,7 @@
                     legend
                     SectionHead(L("days_rule_head"))
                     VStack(alignment: .leading, spacing: 10) {
-                        if credit.mode == "count" { Text(L("days_counting")).foregroundStyle(Palette.onSurface) }
+                        if credit.mode != "on" { Text(L("days_counting")).foregroundStyle(Palette.onSurface) }
                         ForEach(["days_rule", "days_how", "days_limits", "days_privacy"], id: \.self) { Text(L($0)) }
                     }
                     .fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
