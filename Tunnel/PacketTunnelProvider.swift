@@ -51,12 +51,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private let firstPath = DispatchSemaphore(value: 0)
     /// The network the core was last told (`NetworkKey`). Guarded by lock.
     private var toldNetwork = ""
-    /// The catalogues of this start, fetched again while traffic is routed (`refreshCatalogues`); when the next
-    /// fetch is due, why, whether one runs, and when a network change last pulled one forward. Guarded by lock.
+    /// The catalogues of this start, fetched again while it proves and while traffic is routed (`refreshCatalogues`);
+    /// when the next fetch is due, why, whether one runs, and when a network change last pulled one forward. Guarded by lock.
     private var sources: [(source: String, saved: String)] = []
     private var refreshAt = Date.distantFuture
     private var refreshWhy = "timer"
     private var refreshing = false
+    /// When they were last asked for, and Orden's refusal in words that a fetch met while the start still tried:
+    /// `bringUp` stops with it. Guarded by lock.
+    private var askedAt = Date.distantPast
+    private var refusal: String?
     private var routed = false
     private var netKickAt = Date.distantPast
     /// The extension's state on disk, for the start after a run iOS killed (`Breath`); `lastBreath`, what that run left.
@@ -259,6 +263,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         lock.withLock {
             refreshed = loaded
             sources = catalogues
+            askedAt = Date()
             refreshAt = Date().addingTimeInterval(firstRefresh)
         }
         guard !texts.isEmpty else { return fail(.catalogue, catalogueError) }
@@ -287,13 +292,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         var attempt = 1
         var lastError = ""
         while !isStopping {
+            // A code Orden turned down since the start: the servers refuse the same key, so no attempt can succeed.
+            if let refusal = lock.withLock({ refusal }) { return fail(.catalogue, refusal) }
             set(["phase": TunnelPhase.proving.rawValue, "attempt": attempt, "error": lastError])
             let proof = JSONObject(json: Core.proveDelivery(timeoutMs: Self.proofTimeoutMs))
             if isStopping { return }
             journalProof(proof, attempt: attempt)
-            if proof.bool("ok") { return route(proof, fromSaved: fromSaved) }
+            if proof.bool("ok") { return route(proof, fromSaved: fromSaved && !allRefreshed) }
             lastError = proof.string("error")
             set(["phase": TunnelPhase.proving.rawValue, "attempt": attempt, "error": lastError])
+            refreshIfDue()
             _ = retryWake.wait(timeout: .now() + Self.retryDelays[min(attempt, Self.retryDelays.count) - 1])
             attempt += 1
         }
@@ -422,14 +430,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         NSNumber(value: (packet.first ?? 0) >> 4 == 6 ? AF_INET6 : AF_INET)
     }
 
-    // MARK: Catalogues while routed
+    // MARK: Catalogues after the start
 
-    /// From the watchdog, which runs on the wall clock and so also catches up after a sleep: starts a fetch when due.
+    /// Whether every catalogue given by an address has been had from it since the start.
+    private var allRefreshed: Bool {
+        lock.withLock {
+            let fresh = Set(refreshed.compactMap { $0["source"] as? String })
+            return sources.allSatisfy { !$0.source.isURL || fresh.contains($0.source) }
+        }
+    }
+
+    /// From the watchdog, which runs on the wall clock and so also catches up after a sleep, and after each failed
+    /// proof of the start: starts a fetch when due.
     private func refreshIfDue() {
         let why = lock.withLock { () -> String? in
-            guard routed, !refreshing, !stopping, Date() >= refreshAt else { return nil }
+            let due = routed ? refreshAt : CatalogueSchedule.whileProving(due: refreshAt, asked: askedAt)
+            guard !refreshing, !stopping, Date() >= due else { return nil }
             refreshing = true
-            return refreshWhy
+            return routed ? refreshWhy : "proving"
         }
         guard let why else { return }
         DispatchQueue.global(qos: .utility).async { [weak self] in self?.refreshCatalogues(why) }
@@ -443,6 +461,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         defer {
             lock.withLock {
                 refreshing = false
+                askedAt = Date()
                 refreshAt = after.isFinite ? Date().addingTimeInterval(after) : .distantFuture
                 refreshWhy = "timer"
             }
@@ -454,6 +473,20 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         let fetched = Self.fetchAll(catalogues.map(\.source))
         guard !isStopping, Core.running else { return }
+        #if ORDEN_CODE
+            // The start is still trying, and Orden turned down every code it has: `bringUp` ends it and says why. A tunnel
+            // that carries traffic is left alone.
+            if let r = OrdenMirror.refusal(zip(catalogues, fetched).map { ($0.source, $1.map { $0.ok ? "" : $0.error } ?? "") }) {
+                let proving = lock.withLock { () -> Bool in
+                    if !routed { refusal = r }
+                    return !routed
+                }
+                if proving {
+                    retryWake.signal()
+                    return
+                }
+            }
+        #endif
         var texts: [String] = []
         var loaded: [[String: Any]] = []
         var providers: [String] = []
@@ -470,7 +503,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 providers.append(f.provider)
             } else {
                 missed = true
-                if let saved = CatalogueCache.load(for: c.source) ?? (c.saved.isEmpty ? nil : c.saved) { texts.append(saved) }
+                // As at the start, a refused code's saved copy is not tried; one that already carries traffic is kept.
+                let kept = lock.withLock { routed } ? CatalogueCache.load(for: c.source) ?? (c.saved.isEmpty ? nil : c.saved) : Self.savedCopy(c, f)
+                if let kept { texts.append(kept) }
             }
         }
         // Nothing new came: the core keeps what it runs.
@@ -490,6 +525,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             DebugLog.write(["ev": "catalogue", "why": why, "ok": r.bool("ok"), "changed": r.bool("changed"), "paths": r.int("paths"), "err": r.string("error")])
         #endif
         if r.bool("changed") || !r.bool("ok") { journalCatalogue(why, paths: Int(r.int("paths")), err: r.string("error")) }
+        // A start still proving tries the new routes at once instead of waiting out its pause.
+        if r.bool("changed") && !lock.withLock({ routed }) { retryWake.signal() }
         // A network that lets only allow-listed sites through takes it later; any other refusal waits for the next catalogue.
         if !r.bool("ok") && CatalogueSchedule.later(r.string("error")) { return }
         after = missed ? CatalogueSchedule.retry : CatalogueSchedule.every(providers)

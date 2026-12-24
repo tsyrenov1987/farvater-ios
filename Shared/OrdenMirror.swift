@@ -76,6 +76,13 @@ enum OrdenMirror {
         refused(source, error) && !error.contains("_limit")
     }
 
+    /// The refusal to tell when Orden turned down every one of `answers` (a catalogue's source and the error its fetch
+    /// ended with, empty when it loaded or was given as text); nil while any of them may still carry.
+    static func refusal(_ answers: [(source: String, error: String)]) -> String? {
+        guard let first = answers.first, answers.allSatisfy({ refused($0.source, $0.error) }) else { return nil }
+        return first.error
+    }
+
     /// Fetches `url` with `get` at each of its mirrors until one gives the catalogue (`ok`) or a failure every other
     /// mirror would repeat (`stop`: Orden's refusal of the code, which a later name's timeout must not hide). When every
     /// one failed otherwise, the doors of Orden's signed list (SignedDoors, given by `doors`) not tried yet are asked

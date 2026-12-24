@@ -156,6 +156,21 @@ struct AccessCodeTests {
         #expect(asked == [OrdenMirror.urls(link)[0]])
     }
 
+    @Test func aStartStopsOnlyWhenEveryCodeWasTurnedDown() {
+        let expired = "catalogue: HTTP 403: expired", other = OrdenMirror.plainDoor + "/hsub/ORDEN-K7M2P-X9H4C"
+        #expect(OrdenMirror.refusal([(link, expired)]) == expired)
+        #expect(OrdenMirror.refusal([(link, expired), (other, "catalogue: HTTP 403: revoked")]) == expired)
+        // Another catalogue loaded, failed on the network, or is another provider's: it may still carry.
+        #expect(OrdenMirror.refusal([(link, expired), (other, "")]) == nil)
+        #expect(OrdenMirror.refusal([(link, expired), (other, "timeout")]) == nil)
+        #expect(OrdenMirror.refusal([(link, expired), ("https://sub.example.com/s/abc", expired)]) == nil)
+        #expect(OrdenMirror.refusal([]) == nil)
+        // The home screen names it, and offers a new subscription only when the term is over.
+        #expect(CodeSheet.refusal(expired)?.text == L("code_ended") && CodeSheet.refusal(expired)?.ended == true)
+        #expect(CodeSheet.refusal("catalogue: HTTP 403: monthly_limit")?.ended == false)
+        #expect(CodeSheet.refusal("timeout") == nil)
+    }
+
     @Test func aCatalogueIsKnownByItsLinkAtAnyDoor() {
         // A tunnel configured by a build before 117 still asks the door it was given: it gets every name and door back.
         let old = "https://door.example/api/hsub/ORDEN-K7M2P-X9H4C"

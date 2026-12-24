@@ -68,6 +68,11 @@ enum CatalogueSchedule {
     static let settle: TimeInterval = 10
     static let netGap: TimeInterval = 5 * 60
 
+    /// While a start still proves delivery the catalogues are asked for every `retry` since `asked`, however lately they
+    /// loaded: what it retries may be a saved copy, or a code whose term has ended since (24.12.2026: an iPhone tried
+    /// such a code all night and never asked).
+    static func whileProving(due: Date, asked: Date) -> Date { min(due, asked.addingTimeInterval(retry)) }
+
     /// `providers`: the provider JSON of each catalogue that loaded (`Fetched.provider`). update_hours is its
     /// profile-update-interval; the catalogue that asks soonest sets the pace.
     static func every(_ providers: [String]) -> TimeInterval {

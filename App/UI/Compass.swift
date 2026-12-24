@@ -434,8 +434,12 @@ struct StateLine: View {
             }
             if fromSaved { Text(L("catalogue_saved_copy")).fv(.caption).foregroundStyle(Palette.tertiary) }
         case .failed(let reason, let detail):
+            // Orden turned the code down: that is what to say, not that something failed to load.
+            let refused = reason == .catalogue ? CodeSheet.refusal(detail) : nil
             let (title, hint): (String, String) =
                 switch reason {
+                case .catalogue where refused != nil:
+                    refused?.ended == true ? (L("fail_ended"), L("fail_ended_hint")) : (L("fail_code"), refused?.text ?? "")
                 case .noCatalogue: (L("fail_no_catalogue"), L("fail_no_catalogue_hint"))
                 case .catalogue: (L("fail_catalogue"), L("fail_catalogue_hint"))
                 case .permission: (L("fail_permission"), L("fail_permission_hint"))
@@ -444,7 +448,7 @@ struct StateLine: View {
                 case .coreDied: (L("fail_core"), L("fail_core_hint"))
                 }
             // The core's own message is left out on purpose: it can carry addresses, and screenshots travel.
-            let because = reason == .catalogue ? CatalogueProblem(error: detail)?.reason : nil
+            let because = reason == .catalogue && refused == nil ? CatalogueProblem(error: detail)?.reason : nil
             Text(title).fv(.headline).foregroundStyle(Palette.onSurface)
             Text([because.map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }, hint].compactMap { $0 }.joined(separator: " "))
                 .fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)

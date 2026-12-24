@@ -29,6 +29,15 @@ struct CoreJSONTests {
         #expect(!CatalogueSchedule.later("not running"))
     }
 
+    @Test func aStartThatStillProvesAsksForTheCatalogueAgain() {
+        let asked = Date(timeIntervalSince1970: 1_000)
+        // The catalogue just loaded and the next fetch is an hour away: while nothing gets through, it is asked for sooner.
+        #expect(CatalogueSchedule.whileProving(due: asked.addingTimeInterval(3600), asked: asked) == asked.addingTimeInterval(CatalogueSchedule.retry))
+        #expect(CatalogueSchedule.whileProving(due: .distantFuture, asked: asked) == asked.addingTimeInterval(CatalogueSchedule.retry))
+        // One due earlier stays as it was.
+        #expect(CatalogueSchedule.whileProving(due: asked.addingTimeInterval(1), asked: asked) == asked.addingTimeInterval(1))
+    }
+
     @Test func importKeepsTheSourceItFound() {
         let f = Fetched(JSONObject(json: #"{"ok":true,"source":"https://sub.example.com/s/abc","text":"dmxlc3M6Ly8=","paths":2}"#))
         #expect(f.ok && f.source == "https://sub.example.com/s/abc" && f.paths == 2)

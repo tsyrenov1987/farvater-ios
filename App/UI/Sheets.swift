@@ -118,19 +118,26 @@ struct CodeSheet: View {
         #endif
     }
 
+    /// Orden's refusal of a code in plain words, nil when `error` is none; `ended` when its term is over. The home screen
+    /// says it too, when a start or its retries met one.
+    static func refusal(_ error: String) -> (text: String, ended: Bool)? {
+        #if ORDEN_CODE
+            switch OrdenMirror.refusalWord("https://joinorden.com/hsub/", error) {
+            case "expired": return (L("code_ended"), true)
+            case "revoked": return (L("code_unknown"), false)
+            case "monthly_limit": return (L("code_month_spent"), false)
+            case "daily_limit": return (L("code_day_spent"), false)
+            default: break
+            }
+        #endif
+        return nil
+    }
+
     /// Why the code was not taken, in plain words: no code in what was entered, Orden refused it (ended, unknown, or at
     /// its limit), or the network.
     static func problem(_ r: Fetched) -> String {
         if r.error == CoreBridge.notACode { return L("code_invalid") }
-        #if ORDEN_CODE
-            switch OrdenMirror.refusalWord("https://joinorden.com/hsub/", r.error) {
-            case "expired": return L("code_ended")
-            case "revoked": return L("code_unknown")
-            case "monthly_limit": return L("code_month_spent")
-            case "daily_limit": return L("code_day_spent")
-            default: break
-            }
-        #endif
+        if let refused = refusal(r.error) { return refused.text }
         if r.ok { return L("reason_no_paths") }
         return CatalogueProblem(error: r.error).map { L("import_failed", $0.reason) } ?? L("reason_other")
     }
