@@ -413,7 +413,11 @@ struct RootView: View {
     private var shownSeen: Addresses.Seen? { sampleAccount == nil ? addresses.seen : .init(ip: "198.51.100.7", country: "NL") }
 
     /// What the subscription's provider said about the account, as the catalogue last brought it.
-    private var provider: Provider? { sampleAccount ?? Provider(json: catalogue.entries.first?.provider ?? "") }
+    private var provider: Provider? {
+        guard sampleAccount == nil, let e = catalogue.entries.first else { return sampleAccount }
+        let said = e.providerMs > 0 ? e.providerMs : e.updatedMs
+        return Provider(json: e.provider)?.at(Int64(Date().timeIntervalSince1970), asOf: said / 1000)
+    }
 
     /// The "More" page: the paths and the pages under it are pushed over it and come back to it.
     private var more: some View {

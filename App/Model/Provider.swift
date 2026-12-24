@@ -31,6 +31,19 @@ struct Provider: Equatable {
         var low: Bool { cap > 0 && share <= 0.1 }
     }
 
+    /// The last second of the year 9999: whoever sends a later end means none, and no calendar holds it.
+    static let lastSecond: Int64 = 253_402_300_799
+
+    /// The same at `now`, perhaps long after it was said (`asOf`): once the month has turned, its counts have started
+    /// again, and last month's "used up" would name a wrong day.
+    func at(_ now: Int64, asOf: Int64) -> Provider {
+        guard Self.nextReset(now: now) > Self.nextReset(now: asOf) else { return self }
+        var p = self
+        p.month = month.map { Allowance(used: 0, cap: $0.cap, spent: false) }
+        p.white = white.map { Allowance(used: 0, cap: $0.cap, spent: false) }
+        return p
+    }
+
     /// How long the subscription runs, as it is said in one figure.
     enum Term: Equatable { case forever, ended, days(Int), years(Int) }
 
@@ -43,7 +56,8 @@ struct Provider: Equatable {
         title = o.string("title")
         used = o.int("upload") + o.int("download")
         total = o.int("total")
-        expire = o.int("expire")
+        let end = o.int("expire")
+        expire = end <= Self.lastSecond ? end : 0
         supportURL = url("support_url").map(SupportLink.fromApp)
         code = o.string("code")
         func allowance(_ k: String) -> Allowance? {

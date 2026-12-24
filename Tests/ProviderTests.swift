@@ -49,6 +49,25 @@ struct ProviderTests {
         #expect(Provider.Term.days(3).urgent && !Provider.Term.days(4).urgent && Provider.Term.ended.urgent && !Provider.Term.forever.urgent)
     }
 
+    @Test func anEndNoCalendarHoldsIsNone() throws {
+        func expire(_ e: Int64) throws -> Int64 { try #require(Provider(json: #"{"title":"x","expire":\#(e)}"#)).expire }
+        #expect(try expire(.max) == 0)
+        #expect(try expire(253_402_300_800) == 0)
+        #expect(try expire(253_402_300_799) == 253_402_300_799)
+    }
+
+    @Test func aNewMonthStartsTheCountsAgain() throws {
+        let p = try #require(
+            Provider(json: #"{"title":"x","month":{"used":300,"cap":300,"spent":true},"white":{"used":5,"cap":20,"spent":true}}"#))
+        // 31 December: still this month's. 2 January: a new one.
+        #expect(p.at(now + 7 * 86_400, asOf: now) == p)
+        let after = p.at(now + 9 * 86_400, asOf: now)
+        #expect(after.month == Provider.Allowance(used: 0, cap: 300, spent: false))
+        #expect(after.white == Provider.Allowance(used: 0, cap: 20, spent: false))
+        // A clock set back changes nothing.
+        #expect(p.at(now - 40 * 86_400, asOf: now) == p)
+    }
+
     @Test func whatIsLeftOfACap() {
         let a = Provider.Allowance(used: 38, cap: 300, spent: false)
         #expect(a.left == 262 && abs(a.share - 262.0 / 300) < 1e-9 && !a.low)

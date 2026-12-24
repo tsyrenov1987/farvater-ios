@@ -13,6 +13,8 @@ struct CatalogueEntry: Equatable {
     var updatedMs: Int64
     /// The provider's account details from the last fetch, as the core's JSON (see `Provider`).
     var provider = ""
+    /// When it said so (ms since 1970); 0: saved by a build that did not note it.
+    var providerMs: Int64 = 0
 }
 
 /// The person's catalogue: the one Orden's access code stands for (Farvater One takes no other). Kept as a list of
@@ -51,7 +53,8 @@ final class CatalogueStore {
         entries = list.filter { !$0.string("source").isEmpty }.prefix(1).map {
             CatalogueEntry(
                 source: Self.link($0.string("source")), saved: $0.string("saved"), title: $0.string("title"), paths: Int($0.int("paths")),
-                updatedMs: $0.int("updated_ms"), provider: $0.string("provider"))
+                updatedMs: $0.int("updated_ms"), provider: $0.string("provider"),
+                providerMs: $0.int("provider_ms"))
         }
     }
 
@@ -68,7 +71,7 @@ final class CatalogueStore {
     /// Takes the catalogue of a code entered or bought, in place of the one before.
     func save(source: String, fetched: Fetched) {
         entries = [CatalogueEntry(source: Self.link(source), saved: fetched.text, title: fetched.title, paths: fetched.paths, updatedMs: Self.nowMs,
-            provider: fetched.provider)]
+            provider: fetched.provider, providerMs: Self.nowMs)]
         write()
     }
 
@@ -89,15 +92,17 @@ final class CatalogueStore {
 
     /// The provider's details fetched again for the subscription screen.
     func providerFetched(source: String, provider: String) {
-        guard !provider.isEmpty, let i = entries.firstIndex(where: { $0.source == Self.link(source) }), entries[i].provider != provider else { return }
+        guard !provider.isEmpty, let i = entries.firstIndex(where: { $0.source == Self.link(source) }) else { return }
         entries[i].provider = provider
+        entries[i].providerMs = Self.nowMs
         write()
     }
 
     private func write() {
         guard var file else { return }
         let list: [[String: Any]] = entries.map {
-            ["source": $0.source, "saved": $0.saved, "title": $0.title, "paths": $0.paths, "updated_ms": $0.updatedMs, "provider": $0.provider]
+            ["source": $0.source, "saved": $0.saved, "title": $0.title, "paths": $0.paths, "updated_ms": $0.updatedMs, "provider": $0.provider,
+                "provider_ms": $0.providerMs]
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["catalogues": list]) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
