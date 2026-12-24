@@ -171,4 +171,11 @@ struct ProviderTests {
         store.providerFetched(source: "https://x/sub", provider: #"{"title":"Q"}"#)
         #expect(CatalogueStore(file: file).entries.first?.provider == #"{"title":"Q"}"#)
     }
+
+    /// Builds up to 117 kept no time of the account's own: the catalogue's stands for it, or the counts would read as unused.
+    @MainActor @Test func anOlderBuildsAccountKeepsItsTime() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("cat-\(UUID().uuidString).json")
+        try Data(#"{"catalogues":[{"source":"https://x/sub","saved":"t","title":"P","paths":1,"updated_ms":5000,"provider":"{}"}]}"#.utf8).write(to: file)
+        #expect(CatalogueStore(file: file).entries.first?.providerMs == 5000)
+    }
 }

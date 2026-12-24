@@ -215,7 +215,7 @@ struct CatalogueStoreTests {
         defer { try? FileManager.default.removeItem(at: file) }
         try Data(#"{"source":"https://example.com/c","saved":"vless://x","title":"T","paths":3,"updated_ms":7}"#.utf8).write(to: file)
         let c = CatalogueStore(file: file)
-        #expect(c.entries == [CatalogueEntry(source: "https://example.com/c", saved: "vless://x", title: "T", paths: 3, updatedMs: 7)])
+        #expect(c.entries == [CatalogueEntry(source: "https://example.com/c", saved: "vless://x", title: "T", paths: 3, updatedMs: 7, providerMs: 7)])
     }
 
     @Test func aNewCodeReplacesTheOneBefore() {

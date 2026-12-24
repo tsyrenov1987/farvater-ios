@@ -54,7 +54,8 @@ final class CatalogueStore {
             CatalogueEntry(
                 source: Self.link($0.string("source")), saved: $0.string("saved"), title: $0.string("title"), paths: Int($0.int("paths")),
                 updatedMs: $0.int("updated_ms"), provider: $0.string("provider"),
-                providerMs: $0.int("provider_ms"))
+                // Builds up to 117 did not keep when the account was told: it came with the catalogue.
+                providerMs: $0.int("provider_ms", $0.int("updated_ms")))
         }
     }
 
