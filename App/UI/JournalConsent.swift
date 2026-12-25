@@ -1,5 +1,36 @@
 import SwiftUI
 
+/// The way to the provider's support. A person who once said no to the journal is asked again on the way to Orden's:
+/// without it support sees nothing of what breaks. Whatever the answer, the chat opens.
+struct SupportRow: View {
+    let url: URL
+    @State private var asking = false
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        LinkRow(symbol: "bubble.left.and.text.bubble.right", title: L("account_support"), chevron: false) {
+            #if ORDEN_CODE
+                if JournalConsent.shared.answer == false, SupportLink.isOrden(url) {
+                    asking = true
+                    return
+                }
+            #endif
+            openURL(url)
+        }
+        #if ORDEN_CODE
+            .alert(J("title"), isPresented: $asking) {
+                Button(J("deny"), role: .cancel) { openURL(url) }
+                Button(J("allow")) {
+                    JournalConsent.shared.set(true)
+                    openURL(url)
+                }
+            } message: {
+                Text([J("for_support"), J("what"), J("never"), J("where")].joined(separator: "\n\n"))
+            }
+        #endif
+    }
+}
+
 #if ORDEN_CODE
     /// The person's answer to the journal question (`Journal`). The app's own defaults hold it, so a reinstall asks
     /// again; the shared keychain gets a copy for the tunnel, and a no drops the events still waiting there.
@@ -74,6 +105,7 @@ import SwiftUI
 
     private let journalEn = [
         "title": "Connection journal for Orden",
+        "for_support": "You are writing to support. With the journal they can see where the connection breaks and answer sooner.",
         "what": "So that Orden’s support can see how your connection works, Farvater One can send Orden a technical journal: when the tunnel came up or failed to, which route (Orden server and protocol) carried traffic and how many bytes went through each, when a route was blocked and how, the network type (Wi-Fi or mobile) and, if the tunnel crashed, where in its code. The journal is tied to your Orden subscription code.",
         "never": "Never sent: the sites and addresses you open, the contents of your traffic, which Wi-Fi you are on, your contacts or location.",
         "where": "The journal goes only to Orden, a service of the same owner as Farvater One. It is not sold or shared with anyone, and is kept for 30 days. Saying no limits nothing. You can change your answer at any time in More, under Help.",
@@ -85,6 +117,7 @@ import SwiftUI
 
     private let journalRu = [
         "title": "Журнал подключения для Orden",
+        "for_support": "Вы пишете в поддержку. С журналом специалист увидит, где рвётся связь, и ответит быстрее.",
         "what": "Чтобы поддержка Orden могла разобраться, если связь плохая, Farvater One может отправлять ей технический журнал. В нём: когда VPN включился или не смог, какой путь (сервер Orden и протокол) вёз трафик и сколько через него прошло, когда и как путь блокировали, тип сети (Wi-Fi или мобильная), а если туннель упал, то в каком месте кода. Журнал привязан к коду вашей подписки Orden.",
         "never": "Что в журнал не попадает никогда: сайты и адреса, которые вы открываете, содержимое трафика, имя вашей сети Wi-Fi, контакты и местоположение.",
         "where": "Журнал получает только Orden, у него тот же владелец, что и у Farvater One. Журнал никому не продаётся и не передаётся, хранится 30 дней. Если откажетесь, всё будет работать так же. Ответ можно поменять в любой момент: «Ещё», раздел «Помощь».",

@@ -117,6 +117,8 @@ struct VerdictTests {
         #expect(CatalogueProblem(error: "untrusted(\"joinorden.com\")") == .tls)
         #expect(CatalogueProblem(error: "closed") == .connect)
         #expect(CatalogueProblem(error: "timeout") == .timeout)
+        for e in ["no such host", "timeout", "closed"] { #expect(CatalogueProblem(error: e)?.unread == true) }
+        for e in ["HTTP 404", "catalogue has no supported paths", "alert(40)"] { #expect(CatalogueProblem(error: e)?.unread == false) }
         #expect(CatalogueProblem(error: "") == nil)
         #expect(CatalogueProblem(error: "something new") == nil)
     }

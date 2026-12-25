@@ -448,9 +448,11 @@ struct StateLine: View {
                 case .coreDied: (L("fail_core"), L("fail_core_hint"))
                 }
             // The core's own message is left out on purpose: it can carry addresses, and screenshots travel.
-            let because = reason == .catalogue && refused == nil ? CatalogueProblem(error: detail)?.reason : nil
+            let problem = reason == .catalogue && refused == nil ? CatalogueProblem(error: detail) : nil
+            let unread = problem?.unread == true
+            let because = unread ? nil : problem?.reason
             Text(title).fv(.headline).foregroundStyle(Palette.onSurface)
-            Text([because.map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }, hint].compactMap { $0 }.joined(separator: " "))
+            Text([because.map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }, unread ? L("import_unread") : hint].compactMap { $0 }.joined(separator: " "))
                 .fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
         case .silent:
             Text(L("state_silent")).fv(.headline).foregroundStyle(Palette.onSurface)

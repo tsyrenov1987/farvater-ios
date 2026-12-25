@@ -95,6 +95,13 @@ struct Provider: Equatable {
 /// payment page, and the support answers that a subscription is made in the app (App Store 3.1.1). Other links are
 /// left as they are.
 enum SupportLink {
+    /// Whether `url` is Orden's chat as `fromApp` made it.
+    static func isOrden(_ url: URL) -> Bool {
+        url.path.hasSuffix("/support") && ["joinorden.com", "myorden.ru", "viporden.online"].contains { h in
+            url.host().map { $0 == h || $0.hasSuffix("." + h) } ?? false
+        }
+    }
+
     static func fromApp(_ url: URL) -> URL {
         guard var c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path.hasSuffix("/support"),
             !(c.queryItems ?? []).contains(where: { $0.name == "from" })

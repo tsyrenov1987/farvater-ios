@@ -3034,6 +3034,23 @@
         }
       }
     },
+    "import_unread": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The subscription server didn’t answer. Check your internet and try again; you don’t need to change the code."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер подписки не ответил. Проверьте интернет и попробуйте ещё раз, код менять не нужно."
+          }
+        }
+      }
+    },
     "in_time": {
       "extractionState": "manual",
       "localizations": {

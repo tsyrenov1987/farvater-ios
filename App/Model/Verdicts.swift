@@ -91,6 +91,14 @@ enum CatalogueProblem: Equatable {
         }
     }
 
+    /// The catalogue was not read at all, so nothing is said about the code: changing it would not help.
+    var unread: Bool {
+        switch self {
+        case .host, .timeout, .connect: true
+        default: false
+        }
+    }
+
     /// Why the catalogue didn't load or check, in plain words. The raw text is never shown: it can carry
     /// the catalogue link itself, and screenshots travel.
     var reason: String {

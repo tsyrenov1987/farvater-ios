@@ -139,7 +139,7 @@ struct CodeSheet: View {
         if r.error == CoreBridge.notACode { return L("code_invalid") }
         if let refused = refusal(r.error) { return refused.text }
         if r.ok { return L("reason_no_paths") }
-        return CatalogueProblem(error: r.error).map { L("import_failed", $0.reason) } ?? L("reason_other")
+        return CatalogueProblem(error: r.error).map { $0.unread ? L("import_unread") : L("import_failed", $0.reason) } ?? L("reason_other")
     }
 }
 

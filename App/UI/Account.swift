@@ -9,7 +9,6 @@ struct AccountCard: View {
     let title: String
     let onOpen: () -> Void
     let onSubscribe: () -> Void
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         let now = Int64(Date().timeIntervalSince1970)
@@ -43,7 +42,7 @@ struct AccountCard: View {
                 // Support is not a purchase: every build shows the provider's support page (support-url).
                 if let s = p.supportURL {
                     RowDivider()
-                    LinkRow(symbol: "bubble.left.and.text.bubble.right", title: L("account_support"), chevron: false) { openURL(s) }
+                    SupportRow(url: s)
                 }
             }
         }
@@ -163,7 +162,6 @@ struct AccountScreen: View {
     let onTraffic: () -> Void
     let onSubscribe: () -> Void
     @Environment(CatalogueStore.self) private var catalogue
-    @Environment(\.openURL) private var openURL
 
     /// The access code: the provider's, or the one in the link.
     private var code: String? { provider.flatMap { $0.code.isEmpty ? nil : $0.code } ?? catalogue.code }
@@ -184,7 +182,7 @@ struct AccountScreen: View {
                         if provider?.supportURL != nil { RowDivider() }
                     }
                     if let s = provider?.supportURL {
-                        LinkRow(symbol: "bubble.left.and.text.bubble.right", title: L("account_support"), chevron: false) { openURL(s) }
+                        SupportRow(url: s)
                     }
                 }
             }
