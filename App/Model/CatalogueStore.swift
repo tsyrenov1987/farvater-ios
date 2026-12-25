@@ -82,12 +82,17 @@ final class CatalogueStore {
         if let file { try? FileManager.default.removeItem(at: file) }
     }
 
-    /// The tunnel loaded a catalogue from its address again.
-    func refreshed(source: String, title: String, paths: Int, atMs: Int64) {
+    /// The tunnel loaded a catalogue from its address again. What the provider said with it counts too: without it the
+    /// card of a renewed code kept the old end of the term while the tunnel ran on the new one (25.12.2026).
+    func refreshed(source: String, title: String, paths: Int, atMs: Int64, provider: String = "") {
         guard let i = entries.firstIndex(where: { $0.source == Self.link(source) }), atMs > entries[i].updatedMs else { return }
         if !title.isEmpty { entries[i].title = title }
         entries[i].paths = paths
         entries[i].updatedMs = atMs
+        if !provider.isEmpty, atMs > entries[i].providerMs {
+            entries[i].provider = provider
+            entries[i].providerMs = atMs
+        }
         write()
     }
 

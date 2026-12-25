@@ -301,7 +301,7 @@ struct RootView: View {
             if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         }
         .onChange(of: tunnel.refreshed) {
-            for r in tunnel.refreshed { catalogue.refreshed(source: r.source, title: r.title, paths: r.paths, atMs: r.ms) }
+            for r in tunnel.refreshed { catalogue.refreshed(source: r.source, title: r.title, paths: r.paths, atMs: r.ms, provider: r.provider) }
         }
         #if DEBUG
             .task {
@@ -502,15 +502,19 @@ struct RootView: View {
     /// The provider's details for the subscription card, fetched again at most every 15 minutes the app is in use.
     private func refreshProvider(after seconds: TimeInterval) async {
         guard let source = catalogue.source, !source.isEmpty, Date().timeIntervalSince(providerAt) > seconds else { return }
+        let before = providerAt
         providerAt = Date()
-        await fetchProvider(source)
+        // A fetch that failed does not count: the next opening of the app asks again, not in 15 minutes.
+        if await !fetchProvider(source) { providerAt = before }
     }
 
-    private func fetchProvider(_ source: String) async {
+    @discardableResult
+    private func fetchProvider(_ source: String) async -> Bool {
         let f = await CoreBridge.importCatalogue(source)
         if f.ok { catalogue.providerFetched(source: source, provider: f.provider) }
         let justPaid = Date().timeIntervalSince1970 - unreadSince < 300
         if unread == source, SubscriptionStore.settled(source, f, justPaid: justPaid) { unread = nil }
+        return f.ok
     }
 
     /// A running tunnel takes changed catalogues or direct sites by restarting; a stopped one keeps them for its

@@ -246,7 +246,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             if f.ok {
                 texts.append(f.text)
                 CatalogueCache.save(f.text, for: c.source)
-                loaded.append(["source": c.source, "title": f.title, "paths": f.paths, "refreshed_ms": Self.nowMs])
+                loaded.append(["source": c.source, "title": f.title, "paths": f.paths, "refreshed_ms": Self.nowMs, "provider": f.provider])
                 providers.append(f.provider)
             } else if let saved = Self.savedCopy(c, f) {
                 texts.append(saved)
@@ -499,7 +499,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             if f.ok {
                 texts.append(f.text)
                 CatalogueCache.save(f.text, for: c.source)
-                loaded.append(["source": c.source, "title": f.title, "paths": f.paths, "refreshed_ms": Self.nowMs])
+                loaded.append(["source": c.source, "title": f.title, "paths": f.paths, "refreshed_ms": Self.nowMs, "provider": f.provider])
                 providers.append(f.provider)
             } else {
                 missed = true

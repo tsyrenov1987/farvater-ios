@@ -208,6 +208,11 @@ struct CatalogueStoreTests {
         #expect(b.paths == 3)
         b.refreshed(source: "https://example.com/c", title: "", paths: 5, atMs: before + 1)
         #expect(b.paths == 5 && b.entries[0].title == "T")
+        // The end of the term the tunnel was told reaches the card, and an older word does not undo it.
+        b.refreshed(source: "https://example.com/c", title: "", paths: 5, atMs: before + 2, provider: #"{"expire":1801071308}"#)
+        #expect(Provider(json: b.entries[0].provider)?.expire == 1_801_071_308 && b.entries[0].providerMs == before + 2)
+        b.refreshed(source: "https://example.com/c", title: "", paths: 5, atMs: before + 3)
+        #expect(Provider(json: b.entries[0].provider)?.expire == 1_801_071_308)
         let values = try file.resourceValues(forKeys: [.isExcludedFromBackupKey])
         #expect(values.isExcludedFromBackup == true)
     }

@@ -469,7 +469,8 @@ final class TunnelController {
         coreVersion = o.string("core")
         footprint = (o.int("footprint"), o.int("peak_footprint"))
         let r = o.objects("catalogues").map {
-            CatalogueRefresh(source: $0.string("source"), title: $0.string("title"), paths: Int($0.int("paths")), ms: $0.int("refreshed_ms"))
+            CatalogueRefresh(source: $0.string("source"), title: $0.string("title"), paths: Int($0.int("paths")), ms: $0.int("refreshed_ms"),
+                provider: $0.string("provider"))
         }
         if !r.isEmpty { refreshed = r }
     }
@@ -527,6 +528,8 @@ struct CatalogueRefresh: Equatable {
     let title: String
     let paths: Int
     let ms: Int64
+    /// The provider's account details that came with it (see `Provider`); empty: it said nothing.
+    var provider = ""
 }
 
 /// Runs its closure the first time only.
