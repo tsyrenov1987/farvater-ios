@@ -3,14 +3,14 @@
 import os from 'os';
 const { call, get, A } = await import(`${process.env.ASC_TOOLS || os.homedir() + '/Desktop/проекты iOS/Farvater/appstore-2.0/tools/asc'}/asc.mjs`);
 const NOTES = {
-  ru: `Главный экран стал проще: крупно видно, сколько дней осталось у подписки и сколько трафика. Нажмите на эту карточку, откроется страница «Подписка».
-Если срок подписки закончился, приложение теперь говорит об этом сразу и не подключается впустую.
-Появился экран «Дни»: по нему видно, когда VPN работал, а когда нет. Дни без связи приложение пока только считает, подписку за них не продлевает.
-Проверьте, пожалуйста, верно ли показаны срок и трафик и включается ли VPN как раньше. Если что-то не так, напишите в поддержку из приложения.`,
-  'en-US': `The home screen is simpler: the days left on your subscription and the traffic left are in large type. Tap the card to open the Subscription page.
-If your subscription has ended, the app now says so right away instead of trying to connect.
-The new Days screen shows when the VPN worked and when it did not. For now the app only counts days without a connection and does not extend the subscription for them.
-Please check that the term and the traffic are right and that the VPN turns on as before. If something is wrong, write to support from the app.`,
+  ru: `Исправили срок подписки. После оплаты карточка на главном экране иногда показывала старую дату, теперь она обновляется сама.
+Если сервер подписки не ответил, приложение так и пишет и не путает это с отсутствием интернета.
+Перед чатом с поддержкой приложение спросит, можно ли отправить журнал соединений. По нему проще найти причину сбоя.
+Проверьте, пожалуйста, верно ли показан срок и включается ли VPN как раньше. Если что-то не так, напишите в поддержку из приложения.`,
+  'en-US': `Fixed the subscription term. After a payment the card on the home screen sometimes kept the old date. It now updates by itself.
+If the subscription server does not answer, the app says so and no longer calls it a missing internet connection.
+Before the support chat the app asks whether it may send the connection journal. It helps us find what went wrong.
+Please check that the term is right and that the VPN turns on as before. If something is wrong, write to support from the app.`,
 };
 const ver = process.argv[2], submit = process.argv.includes('--submit');
 if (!/^\d+$/.test(ver || '')) throw new Error('build number?');
