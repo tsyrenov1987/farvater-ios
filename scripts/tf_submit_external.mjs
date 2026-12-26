@@ -3,12 +3,12 @@
 import os from 'os';
 const { call, get, A } = await import(`${process.env.ASC_TOOLS || os.homedir() + '/Desktop/проекты iOS/Farvater/appstore-2.0/tools/asc'}/asc.mjs`);
 const NOTES = {
-  ru: `Исправили обрыв связи там, где мобильный интернет переходит на белые списки. Раньше загрузка в этот момент обрывалась и начиналась сначала, теперь должна продолжиться с того же места.
-Если соединение молча перестало отвечать, приложение само перейдёт на другое.
-Проверьте, пожалуйста, включается ли VPN как раньше. Если бываете в местах с белыми списками, начните там загрузку или видео и посмотрите, не прервётся ли. О сбоях пишите в поддержку из приложения.`,
-  'en-US': `Fixed a dropped connection in places where mobile internet switches to an allowlist. A download used to break off at that moment and start over. It should now continue from the same point.
-If a connection silently stops responding, the app moves to another one by itself.
-Please check that the VPN turns on as before. If you visit places with an allowlist, start a download or a video there and see whether it gets interrupted. Report any trouble to support from the app.`,
+  ru: `Приложение точнее выбирает путь на мобильном интернете. Раньше оно могло решить, что вокруг белые списки, хотя обычный интернет работал. Теперь в такой ситуации остаётся на обычном пути, а запасной вход берёт, когда обычные не отвечают.
+Поправили экраны для iPhone SE с крупным шрифтом.
+Проверьте, пожалуйста, на мобильном интернете: включается ли VPN и открываются ли сайты и видео. Если бываете в местах с белыми списками, проверьте и там. О сбоях пишите в поддержку из приложения.`,
+  'en-US': `The app is better at choosing a path on mobile internet. It could decide it was behind an allowlist while the regular internet was working. Now it stays on a regular path in that case and uses the backup entry when the regular ones do not respond.
+Fixed screens on iPhone SE with large text.
+Please check on mobile internet that the VPN turns on and that sites and videos open. If you visit places with an allowlist, check there too. Report any trouble to support from the app.`,
 };
 const ver = process.argv[2], submit = process.argv.includes('--submit');
 if (!/^\d+$/.test(ver || '')) throw new Error('build number?');
