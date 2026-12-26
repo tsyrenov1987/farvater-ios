@@ -48,7 +48,7 @@ struct LinkRow: View {
                         .frame(width: 22)
                 }
                 StackingRow(spacing: 12) {
-                    Text(title).fv(.body).foregroundStyle(Palette.onSurface).multilineTextAlignment(.leading)
+                    WholeWords(title, .body).foregroundStyle(Palette.onSurface).multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let detail, !detail.isEmpty {
                         Text(detail).fv(.metricSmall).foregroundStyle(Palette.onSurfaceVariant).oneLine()
@@ -56,7 +56,7 @@ struct LinkRow: View {
                 }
                 Image(systemName: chevron ? "arrow.right" : "arrow.up.right").symbolFont(13, .medium).foregroundStyle(Palette.primary)
             }
-            .padding(.horizontal, 14).frame(minHeight: 52).contentShape(Rectangle())
+            .padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 52).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

@@ -16,7 +16,7 @@ struct AccountCard: View {
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 12) {
-                        Text(heading).fv(.body).foregroundStyle(Palette.onSurface).oneLine()
+                        WholeWords(heading, .body).foregroundStyle(Palette.onSurface).oneLine()
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "arrow.right").symbolFont(13, .medium).foregroundStyle(Palette.primary)
                     }
@@ -91,7 +91,7 @@ private struct AccountFigures: View {
                 }
                 if let note = p.spentNote(now: now) {
                     RowDivider()
-                    Text(note).fv(.bodySmall).foregroundStyle(Palette.error).multilineTextAlignment(.leading)
+                    WholeWords(note, .bodySmall).foregroundStyle(Palette.error).multilineTextAlignment(.leading)
                         .padding(.horizontal, 14).padding(.vertical, 10)
                 }
             }
@@ -108,10 +108,10 @@ private struct Figure: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).fv(.headline).foregroundStyle(urgent ? Palette.error : Palette.onSurface)
+            WholeWords(value, .headline).foregroundStyle(urgent ? Palette.error : Palette.onSurface)
                 .oneLine().minimumScaleFactor(0.7)
             if let caption {
-                Text(caption).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                WholeWords(caption, .bodySmall).foregroundStyle(Palette.onSurfaceVariant)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             }
             if let share {
@@ -196,7 +196,7 @@ struct AccountScreen: View {
         let term = p.term(now: now)
         return RowPanel {
             VStack(alignment: .leading, spacing: 4) {
-                Text(term.text).fv(.display).foregroundStyle(term.urgent ? Palette.error : Palette.onSurface)
+                WholeWords(term.text, .display).foregroundStyle(term.urgent ? Palette.error : Palette.onSurface)
                     .oneLine().minimumScaleFactor(0.6)
                 if term != .forever {
                     Text(L(term == .ended ? "account_ended_at" : "account_until_at", Fmt.date(p.expire, now: now), Fmt.clock(p.expire * 1000)))
@@ -224,8 +224,8 @@ struct AccountScreen: View {
                 note: again ? L(t.spent ? "account_month_spent" : "account_month_reset", reset) : nil)
             if t.cap > 0 {
                 RowDivider()
-                HStack(spacing: 12) {
-                    Text(L("account_used")).fv(.body).foregroundStyle(Palette.onSurface).frame(maxWidth: .infinity, alignment: .leading)
+                StackingRow(spacing: 12) {
+                    WholeWords(L("account_used"), .body).foregroundStyle(Palette.onSurface).frame(maxWidth: .infinity, alignment: .leading)
                     Text(Fmt.bytes(t.used)).fv(.metric).foregroundStyle(Palette.onSurfaceVariant)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 48)
@@ -318,7 +318,7 @@ private struct CodeRow: View {
     var body: some View {
         StackingRow(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(L("code_title")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                WholeWords(L("code_title"), .bodySmall).foregroundStyle(Palette.onSurfaceVariant)
                 Text(code).fv(.metric).foregroundStyle(Palette.onSurface).lineLimit(1).minimumScaleFactor(0.6).textSelection(.enabled)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -328,9 +328,15 @@ private struct CodeRow: View {
                     [[UIPasteboard.typeAutomatic: code]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
                 copied = true
             } label: {
-                Label(copied ? L("account_code_copied") : L("key_copy"), systemImage: copied ? "checkmark" : "doc.on.doc")
+                Label {
+                    WholeWords(copied ? L("account_code_copied") : L("key_copy"), .label)
+                } icon: {
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                }
             }
             .actionStyle(prominent: !copied).tint(Palette.primary).fv(.label)
+            // The button keeps its width: beside the code its word would break on a small iPhone.
+            .layoutPriority(1)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
@@ -345,14 +351,14 @@ private struct LeftRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            WholeWords(title, .bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             // The figure and its cap on one line, the cap under it when the text is large.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) { figures }
                 VStack(alignment: .leading, spacing: 2) { figures }
             }
             if a.cap > 0 { Meter(fraction: a.share, color: a.low ? Palette.error : Palette.primary).accessibilityHidden(true) }
-            if let note { Text(note).fv(.bodySmall).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant) }
+            if let note { WholeWords(note, .bodySmall).foregroundStyle(a.spent ? Palette.error : Palette.onSurfaceVariant) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14).padding(.vertical, 12)

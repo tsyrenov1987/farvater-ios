@@ -33,6 +33,7 @@
         let own: Addresses.Seen?
         let seen: Addresses.Seen?
         let onLog: () -> Void
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
             VStack(alignment: .leading, spacing: 16) {
@@ -64,9 +65,18 @@
 
         private func address(_ title: String, _ a: Addresses.Seen) -> some View {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).fv(.caption).foregroundStyle(Palette.onSurfaceVariant)
-                Text(([a.ip] + [Fmt.uiLocale.localizedString(forRegionCode: a.country)].compactMap { $0 }).joined(separator: " · "))
-                    .fv(.metric).foregroundStyle(Palette.onSurface).fixedSize(horizontal: false, vertical: true)
+                WholeWords(title, .caption).foregroundStyle(Palette.onSurfaceVariant)
+                let country = Fmt.uiLocale.localizedString(forRegionCode: a.country)
+                Group {
+                    // At the accessibility sizes the country has a line of its own, and its name stays whole.
+                    if typeSize.isAccessibilitySize {
+                        Text(a.ip).fv(.metric)
+                        if let country { WholeWords(country, .metric) }
+                    } else {
+                        Text([a.ip, country].compactMap { $0 }.joined(separator: " · ")).fv(.metric)
+                    }
+                }
+                .foregroundStyle(Palette.onSurface).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
         }
@@ -80,7 +90,7 @@
                     ReceiptList(receipts: Array(status.recent.suffix(3).reversed()), status: status)
                     Button(action: onLog) {
                         HStack(spacing: 6) {
-                            Text(L("receipts_all")).fv(.label)
+                            WholeWords(L("receipts_all"), .label)
                             Image(systemName: "chevron.right").symbolFont(12, .semibold).accessibilityHidden(true)
                         }
                         .foregroundStyle(Palette.primary).frame(minHeight: 44).contentShape(Rectangle())

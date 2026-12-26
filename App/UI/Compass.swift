@@ -402,7 +402,7 @@ struct StateLine: View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
                 Rectangle().fill(tone).frame(width: 8, height: 8)
-                Text(label.uppercased()).fv(.stateLabel).foregroundStyle(tone).oneLine()
+                WholeWords(label.uppercased(), .stateLabel).foregroundStyle(tone).oneLine()
             }
             content
         }
@@ -414,25 +414,25 @@ struct StateLine: View {
     /// The tunnel takes the traffic only after data has come through it (`PacketTunnelProvider.route`); until then the
     /// phone is online as it was, and nobody should think otherwise.
     private var ownInternet: some View {
-        Text(L("state_own_internet")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+        WholeWords(L("state_own_internet"), .bodySmall).foregroundStyle(Palette.onSurfaceVariant)
     }
 
     @ViewBuilder private var content: some View {
         switch state {
         case .off:
-            Text(L("state_off")).fv(.headline).foregroundStyle(Palette.onSurface)
+            WholeWords(L("state_off"), .headline).foregroundStyle(Palette.onSurface)
         case .loading:
-            Text(L("state_connecting")).fv(.headline).foregroundStyle(Palette.onSurface)
+            WholeWords(L("state_connecting"), .headline).foregroundStyle(Palette.onSurface)
             ownInternet
         case .proving:
-            Text(L("state_checking")).fv(.headline).foregroundStyle(Palette.onSurface)
+            WholeWords(L("state_checking"), .headline).foregroundStyle(Palette.onSurface)
             ownInternet
         case .on(_, _, let fromSaved):
-            Text(L("widget_on")).fv(.headline).foregroundStyle(Palette.onSurface)
+            WholeWords(L("widget_on"), .headline).foregroundStyle(Palette.onSurface)
             if let name = country.flatMap({ Fmt.uiLocale.localizedString(forRegionCode: $0) }) {
-                Text(L("hero_country", name)).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+                WholeWords(L("hero_country", name), .bodySmall).foregroundStyle(Palette.onSurfaceVariant)
             }
-            if fromSaved { Text(L("catalogue_saved_copy")).fv(.caption).foregroundStyle(Palette.tertiary) }
+            if fromSaved { WholeWords(L("catalogue_saved_copy"), .caption).foregroundStyle(Palette.tertiary) }
         case .failed(let reason, let detail):
             // Orden turned the code down: that is what to say, not that something failed to load.
             let refused = reason == .catalogue ? CodeSheet.refusal(detail) : nil
@@ -451,12 +451,12 @@ struct StateLine: View {
             let problem = reason == .catalogue && refused == nil ? CatalogueProblem(error: detail) : nil
             let unread = problem?.unread == true
             let because = unread ? nil : problem?.reason
-            Text(title).fv(.headline).foregroundStyle(Palette.onSurface)
-            Text([because.map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }, unread ? L("import_unread") : hint].compactMap { $0 }.joined(separator: " "))
-                .fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            WholeWords(title, .headline).foregroundStyle(Palette.onSurface)
+            WholeWords([because.map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }, unread ? L("import_unread") : hint].compactMap { $0 }.joined(separator: " "), .bodySmall)
+                .foregroundStyle(Palette.onSurfaceVariant)
         case .silent:
-            Text(L("state_silent")).fv(.headline).foregroundStyle(Palette.onSurface)
-            Text(L("state_silent_hint")).fv(.bodySmall).foregroundStyle(Palette.onSurfaceVariant)
+            WholeWords(L("state_silent"), .headline).foregroundStyle(Palette.onSurface)
+            WholeWords(L("state_silent_hint"), .bodySmall).foregroundStyle(Palette.onSurfaceVariant)
         }
     }
 }

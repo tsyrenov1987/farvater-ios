@@ -149,8 +149,10 @@ struct SectionHead<Trailing: View>: View {
     var body: some View {
         // A ledger's section: the name set small in capitals, a rule running on to the edge.
         HStack(spacing: 10) {
-            Text(title.uppercased()).fv(.stateLabel).foregroundStyle(Palette.primary).accessibilityAddTraits(.isHeader)
+            WholeWords(title.uppercased(), .stateLabel).foregroundStyle(Palette.primary).accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
+                // The rule takes what the name leaves.
+                .layoutPriority(1)
             Rectangle().fill(Palette.outlineVariant).frame(height: 1).frame(minWidth: 16)
             trailing
         }
@@ -172,7 +174,7 @@ struct ScreenHead<Trailing: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).fv(.display).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)
+                WholeWords(title, .display).foregroundStyle(Palette.onSurface).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 trailing
             }
@@ -193,7 +195,7 @@ struct EmptyNote: View {
     let text: String
 
     var body: some View {
-        Text(text).fv(.body).foregroundStyle(Palette.onSurfaceVariant).padding(.top, 8)
+        WholeWords(text, .body).foregroundStyle(Palette.onSurfaceVariant).padding(.top, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -331,7 +333,7 @@ struct Ticket: View {
             StackingRow(from: .xLarge) {
                 HStack(spacing: 8) {
                     Marker(ok: true)
-                    Text(head.uppercased()).fv(.stateLabel).foregroundStyle(Palette.success).oneLine()
+                    WholeWords(head.uppercased(), .stateLabel).foregroundStyle(Palette.success).oneLine()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 RailTag(rail: rail)
@@ -369,5 +371,54 @@ struct TextLink: View {
 
     var body: some View {
         Button(action: action) { Text(title).frame(minHeight: 44).contentShape(Rectangle()) }
+    }
+}
+
+/// Text whose words stay whole: at the accessibility sizes it takes the largest one, down from the person's own, at which
+/// its longest word fits the line. A long word ("подключено") would otherwise break in the middle on a small iPhone.
+struct WholeWords: View {
+    let text: String
+    let style: FvStyle
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(_ text: String, _ style: FvStyle) { (self.text, self.style) = (text, style) }
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                ForEach(Self.sizes(typeSize), id: \.self) { size in
+                    LongestWordWidth {
+                        Text(text).fv(style)
+                        ForEach(Array(text.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) { _, word in
+                            Text(word).fv(style).lineLimit(1).hidden().accessibilityHidden(true)
+                        }
+                    }
+                    .dynamicTypeSize(size)
+                }
+            }
+        } else {
+            Text(text).fv(style)
+        }
+    }
+
+    /// The person's size first, then each smaller one down to the design's own.
+    static func sizes(_ from: DynamicTypeSize) -> [DynamicTypeSize] {
+        DynamicTypeSize.allCases.filter { $0 <= from && $0 >= .large }.reversed()
+    }
+}
+
+/// Lays out the first view alone; the rest are its words, whose widest one is the least width it asks for.
+private struct LongestWordWidth: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let text = subviews.first else { return .zero }
+        if proposal.width != nil { return text.sizeThatFits(proposal) }
+        // Rounded up: a word given a hair less than its width breaks.
+        let word = subviews.dropFirst().map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return text.sizeThatFits(.init(width: word.rounded(.up) + 1, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .init(bounds.size))
+        for word in subviews.dropFirst() { word.place(at: bounds.origin, proposal: .unspecified) }
     }
 }
