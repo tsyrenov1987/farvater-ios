@@ -3,14 +3,12 @@
 import os from 'os';
 const { call, get, A } = await import(`${process.env.ASC_TOOLS || os.homedir() + '/Desktop/проекты iOS/Farvater/appstore-2.0/tools/asc'}/asc.mjs`);
 const NOTES = {
-  ru: `Исправили срок подписки. После оплаты карточка на главном экране иногда показывала старую дату, теперь она обновляется сама.
-Если сервер подписки не ответил, приложение так и пишет и не путает это с отсутствием интернета.
-Перед чатом с поддержкой приложение спросит, можно ли отправить журнал соединений. По нему проще найти причину сбоя.
-Проверьте, пожалуйста, верно ли показан срок и включается ли VPN как раньше. Если что-то не так, напишите в поддержку из приложения.`,
-  'en-US': `Fixed the subscription term. After a payment the card on the home screen sometimes kept the old date. It now updates by itself.
-If the subscription server does not answer, the app says so and no longer calls it a missing internet connection.
-Before the support chat the app asks whether it may send the connection journal. It helps us find what went wrong.
-Please check that the term is right and that the VPN turns on as before. If something is wrong, write to support from the app.`,
+  ru: `Исправили обрыв связи там, где мобильный интернет переходит на белые списки. Раньше загрузка в этот момент обрывалась и начиналась сначала, теперь должна продолжиться с того же места.
+Если соединение молча перестало отвечать, приложение само перейдёт на другое.
+Проверьте, пожалуйста, включается ли VPN как раньше. Если бываете в местах с белыми списками, начните там загрузку или видео и посмотрите, не прервётся ли. О сбоях пишите в поддержку из приложения.`,
+  'en-US': `Fixed a dropped connection in places where mobile internet switches to an allowlist. A download used to break off at that moment and start over. It should now continue from the same point.
+If a connection silently stops responding, the app moves to another one by itself.
+Please check that the VPN turns on as before. If you visit places with an allowlist, start a download or a video there and see whether it gets interrupted. Report any trouble to support from the app.`,
 };
 const ver = process.argv[2], submit = process.argv.includes('--submit');
 if (!/^\d+$/.test(ver || '')) throw new Error('build number?');
